@@ -3,6 +3,7 @@ import 'package:jaspr/jaspr.dart';
 
 import '../docs_callout.dart';
 import '../docs_code_block.dart';
+import '../docs_section_link.dart';
 import '../docs_toc.dart';
 
 class const DocsOverviewPage({super.key}) extends StatelessComponent {
@@ -40,6 +41,25 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
           ),
         ]),
       ]),
+
+      const DocsCallout(
+        type: CalloutType.tip,
+        title: 'New to State Management?',
+        children: [
+          p([
+            Component.text(
+              'Unfamiliar with terms like Cubit, Bloc, signals, or emit()? Start with our beginner-friendly ',
+            ),
+            const DocsSectionLink(
+              sectionId: 'state-management-primer',
+              label: 'New to State Management?',
+            ),
+            Component.text(
+              ' primer and glossary before diving into the Quickstart.',
+            ),
+          ]),
+        ],
+      ),
 
       // 1. What is BlocSignal
       section(id: 'what-is-blocsignal', classes: 'docs-section', [

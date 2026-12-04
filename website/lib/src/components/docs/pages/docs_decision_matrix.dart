@@ -4,6 +4,7 @@ import 'package:jaspr/jaspr.dart';
 
 import '../docs_callout.dart';
 import '../docs_code_block.dart';
+import '../docs_section_link.dart';
 import '../docs_toc.dart';
 
 /// Interactive state decision wizard for picking the right BlocSignal primitive.
@@ -234,6 +235,25 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
           ),
         ]),
       ]),
+
+      const DocsCallout(
+        type: CalloutType.tip,
+        title: 'New to State Management?',
+        children: [
+          p([
+            Component.text(
+              'Not sure what signals, Cubits, or Blocs are yet? Read the ',
+            ),
+            const DocsSectionLink(
+              sectionId: 'state-management-primer',
+              label: 'New to State Management?',
+            ),
+            Component.text(
+              ' primer and glossary first for a plain-language introduction.',
+            ),
+          ]),
+        ],
+      ),
 
       // 1. Interactive Wizard
       section(id: 'interactive-wizard', classes: 'docs-section', [

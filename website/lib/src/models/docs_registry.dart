@@ -30,6 +30,7 @@ import '../components/docs/pages/docs_recipe_fine_grained_signals.dart';
 import '../components/docs/pages/docs_recipe_form_validation.dart';
 import '../components/docs/pages/docs_recipe_one_shot.dart';
 import '../components/docs/pages/docs_signals_reactivity.dart';
+import '../components/docs/pages/docs_state_management_primer.dart';
 import '../components/docs/pages/docs_state_modeling.dart';
 import '../components/docs/pages/docs_testing_guide.dart';
 import 'docs_models.dart';
@@ -64,6 +65,16 @@ class const DocsRegistry() {
           headings: DocsInstallationPage.headings,
           sourcePath:
               'website/lib/src/components/docs/pages/docs_installation.dart',
+        ),
+        DocSectionItem(
+          id: 'state-management-primer',
+          title: 'New to State Management?',
+          path: '/docs/state-management-primer',
+          category: 'Getting Started',
+          description: 'Beginner primer and terminology glossary covering state, reactive signals, CubitSignal, BlocSignal, Flutter UI bindings, hydration, and replay.',
+          builder: DocsStateManagementPrimerPage.new,
+          headings: DocsStateManagementPrimerPage.headings,
+          sourcePath: 'website/lib/src/components/docs/pages/docs_state_management_primer.dart',
         ),
         DocSectionItem(
           id: 'quickstart',

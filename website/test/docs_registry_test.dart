@@ -193,7 +193,13 @@ void main() {
         'installation',
       );
       expect(midPrev?.id, equals('overview'));
-      expect(midNext?.id, equals('quickstart'));
+      expect(midNext?.id, equals('state-management-primer'));
+
+      final (primerPrev, primerNext) = DocsRegistry.getAdjacentSections(
+        'state-management-primer',
+      );
+      expect(primerPrev?.id, equals('installation'));
+      expect(primerNext?.id, equals('quickstart'));
 
       // Unknown section returns (null, null)
       final (nonePrev, noneNext) = DocsRegistry.getAdjacentSections(
@@ -539,6 +545,37 @@ void main() {
       expect(
         DocsRegistry.allStaticRoutes,
         contains('docs/recipe-fine-grained-signals'),
+      );
+    });
+  });
+
+  group('(Issue #539) State Management Primer Section', () {
+    test('state-management-primer is registered under Getting Started before quickstart with TOC headings and sourcePath', () {
+      final section = DocsRegistry.resolveSection('state-management-primer');
+      expect(section.id, equals('state-management-primer'));
+      expect(section.title, equals('New to State Management?'));
+      expect(section.path, equals('/docs/state-management-primer'));
+      expect(section.category, equals('Getting Started'));
+      expect(
+        section.sourcePath,
+        equals(
+          'website/lib/src/components/docs/pages/docs_state_management_primer.dart',
+        ),
+      );
+      expect(section.headings, isNotEmpty);
+      expect(
+        DocsContent.getHeadingsForSection('state-management-primer'),
+        equals(section.headings),
+      );
+      expect(
+        DocsContent.getSourcePathForSection('state-management-primer'),
+        equals(
+          'website/lib/src/components/docs/pages/docs_state_management_primer.dart',
+        ),
+      );
+      expect(
+        DocsRegistry.allStaticRoutes,
+        contains('docs/state-management-primer'),
       );
     });
   });

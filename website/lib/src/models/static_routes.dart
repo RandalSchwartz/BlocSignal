@@ -14,6 +14,7 @@ const List<String> allWebsiteStaticRoutes = [
   'docs',
   'docs/overview',
   'docs/installation',
+  'docs/state-management-primer',
   'docs/quickstart',
   'docs/decision-matrix',
   'docs/cubit-vs-bloc',

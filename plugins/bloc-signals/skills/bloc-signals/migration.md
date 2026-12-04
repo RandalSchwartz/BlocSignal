@@ -15,36 +15,61 @@ This guide explains how to migrate your Flutter and Dart applications from Felix
 
 ## 🚀 Progressive Migration Strategy (Zero All-at-Once Rewrite)
 
-You don't need to rewrite your entire application at once! `bloc_signals` provides built-in stream interop extensions so you can adopt `BlocSignal` incrementally:
+You do not need to rewrite your entire application at once! Use `package:bloc_signals_bloc` for full bidirectional read-and-mutate coexistence across a 3-phase Strangler Fig rollout, or fall back to core `bloc_signals` raw `Stream` bridges for one-way streams.
 
-### 1. Wrapping Legacy BLoCs into `BlocSignal` Containers
-Wrap any existing classic BLoC or Cubit stream into a `BlocSignal` container to use `BlocSignalBuilder` or reactive signals immediately without changing your existing BLoC code:
+### 1. Bidirectional Coexistence with `package:bloc_signals_bloc` (Recommended)
+Adapt existing classic `Bloc` / `Cubit` instances into reactive `BlocSignal` containers (`ClassicBlocSignal` / `ClassicCubitSignal`), or adapt modern `BlocSignal` / `CubitSignal` containers into classic `Bloc` / `Cubit` instances for untouched legacy `flutter_bloc` widgets:
+
+```dart
+import 'package:bloc_signals_bloc/bloc_signals_bloc.dart';
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart' as fb;
+
+// Phase 1: Classic Bloc/Cubit -> BlocSignal (autoClose defaults to false)
+final authAdapter = classicAuthBloc.toBlocSignal();
+final themeAdapter = classicThemeCubit.toBlocSignal();
+
+authAdapter.add(const AuthRefreshRequested());
+themeAdapter.cubit.toggleTheme();
+
+BlocSignalProvider<ClassicBlocSignal<AuthEvent, AuthState>>.value(
+  value: authAdapter,
+  child: const ModernProfileScreen(),
+);
+
+// Phase 2: Modern BlocSignal/CubitSignal -> Classic Bloc/Cubit for legacy UI
+final classicBlocAdapter = modernCartBloc.toClassicBloc();
+final classicCubitAdapter = modernFilterCubit.toClassicCubit();
+
+fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
+  bloc: classicBlocAdapter,
+  builder: (context, state) => LegacyCartBadge(count: state.items.length),
+);
+```
+
+> [!NOTE]
+> **Lifecycle Ownership (`autoClose`)**: All `bloc_signals_bloc` adapters default to `autoClose: false` so closing an adapter does not close a classic Bloc/Cubit still owned by an outer provider. Pass `autoClose: true` only when transferring ownership to the adapter. Never create adapters inline inside `build()`.
+
+### 2. Raw Stream Fallback (`package:bloc_signals` Only)
+If you only need one-way read interop with an arbitrary `Stream` or legacy `Bloc` stream without adding `bloc_signals_bloc`, use `stream.toBlocSignal(initialState: ...)` or `blocSignal.toStream()`:
 
 ```dart
 final legacyBloc = LegacyCounterBloc();
 
-// Convert legacy BLoC stream into a BlocSignal container
+// Convert legacy BLoC stream into a BlocSignal container (store in State, never in build())
 final blocSignal = legacyBloc.stream.toBlocSignal(
   initialState: legacyBloc.state,
 );
 
-// Consume in reactive BlocSignalBuilder or signals UI!
+// Consume in reactive BlocSignalBuilder or signals UI
 BlocSignalBuilder<StreamBlocSignal<int>, int>(
   bloc: blocSignal as StreamBlocSignal<int>,
   builder: (context, count) => Text('Count: $count'),
 );
-```
 
-### 2. Consuming `BlocSignal` in Legacy Stream / `BlocBuilder` Widgets
-If you convert a state container to `BlocSignal` but want to keep existing UI widgets unchanged during early migration, use `.toStream()` or `.stream`:
-
-```dart
-final myBlocSignal = CounterBloc();
-
-// Consume in legacy StreamBuilder or Stream widgets
-// Note: Store stream reference in initState or a State field so StreamBuilder identity remains stable across builds.
+// Or consume a BlocSignal in legacy StreamBuilder widgets
+// (Store stream reference in initState or a State field so StreamBuilder identity stays stable)
 late final stream = myBlocSignal.toStream();
-
 StreamBuilder<int>(
   stream: stream,
   builder: (context, snapshot) => Text('${snapshot.data}'),
@@ -162,27 +187,28 @@ In `BlocSignal`, track the active operation (for example using `CancelableOperat
 import 'package:async/async.dart';
 
 class DetailBloc extends BlocSignal<DetailEvent, DetailState> {
-  DetailBloc() : super(initialState: DetailInitial());
+  DetailBloc() : super(initialState: DetailInitial()) {
+    on<FetchDetails>((event, emit) async {
+      await _activeOperation?.cancel();
+      emit(DetailLoadInProgress());
+
+      final operation = CancelableOperation.fromFuture(api.fetch(event.id));
+      _activeOperation = operation;
+
+      try {
+        final data = await operation.value;
+        if (!operation.isCanceled) {
+          emit(DetailLoadSuccess(data));
+        }
+      } catch (e) {
+        if (!operation.isCanceled) {
+          emit(DetailLoadFailure(e));
+        }
+      }
+    });
+  }
+
   CancelableOperation<DetailData>? _activeOperation;
-
-  on<FetchDetails>((event, emit) async {
-    await _activeOperation?.cancel();
-    emit(DetailLoadInProgress());
-
-    final operation = CancelableOperation.fromFuture(api.fetch(event.id));
-    _activeOperation = operation;
-
-    try {
-      final data = await operation.value;
-      if (!operation.isCanceled) {
-        emit(DetailLoadSuccess(data));
-      }
-    } catch (e) {
-      if (!operation.isCanceled) {
-        emit(DetailLoadFailure(e));
-      }
-    }
-  });
 
   @override
   Future<void> close() {
@@ -233,7 +259,7 @@ class AlwaysEmitBloc extends BlocSignal<CounterEvent, CounterState> {
 | **Foundation** | Asynchronous Dart Streams | Synchronous Reactive Signals |
 | **State Propagation** | Asynchronous (Microtask queue) | Immediate & Synchronous |
 | **Constructor Initial State** | Positional `: super(initialState)` | Named `: super(initialState: ...)` |
-| **Reading Current State Value** | `state` returns `StateType` | `stateValue` returns `StateType`, `state` returns `ReadonlySignal<StateType>` |
+| **Reading Current State Value** | `state` returns `StateType` | `value` (preferred modern getter) or `stateValue` (permanent alias) returns `StateType`; `state` returns `ReadonlySignal<StateType>` |
 | **Rebuilding** | Tree-based rebuild filter (`buildWhen`) | Fine-grained reactivity (Signal updates) |
 | **Lifecycle** | Manual close / Provider-driven | `createEffect` & `close()` lifecycle scope |
 
@@ -244,9 +270,9 @@ class AlwaysEmitBloc extends BlocSignal<CounterEvent, CounterState> {
 >    - **Felix BLoC**: Uses positional argument `: super(0)` or `: super(initialState)`.
 >    - **`BlocSignal` / `CubitSignal`**: Uses required named parameter `: super(initialState: 0)`. Passing a positional argument (for example `: super(0)`) is a compile-time syntax error.
 >
-> 2. **State Value Access (`stateValue` vs `state`)**:
+> 2. **State Value Access (`value` / `stateValue` vs `state`)**:
 >    - **Felix BLoC**: `state` returns the raw `StateType` value directly (`emit(state + 1)`).
->    - **`BlocSignal` / `CubitSignal`**: `state` returns `ReadonlySignal<StateType>` for reactive signal observers. To read the raw value in state methods or event handlers, use `stateValue` (or `state.value`), specifically `emit(stateValue + 1)`. Writing `emit(state + 1)` triggers a compilation error because arithmetic operators like `+` are not defined on `ReadonlySignal`.
+>    - **`BlocSignal` / `CubitSignal`**: `state` returns `ReadonlySignal<StateType>` for reactive signal observers. To read the raw value in state methods or event handlers, use `value` (preferred modern getter) or `stateValue` (permanent alias), specifically `emit(value + 1)` or `emit(stateValue + 1)`. Writing `emit(state + 1)` triggers a compilation error because arithmetic operators like `+` are not defined on `ReadonlySignal`.
 
 ---
 
@@ -349,6 +375,32 @@ MultiBlocSignalProvider(
     BlocSignalProvider<ThemeBloc>(create: (context) => ThemeBloc()),
   ],
   child: const AppShell(),
+)
+```
+
+### Migrating `RepositoryProvider` & `MultiRepositoryProvider`
+`BlocSignalProvider<T>` enforces `T extends BlocSignalBase<dynamic>` and intentionally does not provide a `RepositoryProvider` replacement:
+1. **During coexistence**: Keep `flutter_bloc`'s `RepositoryProvider` / `MultiRepositoryProvider` mounted above `BlocSignalProvider` / `MultiBlocSignalProvider`. Import `package:flutter_bloc/flutter_bloc.dart` with a prefix (for example `as fb`) to avoid `ReadContext` / `WatchContext` / `SelectContext` extension ambiguity with `BlocSignalProviderExtension`, and resolve repositories inside `create:` via `fb.RepositoryProvider.of<OrdersRepository>(context)` (since `BlocSignalProviderExtension.read<T>()` enforces `T extends BlocSignalBase<dynamic>`).
+2. **After removing `flutter_bloc`**: Pass repositories directly via constructor injection, or use `package:provider`, `get_it`, or a lightweight custom `InheritedWidget`.
+
+```dart
+// During coexistence:
+fb.MultiRepositoryProvider(
+  providers: [
+    fb.RepositoryProvider<OrdersRepository>.value(value: ordersRepo),
+  ],
+  child: BlocSignalProvider<OrdersCubit>(
+    create: (context) => OrdersCubit(
+      fb.RepositoryProvider.of<OrdersRepository>(context),
+    ),
+    child: const OrdersScreen(),
+  ),
+)
+
+// After removing flutter_bloc:
+BlocSignalProvider<OrdersCubit>(
+  create: (context) => OrdersCubit(ordersRepo),
+  child: const OrdersScreen(),
 )
 ```
 
@@ -535,32 +587,88 @@ class MyObserver extends BlocObserver {
 }
 ```
 
-### After (BlocSignalObserver)
+### After (`BlocSignalObserver` & Coexistence with `Bloc.observer`)
+`Bloc.observer` and `BlocSignalObserver.observer` occupy independent static slots and run side-by-side cleanly during incremental migration. `BlocSignalObserver` exposes 8 lifecycle hooks (`onCreate`, `onEvent`, `onEventCompleted`, `onTransition(bloc, Object? event, Object? state)`, `onChange`, `onError`, `onTelemetry`, `onClose`), supports dynamic `addObserver` / `removeObserver` and `CompositeBlocSignalObserver`, and isolates observer exceptions via `onError` without aborting state transitions:
+
 ```dart
+import 'package:bloc/bloc.dart' as classic;
+import 'package:bloc_signals/bloc_signals.dart';
+
 class MyObserver extends BlocSignalObserver {
   @override
-  void onCreate(BlocSignalBase bloc) {
+  void onCreate(BlocSignalBase<dynamic> bloc) {
     super.onCreate(bloc);
     print('Created: $bloc');
   }
 
   @override
-  void onChange(BlocSignalBase bloc, Change change) {
+  void onEvent(BlocSignalBase<dynamic> bloc, Object? event) {
+    super.onEvent(bloc, event);
+    print('Event: $event');
+  }
+
+  @override
+  void onEventCompleted(BlocSignalBase<dynamic> bloc, Object? event) {
+    super.onEventCompleted(bloc, event);
+    print('EventCompleted: $event');
+  }
+
+  @override
+  void onChange(BlocSignalBase<dynamic> bloc, Change<dynamic> change) {
     super.onChange(bloc, change);
     print('Change: $change');
   }
 
   @override
-  void onTransition(BlocSignalBase bloc, Object? event, Object? state) {
+  void onTransition(
+    BlocSignalBase<dynamic> bloc,
+    Object? event,
+    Object? state,
+  ) {
     super.onTransition(bloc, event, state);
-    // Legacy support
+    print('Transition: $event -> $state');
   }
 
   @override
-  void onClose(BlocSignalBase bloc) {
+  void onError(
+    BlocSignalBase<dynamic> bloc,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    super.onError(bloc, error, stackTrace);
+    print('Error: $error');
+  }
+
+  @override
+  void onTelemetry(
+    BlocSignalBase<dynamic> bloc,
+    String name, {
+    Object? event,
+    Map<String, dynamic>? metadata,
+  }) {
+    super.onTelemetry(bloc, name, event: event, metadata: metadata);
+    print('Telemetry: $name event=$event metadata=$metadata');
+  }
+
+  @override
+  void onClose(BlocSignalBase<dynamic> bloc) {
     super.onClose(bloc);
     print('Closed: $bloc');
   }
+}
+
+void main() {
+  // Coexist with classic Bloc.observer during incremental migration:
+  classic.Bloc.observer = LegacyBlocObserver();
+  BlocSignalObserver.observer = CompositeBlocSignalObserver([
+    MyObserver(),
+    AnalyticsObserver(),
+  ]);
+
+  // Or attach/detach observers dynamically:
+  final debugObserver = DebugObserver();
+  BlocSignalObserver.addObserver(debugObserver);
+  // BlocSignalObserver.removeObserver(debugObserver);
 }
 ```
 
@@ -579,13 +687,31 @@ BlocListener<CounterBloc, int>(
 )
 ```
 
-### After (BlocSignalListener with `listenWhen`)
+### After (`BlocSignalListener` with `listenWhen`, `take`, `takeWhile`, `.transition`, `debounce`, `throttle`)
+Both `BlocSignalListener` and `BlocSignalConsumer` support `listenWhen` plus declarative modifiers (`take`, `takeWhile`, `debounce`, `throttle`) and `.transition` (which receives `(context, previous, current)`):
+
 ```dart
 BlocSignalListener<CounterBloc, int>(
   listenWhen: (previous, current) => current.isEven,
+  take: 1, // Fire only once
   listener: (context, state) {
-    print('Even count: $state');
+    print('First even count: $state');
   },
+  child: const CounterView(),
+)
+
+BlocSignalListener<CounterBloc, int>.transition(
+  takeWhile: (current) => current <= 10,
+  debounce: const Duration(milliseconds: 200),
+  listener: (context, previous, current) {
+    print('Transitioned $previous -> $current');
+  },
+  child: const CounterView(),
+)
+
+BlocSignalListener<CounterBloc, int>(
+  throttle: const Duration(seconds: 1),
+  listener: (context, state) => logCount(state),
   child: const CounterView(),
 )
 ```
@@ -605,7 +731,9 @@ MultiBlocListener(
 )
 ```
 
-### After (MultiBlocSignalListener)
+### After (`MultiBlocSignalListener`)
+Inner `BlocSignalListener` entries do not need placeholder `child:` arguments:
+
 ```dart
 MultiBlocSignalListener(
   listeners: [

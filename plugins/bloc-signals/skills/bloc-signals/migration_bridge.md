@@ -1,10 +1,39 @@
-# Progressive Migration Bridge Guide (`Stream` & `BlocSignal` Interop)
+# Progressive Migration Bridge Guide (`bloc_signals_bloc` & `Stream` Interop)
 
-`bloc_signals` provides seamless, bidirectional stream interop extensions so you can adopt `BlocSignal` incrementally in existing Flutter codebases without rewriting legacy BLoC business logic or UI widgets all at once.
+Use `package:bloc_signals_bloc` for full bidirectional read-and-mutate coexistence between classic `package:bloc` / `flutter_bloc` and `BlocSignal`, or use core `bloc_signals` raw `Stream` bridges for one-way streams without extra dependencies.
 
 ---
 
-## 🔄 Bidirectional Interop Summary
+## 0. Idiomatic Classic BLoC Coexistence (`package:bloc_signals_bloc`)
+
+When migrating a classic `package:bloc` / `flutter_bloc` codebase incrementally, prefer `bloc_signals_bloc` over raw `Stream` bridges because it preserves event dispatching (`add`), typed Cubit mutation (`.cubit`), and `flutter_bloc` widget compatibility:
+
+| Conversion | Extension Method | Ownership Default |
+| :--- | :--- | :--- |
+| **Classic `Bloc` -> `BlocSignal`** | `classicBloc.toBlocSignal()` (`ClassicBlocSignal`) | `autoClose: false` |
+| **Classic `Cubit` -> `CubitSignal`** | `classicCubit.toBlocSignal()` (`ClassicCubitSignal`, typed `.cubit`) | `autoClose: false` |
+| **`BlocSignal` -> Classic `Bloc`** | `modernBloc.toClassicBloc()` (`BlocSignalToClassicBloc`) | `autoClose: false` |
+| **`CubitSignal` -> Classic `Cubit`** | `modernCubit.toClassicCubit()` (`BlocSignalToClassicCubit`) | `autoClose: false` |
+
+```dart
+import 'package:bloc_signals_bloc/bloc_signals_bloc.dart';
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+
+// Adapt a classic Bloc or Cubit without transferring ownership (autoClose: false):
+final authAdapter = classicAuthBloc.toBlocSignal();
+final themeAdapter = classicThemeCubit.toBlocSignal();
+themeAdapter.cubit.toggleTheme();
+
+// Adapt a modern BlocSignal or CubitSignal for legacy flutter_bloc widgets:
+final classicBlocAdapter = modernCartBloc.toClassicBloc();
+final classicCubitAdapter = modernFilterCubit.toClassicCubit();
+```
+
+Pass `autoClose: true` only when the adapter should close the wrapped container on disposal. Never call `.toBlocSignal()`, `.toClassicBloc()`, or `.toClassicCubit()` inline inside `build()`.
+
+---
+
+## 🔄 Raw Stream Interop Summary (`package:bloc_signals`)
 
 | Conversion | Extension Method | Use Case |
 | :--- | :--- | :--- |

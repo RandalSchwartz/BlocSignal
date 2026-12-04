@@ -4,6 +4,7 @@ import 'package:jaspr/jaspr.dart';
 
 import '../docs_callout.dart';
 import '../docs_code_block.dart';
+import '../docs_section_link.dart';
 import '../docs_toc.dart';
 
 /// Documentation page covering bidirectional classic BLoC interop with bloc_signals_bloc.
@@ -183,7 +184,7 @@ void main() {
           ),
           Component.text(' or '),
           apiLink(
-            DocSymbol.blocSignalToClassicCubitX,
+            DocSymbol.cubitSignalToClassicCubitX,
             label: '.toClassicCubit()',
           ),
           Component.text(
@@ -216,21 +217,48 @@ class ModernCounterBloc extends BlocSignal<CounterEvent, int> {
   }
 }
 
-class LegacyBlocView extends StatelessWidget {
+class LegacyBlocView extends StatefulWidget {
   const LegacyBlocView({super.key, required this.modernBloc});
 
   final ModernCounterBloc modernBloc;
 
   @override
-  Widget build(BuildContext context) {
-    // Adapt modern BlocSignal into a classic Bloc instance for flutter_bloc widgets:
-    final classicAdapter = modernBloc.toClassicBloc();
+  State<LegacyBlocView> createState() => _LegacyBlocViewState();
+}
 
+class _LegacyBlocViewState extends State<LegacyBlocView> {
+  late fb.Bloc<CounterEvent, int> _classicAdapter;
+
+  @override
+  void initState() {
+    super.initState();
+    // Adapt modern BlocSignal once in initState (never inline inside build()):
+    _classicAdapter = widget.modernBloc.toClassicBloc();
+  }
+
+  @override
+  void didUpdateWidget(covariant LegacyBlocView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.modernBloc, widget.modernBloc)) {
+      _classicAdapter.close();
+      _classicAdapter = widget.modernBloc.toClassicBloc();
+    }
+  }
+
+  @override
+  void dispose() {
+    // Closing the adapter leaves widget.modernBloc open (autoClose defaults to false):
+    _classicAdapter.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return fb.BlocBuilder<fb.Bloc<CounterEvent, int>, int>(
-      bloc: classicAdapter,
+      bloc: _classicAdapter,
       builder: (context, count) {
         return ElevatedButton(
-          onPressed: () => classicAdapter.add(IncrementEvent()),
+          onPressed: () => _classicAdapter.add(IncrementEvent()),
           child: Text('Count: \$count'),
         );
       },
@@ -298,26 +326,38 @@ class LegacyBlocView extends StatelessWidget {
       section(id: 'lifecycle-disposal', classes: 'docs-section', [
         h2([Component.text('Lifecycle & Auto-Disposal')]),
         p([
-          Component.text('By default, adapting a classic Bloc with '),
+          Component.text('By default, '),
+          code([Component.text('autoClose')]),
+          Component.text(' defaults to '),
+          code([Component.text('false')]),
+          Component.text(
+            ' across all bidirectional adapters so closing an adapter does not accidentally terminate a classic Bloc or Cubit still owned by an outer provider. Pass ',
+          ),
           code([Component.text('toBlocSignal(autoClose: true)')]),
           Component.text(
-            ' will automatically close the underlying classic Bloc when the adapted ',
+            ' only when transferring ownership so closing the adapted ',
           ),
           apiLink(DocSymbol.classicBlocSignal),
           Component.text(
-            ' is closed, and ClassicBlocSignal.add isolates BlocSignalObserver.onEvent exceptions via onError while pairing onEventCompleted in a finally block. '
-            'If you want the classic Bloc to remain open after the adapter is closed, pass ',
+            ' also closes the underlying classic Bloc. ClassicBlocSignal.add isolates BlocSignalObserver.onEvent exceptions via onError while pairing onEventCompleted in a finally block, and ',
           ),
-          code([Component.text('autoClose: false')]),
+          code([Component.text('Bloc.observer')]),
+          Component.text(' and '),
+          code([Component.text('BlocSignalObserver.observer')]),
           Component.text(
-            '. Conversely, when adapting a modern BlocSignalBase with ',
+            ' run independently during coexistence. Conversely, when adapting a modern BlocSignalBase with ',
           ),
           apiLink(DocSymbol.blocSignalToClassicBloc),
           Component.text(' or '),
           apiLink(DocSymbol.blocSignalToClassicCubit),
           Component.text(
-            ', closing the wrapped BlocSignalBase automatically closes the classic adapter cleanly regardless of autoClose, and repeated or reentrant close() calls share a cached completion Future.',
+            ', closing the wrapped BlocSignalBase automatically closes the classic adapter cleanly regardless of autoClose, and repeated or reentrant close() calls share a cached completion Future. For the full incremental rollout guide (including RepositoryProvider, observers, and buildWhen/listenWhen), see ',
           ),
+          const DocsSectionLink(
+            sectionId: 'migration-bloc',
+            label: 'Migrating from package:bloc',
+          ),
+          Component.text('.'),
         ]),
         const DocsCodeBlock(
           title: 'lib/lifecycle_example.dart',
@@ -325,14 +365,16 @@ class LegacyBlocView extends StatelessWidget {
           code: '''
 final classicBloc = CounterBloc();
 
-// Adapter will NOT close classicBloc on close()
-final independentAdapter = classicBloc.toBlocSignal(autoClose: false);
+// autoClose defaults to false: closing the adapter leaves classicBloc open
+final independentAdapter = classicBloc.toBlocSignal();
 
 await independentAdapter.close();
 print(classicBloc.isClosed); // false
 
-// Closing classicBloc closes the stream and drops future adapter emissions
-await classicBloc.close();
+// Pass autoClose: true when transferring lifecycle ownership to the adapter:
+final ownedAdapter = classicBloc.toBlocSignal(autoClose: true);
+await ownedAdapter.close();
+print(classicBloc.isClosed); // true
 ''',
         ),
       ]),

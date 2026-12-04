@@ -85,6 +85,8 @@ void main() {
       expect(names, contains('DevToolsService'));
       expect(names, contains('ClassicBlocSignal'));
       expect(names, contains('ClassicCubitSignal'));
+      expect(names, contains('CubitSignalToClassicCubitX'));
+      expect(names, isNot(contains('BlocSignalToClassicCubitX')));
       expect(names, contains('ReplayMixin'));
       expect(names, contains('ReplayCubit'));
       expect(names, contains('ReplayBloc'));

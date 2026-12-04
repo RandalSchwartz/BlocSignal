@@ -1,3 +1,4 @@
+import '../components/docs/pages/docs_build_real_app.dart';
 import '../components/docs/pages/docs_cubit_vs_bloc.dart';
 import '../components/docs/pages/docs_decision_matrix.dart';
 import '../components/docs/pages/docs_event_transformers.dart';
@@ -86,6 +87,17 @@ class const DocsRegistry() {
           headings: DocsQuickstartPage.headings,
           sourcePath:
               'website/lib/src/components/docs/pages/docs_quickstart.dart',
+        ),
+        DocSectionItem(
+          id: 'build-real-app',
+          title: 'Build a Real App',
+          path: '/docs/build-real-app',
+          category: 'Getting Started',
+          description: 'End-to-end Team Tasks Flutter tutorial covering AsyncState fetching, computed signals, form validation, navigation, one-shot SnackBars, and unit testing.',
+          builder: DocsBuildRealAppPage.new,
+          headings: DocsBuildRealAppPage.headings,
+          sourcePath:
+              'website/lib/src/components/docs/pages/docs_build_real_app.dart',
         ),
         DocSectionItem(
           id: 'decision-matrix',

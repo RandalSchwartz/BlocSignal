@@ -201,6 +201,12 @@ void main() {
       expect(primerPrev?.id, equals('installation'));
       expect(primerNext?.id, equals('quickstart'));
 
+      final (buildAppPrev, buildAppNext) = DocsRegistry.getAdjacentSections(
+        'build-real-app',
+      );
+      expect(buildAppPrev?.id, equals('quickstart'));
+      expect(buildAppNext?.id, equals('decision-matrix'));
+
       // Unknown section returns (null, null)
       final (nonePrev, noneNext) = DocsRegistry.getAdjacentSections(
         'nonexistent',
@@ -577,6 +583,38 @@ void main() {
         DocsRegistry.allStaticRoutes,
         contains('docs/state-management-primer'),
       );
+    });
+  });
+
+  group('(Issue #538) Build a Real App Tutorial Section', () {
+    test('build-real-app is registered under Getting Started after quickstart and before decision-matrix with TOC headings and sourcePath', () {
+      final section = DocsRegistry.resolveSection('build-real-app');
+      expect(section.id, equals('build-real-app'));
+      expect(section.title, equals('Build a Real App'));
+      expect(section.path, equals('/docs/build-real-app'));
+      expect(section.category, equals('Getting Started'));
+      expect(
+        section.sourcePath,
+        equals(
+          'website/lib/src/components/docs/pages/docs_build_real_app.dart',
+        ),
+      );
+      expect(section.headings, isNotEmpty);
+      expect(
+        DocsContent.getHeadingsForSection('build-real-app'),
+        equals(section.headings),
+      );
+      expect(
+        DocsContent.getSourcePathForSection('build-real-app'),
+        equals(
+          'website/lib/src/components/docs/pages/docs_build_real_app.dart',
+        ),
+      );
+      expect(DocsRegistry.allStaticRoutes, contains('docs/build-real-app'));
+
+      final (prev, next) = DocsRegistry.getAdjacentSections('build-real-app');
+      expect(prev?.id, equals('quickstart'));
+      expect(next?.id, equals('decision-matrix'));
     });
   });
 }

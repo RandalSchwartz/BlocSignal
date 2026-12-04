@@ -4,6 +4,7 @@ import 'package:jaspr/jaspr.dart';
 
 import '../docs_callout.dart';
 import '../docs_code_block.dart';
+import '../docs_section_link.dart';
 import '../docs_toc.dart';
 
 class const DocsQuickstartPage({super.key}) extends StatelessComponent {
@@ -305,6 +306,26 @@ void main() {
   });
 }
 ''',
+        ),
+        const DocsCallout(
+          type: CalloutType.tip,
+          title: 'Ready for a Complete Multi-Screen App?',
+          children: [
+            p([
+              Component.text(
+                'Now that you have the core workflow down, continue to ',
+              ),
+              const DocsSectionLink(
+                sectionId: 'build-real-app',
+                label: 'Build a Real App',
+              ),
+              Component.text(
+                ' to build an end-to-end Team Tasks Flutter app with async '
+                'fetching, computed signals, form validation, navigation, '
+                'one-shot SnackBars, and unit tests.',
+              ),
+            ]),
+          ],
         ),
       ]),
     ]);

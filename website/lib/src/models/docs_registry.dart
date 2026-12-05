@@ -7,6 +7,7 @@ import '../components/docs/pages/docs_flutter_context.dart';
 import '../components/docs/pages/docs_flutter_providers.dart';
 import '../components/docs/pages/docs_flutter_widgets.dart';
 import '../components/docs/pages/docs_installation.dart';
+import '../components/docs/pages/docs_learning_path.dart';
 import '../components/docs/pages/docs_lifecycle_and_observers.dart';
 import '../components/docs/pages/docs_migration_bloc.dart';
 import '../components/docs/pages/docs_migration_riverpod.dart';
@@ -54,6 +55,17 @@ class const DocsRegistry() {
           headings: DocsOverviewPage.headings,
           sourcePath:
               'website/lib/src/components/docs/pages/docs_overview.dart',
+        ),
+        DocSectionItem(
+          id: 'learning-path',
+          title: 'Guided Learning Path',
+          path: '/docs/learning-path',
+          category: 'Getting Started',
+          description: 'Step-by-step Newcomer and Classic-BLoC learning tracks linking the recommended reading order.',
+          builder: DocsLearningPathPage.new,
+          headings: DocsLearningPathPage.headings,
+          sourcePath:
+              'website/lib/src/components/docs/pages/docs_learning_path.dart',
         ),
         DocSectionItem(
           id: 'installation',

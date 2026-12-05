@@ -13,6 +13,7 @@ const List<String> allWebsiteStaticRoutes = [
   'playground',
   'docs',
   'docs/overview',
+  'docs/learning-path',
   'docs/installation',
   'docs/state-management-primer',
   'docs/quickstart',

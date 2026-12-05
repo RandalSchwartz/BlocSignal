@@ -95,8 +95,13 @@ class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
                 label: 'bloc_signals_bloc',
               ),
               Component.text(
-                ' bridge package to adapt classic Blocs and Cubits into BlocSignals (.toBlocSignal()) or modern BlocSignals into classic Blocs and Cubits (.toClassicBloc() / .toClassicCubit()) for a seamless 3-phase Strangler Fig migration.',
+                ' bridge package to adapt classic Blocs and Cubits into BlocSignals (.toBlocSignal()) or modern BlocSignals into classic Blocs and Cubits (.toClassicBloc() / .toClassicCubit()) for a seamless 3-phase Strangler Fig migration. You can also follow the ',
               ),
+              const DocsSectionLink(
+                sectionId: 'learning-path',
+                label: 'Classic-BLoC Learning Track',
+              ),
+              Component.text(' for a curated reading order.'),
             ]),
           ],
         ),

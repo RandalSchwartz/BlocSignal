@@ -322,8 +322,13 @@ void main() {
               Component.text(
                 ' to build an end-to-end Team Tasks Flutter app with async '
                 'fetching, computed signals, form validation, navigation, '
-                'one-shot SnackBars, and unit tests.',
+                'one-shot SnackBars, and unit tests, or review the ',
               ),
+              const DocsSectionLink(
+                sectionId: 'learning-path',
+                label: 'Guided Learning Path',
+              ),
+              Component.text(' to pick your next topic.'),
             ]),
           ],
         ),

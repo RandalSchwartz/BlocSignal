@@ -186,13 +186,20 @@ void main() {
         'overview',
       );
       expect(firstPrev, isNull);
-      expect(firstNext?.id, equals('installation'));
+      expect(firstNext?.id, equals('learning-path'));
+
+      // Learning path sits between overview and installation
+      final (learningPrev, learningNext) = DocsRegistry.getAdjacentSections(
+        'learning-path',
+      );
+      expect(learningPrev?.id, equals('overview'));
+      expect(learningNext?.id, equals('installation'));
 
       // Middle section has both prev and next
       final (midPrev, midNext) = DocsRegistry.getAdjacentSections(
         'installation',
       );
-      expect(midPrev?.id, equals('overview'));
+      expect(midPrev?.id, equals('learning-path'));
       expect(midNext?.id, equals('state-management-primer'));
 
       final (primerPrev, primerNext) = DocsRegistry.getAdjacentSections(

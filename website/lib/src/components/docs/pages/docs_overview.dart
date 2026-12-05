@@ -54,9 +54,12 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
               sectionId: 'state-management-primer',
               label: 'New to State Management?',
             ),
-            Component.text(
-              ' primer and glossary before diving into the Quickstart.',
+            Component.text(' primer and glossary, or follow the '),
+            const DocsSectionLink(
+              sectionId: 'learning-path',
+              label: 'Guided Learning Path',
             ),
+            Component.text(' for a step-by-step track.'),
           ]),
         ],
       ),

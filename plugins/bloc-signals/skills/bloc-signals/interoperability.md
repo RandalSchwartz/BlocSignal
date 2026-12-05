@@ -75,7 +75,7 @@ BlocSignalBuilder(
 
 ## 2. Classic BLoC 8/9 Interoperability (`package:bloc_signals_bloc`)
 
-The dedicated `bloc_signals_bloc` package provides full bidirectional read-and-mutate bridges between classic `package:bloc` components (`Bloc`, `Cubit`, `BlocBase`) and modern `BlocSignal` containers:
+The dedicated `bloc_signals_bloc` package provides full bidirectional read-and-mutate bridges between classic `package:bloc` components (`Bloc`, `Cubit`, `BlocBase`) and modern `BlocSignal` containers. All bidirectional adapters default to `autoClose: false` so closing an adapter does not close an externally owned container unless you explicitly pass `autoClose: true`:
 
 ### Classic BLoC ➔ `BlocSignal` (Bidirectional Read & Mutate)
 `ClassicBlocSignal.add` isolates `BlocSignalObserver.onEvent` exceptions via `onError` and pairs `onEventCompleted` in `finally`, while forwarding events to the underlying classic `Bloc`.
@@ -115,9 +115,11 @@ Drop modern streamless `BlocSignal` or `CubitSignal` containers directly into le
 
 ```dart
 final modernBloc = ModernCounterBloc();
+final modernCubit = ModernCounterCubit();
 
-// Adapt into a classic Bloc instance:
+// Adapt into classic Bloc / Cubit instances (autoClose defaults to false):
 final classicAdapter = modernBloc.toClassicBloc();
+final classicCubitAdapter = modernCubit.toClassicCubit();
 
 // Consumed directly by legacy flutter_bloc widgets:
 BlocBuilder<BlocSignalToClassicBloc<CounterEvent, int>, int>(

@@ -380,10 +380,10 @@ enum DocSymbol(
     'bloc_signals_bloc',
     'BlocSignalToClassicBlocX.html',
   ),
-  blocSignalToClassicCubitX(
-    'BlocSignalToClassicCubitX',
+  cubitSignalToClassicCubitX(
+    'CubitSignalToClassicCubitX',
     'bloc_signals_bloc',
-    'BlocSignalToClassicCubitX.html',
+    'CubitSignalToClassicCubitX.html',
   ),
 
   // Jaspr (bloc_signals_jaspr)

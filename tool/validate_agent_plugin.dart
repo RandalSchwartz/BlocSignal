@@ -52,6 +52,8 @@ void main() {
   _validateNoLegacySkillCopies(root);
   _validateNoLegacySkillReferences(root);
   _validatePortablePaths(root);
+  _errors.addAll(validateAgentSkills(root));
+  _errors.addAll(validateSkillsLock(root));
 
   if (_errors.isNotEmpty) {
     stderr.writeln('Agent plugin validation failed:');
@@ -62,8 +64,9 @@ void main() {
     return;
   }
 
-  stdout.writeln('Validated bloc-signals in both marketplaces.');
-  stdout.writeln('The plugin contains the single BlocSignal skill bundle.');
+  stdout
+    ..writeln('Validated bloc-signals in both marketplaces.')
+    ..writeln('The plugin contains the single BlocSignal skill bundle.');
 }
 
 Directory _findRepositoryRoot() {
@@ -442,7 +445,7 @@ void _validateOpenAiYaml(File file) {
   }
   final defaultPrompt = values['default_prompt'];
   if (defaultPrompt != null && !defaultPrompt.contains(r'$bloc-signals')) {
-    _errors.add('Skill default_prompt must mention \$bloc-signals.');
+    _errors.add(r'Skill default_prompt must mention $bloc-signals.');
   }
 }
 
@@ -527,4 +530,209 @@ void _expectEqual(Object? actual, Object? expected, String label) {
   if (actual != expected) {
     _errors.add('$label must be $expected, found $actual.');
   }
+}
+
+const _allowedAgentTopLevelEntries = <String>{'plugins', 'skills'};
+
+const _bannedAgentSkillEntries = <String>{
+  'update-docs-workflow',
+  'increase-coverage',
+  'update-examples-dependencies',
+  'update-preact',
+  'signals_hooks',
+  'signals.md',
+};
+
+/// Validates `.agents/` skills and directory hygiene under [root], returning
+/// any validation error messages.
+List<String> validateAgentSkills(Directory root) {
+  final errors = <String>[];
+  final agentsDir = Directory('${root.path}/.agents');
+  if (!agentsDir.existsSync()) {
+    return errors;
+  }
+
+  for (final entity in agentsDir.listSync(followLinks: false)) {
+    final name = _basename(entity.path);
+    if (name == '.DS_Store') continue;
+    if (entity is Link) {
+      errors.add('Agent directory must not contain symlinks: .agents/$name');
+      continue;
+    }
+    if (!_allowedAgentTopLevelEntries.contains(name)) {
+      errors.add('Unexpected top-level entry under .agents/: .agents/$name');
+    }
+  }
+
+  final skillsDir = Directory('${agentsDir.path}/skills');
+  if (!FileSystemEntity.isLinkSync(skillsDir.path) && skillsDir.existsSync()) {
+    for (final entity in skillsDir.listSync(followLinks: false)) {
+      final name = _basename(entity.path);
+      if (name == '.DS_Store') continue;
+      if (_bannedAgentSkillEntries.contains(name)) {
+        errors.add('Banned upstream skill entry in .agents/skills/: $name');
+      }
+    }
+
+    for (final entity in skillsDir.listSync(
+      recursive: true,
+      followLinks: false,
+    )) {
+      final relative = entity.path
+          .substring(root.path.length + 1)
+          .replaceAll(r'\', '/');
+      if (entity is Link) {
+        errors.add('Agent skill must not contain symlinks: $relative');
+        continue;
+      }
+      if (entity is! File || entity.path.endsWith('.DS_Store')) continue;
+      final text = readUtf8ValidationText(entity);
+      if (text == null) continue;
+      if (text.contains('/Users/') || text.contains(r'C:\Users\')) {
+        errors.add('Agent skill contains a machine-specific path: $relative');
+      }
+    }
+  }
+
+  final pluginsDir = Directory('${agentsDir.path}/plugins');
+  if (!FileSystemEntity.isLinkSync(pluginsDir.path) &&
+      pluginsDir.existsSync()) {
+    for (final entity in pluginsDir.listSync(
+      recursive: true,
+      followLinks: false,
+    )) {
+      final relative = entity.path
+          .substring(root.path.length + 1)
+          .replaceAll(r'\', '/');
+      if (entity is Link) {
+        errors.add('Agent plugin must not contain symlinks: $relative');
+        continue;
+      }
+      if (entity is Directory) {
+        errors.add('Unexpected directory under .agents/plugins/: $relative');
+        continue;
+      }
+      if (entity is! File || entity.path.endsWith('.DS_Store')) continue;
+      if (relative != '.agents/plugins/marketplace.json') {
+        errors.add('Unexpected file under .agents/plugins/: $relative');
+      }
+      final text = readUtf8ValidationText(entity);
+      if (text == null) continue;
+      if (text.contains('/Users/') || text.contains(r'C:\Users\')) {
+        errors.add('Agent plugin contains a machine-specific path: $relative');
+      }
+    }
+  }
+
+  if (FileSystemEntity.typeSync('${root.path}/.git') !=
+      FileSystemEntityType.notFound) {
+    final result = Process.runSync('git', [
+      'ls-files',
+      '.agents/',
+    ], workingDirectory: root.path);
+    if (result.exitCode != 0) {
+      errors.add(
+        'Failed to inspect tracked .agents/ files via git ls-files '
+        '(exit ${result.exitCode}): ${result.stderr}',
+      );
+    } else {
+      final lines = (result.stdout as String)
+          .split('\n')
+          .map((line) => line.trim())
+          .where((line) => line.isNotEmpty);
+      for (final tracked in lines) {
+        if (!tracked.startsWith('.agents/plugins/') &&
+            !tracked.startsWith('.agents/skills/')) {
+          errors.add('Unexpected tracked file under .agents/: $tracked');
+          continue;
+        }
+        if (tracked.startsWith('.agents/skills/')) {
+          final rest = tracked.substring('.agents/skills/'.length);
+          final topEntry = rest.split('/').first;
+          if (_bannedAgentSkillEntries.contains(topEntry)) {
+            errors.add('Banned upstream skill is tracked in git: $tracked');
+          }
+        }
+      }
+    }
+  }
+
+  return errors;
+}
+
+/// Validates `skills-lock.json` under [root], returning any validation error
+/// messages.
+List<String> validateSkillsLock(Directory root) {
+  final errors = <String>[];
+  final lockFile = File('${root.path}/skills-lock.json');
+  if (!lockFile.existsSync()) {
+    errors.add('Missing skills-lock.json.');
+    return errors;
+  }
+
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(lockFile.readAsStringSync());
+  } on FormatException catch (error) {
+    errors.add('skills-lock.json is not valid JSON: $error');
+    return errors;
+  }
+
+  if (decoded is! Map<String, Object?>) {
+    errors.add('skills-lock.json must contain a JSON object.');
+    return errors;
+  }
+
+  if (decoded['version'] != 1) {
+    errors.add('skills-lock.json version must be 1.');
+  }
+
+  final skills = decoded['skills'];
+  if (skills is! Map<String, Object?>) {
+    errors.add('skills-lock.json must contain a skills object.');
+    return errors;
+  }
+
+  for (final entry in skills.entries) {
+    final skillName = entry.key;
+    final value = entry.value;
+    if (value is! Map<String, Object?>) {
+      errors.add('skills-lock.json entry $skillName must be an object.');
+      continue;
+    }
+    final skillPath = value['skillPath'];
+    if (skillPath is! String || skillPath.trim().isEmpty) {
+      errors.add('skills-lock.json entry $skillName must define skillPath.');
+      continue;
+    }
+    if (!skillPath.startsWith('.agents/skills/') ||
+        skillPath.contains(r'\') ||
+        skillPath.split('/').contains('..') ||
+        !skillPath.endsWith('/SKILL.md')) {
+      errors.add(
+        'skills-lock.json entry $skillName has invalid skillPath: $skillPath',
+      );
+      continue;
+    }
+    final target = File('${root.path}/$skillPath');
+    if (FileSystemEntity.isLinkSync(target.path)) {
+      errors.add(
+        'skills-lock.json entry $skillName points to a symlink: $skillPath',
+      );
+      continue;
+    }
+    if (!target.existsSync()) {
+      errors.add(
+        'skills-lock.json entry $skillName points to missing file: $skillPath',
+      );
+    }
+  }
+
+  return errors;
+}
+
+String _basename(String path) {
+  final normalized = path.replaceAll(r'\', '/');
+  final index = normalized.lastIndexOf('/');
+  return index == -1 ? normalized : normalized.substring(index + 1);
 }

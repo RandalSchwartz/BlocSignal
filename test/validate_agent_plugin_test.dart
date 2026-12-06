@@ -429,4 +429,397 @@ void main() {
       );
     });
   });
+
+  group('(Issue #550: Skills Hygiene) validateAgentSkills and '
+      'validateSkillsLock', () {
+    test('(Issue #550: validateAgentSkills) fails on leaked /Users/ and '
+        r'C:\Users\ paths in .agents/skills/', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-agent-leaks-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      final skillDir = Directory('${root.path}/.agents/skills/valid-skill')
+        ..createSync(recursive: true);
+      File('${skillDir.path}/SKILL.md')
+          .writeAsStringSync('See /Users/rodydavis/project/docs for details.');
+
+      final winDir = Directory('${root.path}/.agents/skills/win-skill')
+        ..createSync(recursive: true);
+      File('${winDir.path}/SKILL.md')
+          .writeAsStringSync(r'See C:\Users\dev\project\docs for details.');
+
+      final errors = validator.validateAgentSkills(root);
+      expect(errors.any((e) => e.contains('valid-skill/SKILL.md')), isTrue);
+      expect(errors.any((e) => e.contains('win-skill/SKILL.md')), isTrue);
+    });
+
+    test('(Issue #550: validateAgentSkills) fails on symlinks in '
+        '.agents/skills/', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-agent-symlink-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      final targetFile = File('${root.path}/outside.md')
+        ..writeAsStringSync('outside');
+      final skillDir = Directory('${root.path}/.agents/skills/linked-skill')
+        ..createSync(recursive: true);
+      Link('${skillDir.path}/SKILL.md').createSync(targetFile.path);
+
+      final errors = validator.validateAgentSkills(root);
+      expect(errors.any((e) => e.toLowerCase().contains('symlink')), isTrue);
+    });
+
+    test('(Issue #550: validateAgentSkills) fails on banned upstream '
+        'skill directories and bare signals.md', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-banned-skills-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      const bannedDirs = [
+        'update-docs-workflow',
+        'increase-coverage',
+        'update-examples-dependencies',
+        'update-preact',
+        'signals_hooks',
+      ];
+      for (final dir in bannedDirs) {
+        Directory('${root.path}/.agents/skills/$dir')
+            .createSync(recursive: true);
+      }
+      File('${root.path}/.agents/skills/signals.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('# SignalModel');
+
+      final errors = validator.validateAgentSkills(root);
+      for (final dir in bannedDirs) {
+        expect(
+          errors.any((e) => e.contains(dir)),
+          isTrue,
+          reason: 'Expected error for banned directory $dir',
+        );
+      }
+      expect(
+        errors.any((e) => e.contains('signals.md')),
+        isTrue,
+        reason: 'Expected error for bare signals.md',
+      );
+    });
+
+    test('(Issue #550: validateAgentSkills) fails on unexpected top-level '
+        'entries under .agents/', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-unexpected-agents-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      File('${root.path}/.agents/rogue/file.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('poison');
+
+      final errors = validator.validateAgentSkills(root);
+      expect(errors.any((e) => e.contains('.agents/rogue')), isTrue);
+    });
+
+    test('(Issue #550: validateSkillsLock) fails on missing skillPath targets '
+        'and broken skills/ prefixes', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-fail-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      File('${root.path}/skills-lock.json').writeAsStringSync('''
+{
+  "version": 1,
+  "skills": {
+    "kaisel": {
+      "source": "Mastersam07/kaisel",
+      "sourceType": "github",
+      "skillPath": "skills/kaisel/SKILL.md",
+      "computedHash": "abc"
+    },
+    "missing-skill": {
+      "source": "rodydavis/signals.dart",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/missing-skill/SKILL.md",
+      "computedHash": "def"
+    }
+  }
+}
+''');
+
+      final errors = validator.validateSkillsLock(root);
+      expect(errors.any((e) => e.contains('kaisel')), isTrue);
+      expect(errors.any((e) => e.contains('missing-skill')), isTrue);
+    });
+
+    test('(Issue #550: validateSkillsLock) passes when all skillPaths exist '
+        'under .agents/skills/', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-pass-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      File('${root.path}/.agents/skills/signals-dart/SKILL.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('# Signals Dart');
+      File('${root.path}/skills-lock.json').writeAsStringSync('''
+{
+  "version": 1,
+  "skills": {
+    "signals-dart": {
+      "source": "rodydavis/signals.dart",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/signals-dart/SKILL.md",
+      "computedHash": "abc"
+    }
+  }
+}
+''');
+
+      expect(validator.validateSkillsLock(root), isEmpty);
+    });
+
+    test('(Issue #550: Real Repository) validateAgentSkills and '
+        'validateSkillsLock pass on Directory.current', () {
+      expect(validator.validateAgentSkills(Directory.current), isEmpty);
+      expect(validator.validateSkillsLock(Directory.current), isEmpty);
+    });
+
+    test('(Issue #550: BLOCKER-3/4) validateAgentSkills detects symlinked '
+        '.agents/skills without traversing into target', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-skills-symlink-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      final outsideSkills = Directory('${root.path}/outside_skills')
+        ..createSync(recursive: true);
+      File('${outsideSkills.path}/leak/SKILL.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('See /Users/someone/secret for details.');
+      Directory('${root.path}/.agents').createSync(recursive: true);
+      Link('${root.path}/.agents/skills').createSync(outsideSkills.path);
+
+      final errors = validator.validateAgentSkills(root);
+      expect(
+        errors.any(
+          (e) => e.contains('.agents/skills') && e.contains('symlink'),
+        ),
+        isTrue,
+      );
+      expect(errors.any((e) => e.contains('machine-specific path')), isFalse);
+    });
+
+    test('(Issue #550: NBO-3/BLOCKER-4) validateAgentSkills scans '
+        '.agents/plugins/ for symlinks, path leaks, and unexpected files', () {
+      final root = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-plugins-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+
+      final pluginsDir = Directory('${root.path}/.agents/plugins')
+        ..createSync(recursive: true);
+      File('${pluginsDir.path}/marketplace.json')
+          .writeAsStringSync('{"path": "/Users/dev/local"}');
+      File('${pluginsDir.path}/unexpected.txt').writeAsStringSync('rogue');
+      final outside = File('${root.path}/outside.json')
+        ..writeAsStringSync('{}');
+      Link('${pluginsDir.path}/linked.json').createSync(outside.path);
+
+      final errors = validator.validateAgentSkills(root);
+      expect(
+        errors.any((e) => e.contains('.agents/plugins/linked.json')),
+        isTrue,
+      );
+      expect(
+        errors.any((e) => e.contains('.agents/plugins/unexpected.txt')),
+        isTrue,
+      );
+      expect(
+        errors.any(
+          (e) =>
+              e.contains('.agents/plugins/marketplace.json') &&
+              e.contains('machine-specific path'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('(Issue #550: BLOCKER-3/4) validateAgentSkills checks tracked files '
+        'in both git init repo and git worktree (.git pointer file)', () {
+      final parent = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-git-worktree-',
+      );
+      addTearDown(() => parent.deleteSync(recursive: true));
+
+      final repoDir = Directory('${parent.path}/repo')..createSync();
+      void runGit(Directory dir, List<String> args) {
+        final result = Process.runSync('git', args, workingDirectory: dir.path);
+        expect(
+          result.exitCode,
+          0,
+          reason: 'git ${args.join(' ')} failed: ${result.stderr}',
+        );
+      }
+
+      runGit(repoDir, ['init']);
+      runGit(repoDir, ['config', 'user.email', 'test@example.com']);
+      runGit(repoDir, ['config', 'user.name', 'Test User']);
+
+      File('${repoDir.path}/README.md').writeAsStringSync('# Test');
+      File('${repoDir.path}/.agents/rogue.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('rogue');
+      File('${repoDir.path}/.agents/skills/update-preact/SKILL.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('# Banned');
+      File('${repoDir.path}/.agents/plugins/marketplace.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{}');
+
+      runGit(repoDir, ['add', '-A']);
+      runGit(repoDir, ['commit', '-m', 'init']);
+
+      final repoErrors = validator.validateAgentSkills(repoDir);
+      expect(
+        repoErrors.any(
+          (e) => e.contains(
+            'Unexpected tracked file under .agents/: .agents/rogue.txt',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        repoErrors.any(
+          (e) => e.contains(
+            'Banned upstream skill is tracked in git: '
+            '.agents/skills/update-preact/SKILL.md',
+          ),
+        ),
+        isTrue,
+      );
+
+      final worktreeDir = Directory('${parent.path}/worktree');
+      runGit(repoDir, ['worktree', 'add', '-b', 'wt-branch', worktreeDir.path]);
+      expect(File('${worktreeDir.path}/.git').existsSync(), isTrue);
+
+      final worktreeErrors = validator.validateAgentSkills(worktreeDir);
+      expect(
+        worktreeErrors.any(
+          (e) => e.contains(
+            'Unexpected tracked file under .agents/: .agents/rogue.txt',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        worktreeErrors.any(
+          (e) => e.contains(
+            'Banned upstream skill is tracked in git: '
+            '.agents/skills/update-preact/SKILL.md',
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('(Issue #550: BLOCKER-5) validateSkillsLock rejects all invalid '
+        'formats, versions, paths, and symlink targets', () {
+      final missingRoot = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-missing-',
+      );
+      addTearDown(() => missingRoot.deleteSync(recursive: true));
+      expect(
+        validator.validateSkillsLock(missingRoot),
+        contains('Missing skills-lock.json.'),
+      );
+
+      final invalidJsonRoot = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-json-',
+      );
+      addTearDown(() => invalidJsonRoot.deleteSync(recursive: true));
+      File('${invalidJsonRoot.path}/skills-lock.json')
+          .writeAsStringSync('{bad');
+      expect(
+        validator
+            .validateSkillsLock(invalidJsonRoot)
+            .any((e) => e.contains('not valid JSON')),
+        isTrue,
+      );
+
+      final nonObjectRoot = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-array-',
+      );
+      addTearDown(() => nonObjectRoot.deleteSync(recursive: true));
+      File('${nonObjectRoot.path}/skills-lock.json').writeAsStringSync('[]');
+      expect(
+        validator
+            .validateSkillsLock(nonObjectRoot)
+            .any((e) => e.contains('must contain a JSON object')),
+        isTrue,
+      );
+
+      final badVersionRoot = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-version-',
+      );
+      addTearDown(() => badVersionRoot.deleteSync(recursive: true));
+      File('${badVersionRoot.path}/skills-lock.json')
+          .writeAsStringSync('{"version": 2, "skills": {}}');
+      expect(
+        validator
+            .validateSkillsLock(badVersionRoot)
+            .any((e) => e.contains('version')),
+        isTrue,
+      );
+
+      final nonObjectSkillsRoot = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-skills-type-',
+      );
+      addTearDown(() => nonObjectSkillsRoot.deleteSync(recursive: true));
+      File('${nonObjectSkillsRoot.path}/skills-lock.json')
+          .writeAsStringSync('{"version": 1, "skills": []}');
+      expect(
+        validator
+            .validateSkillsLock(nonObjectSkillsRoot)
+            .any((e) => e.contains('must contain a skills object')),
+        isTrue,
+      );
+
+      final entriesRoot = Directory.systemTemp.createTempSync(
+        'blocsignal-validator-lock-entries-',
+      );
+      addTearDown(() => entriesRoot.deleteSync(recursive: true));
+      final outsideSkill = File('${entriesRoot.path}/outside.md')
+        ..writeAsStringSync('# Outside');
+      Directory('${entriesRoot.path}/.agents/skills/symlink-skill')
+          .createSync(recursive: true);
+      Link('${entriesRoot.path}/.agents/skills/symlink-skill/SKILL.md')
+          .createSync(outsideSkill.path);
+
+      File('${entriesRoot.path}/skills-lock.json').writeAsStringSync(r'''
+{
+  "version": 1,
+  "skills": {
+    "not-an-object": "bad",
+    "empty-path": { "skillPath": "   " },
+    "traversal": { "skillPath": ".agents/skills/../evil/SKILL.md" },
+    "backslash": { "skillPath": ".agents/skills\\foo\\SKILL.md" },
+    "wrong-suffix": { "skillPath": ".agents/skills/foo/README.md" },
+    "symlink-skill": { "skillPath": ".agents/skills/symlink-skill/SKILL.md" }
+  }
+}
+''');
+
+      final errors = validator.validateSkillsLock(entriesRoot);
+      expect(errors.any((e) => e.contains('not-an-object')), isTrue);
+      expect(errors.any((e) => e.contains('empty-path')), isTrue);
+      expect(errors.any((e) => e.contains('traversal')), isTrue);
+      expect(errors.any((e) => e.contains('backslash')), isTrue);
+      expect(errors.any((e) => e.contains('wrong-suffix')), isTrue);
+      expect(errors.any((e) => e.contains('symlink-skill')), isTrue);
+    });
+  });
 }

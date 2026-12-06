@@ -216,7 +216,7 @@ jobs:
               "```\n" +
               "</untrusted_pr_diff>";
 
-            const model = 'gemini-3.8-flash';
+            const model = 'gemini-4-hydrogen';
             const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
             console.log('Querying Gemini API (' + model + ')...');
 
@@ -224,6 +224,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 method: 'POST',
+                signal: AbortSignal.timeout(60000),
                 headers: {
                   'Content-Type': 'application/json',
                   'x-goog-api-key': apiKey
@@ -253,22 +254,47 @@ jobs:
               return;
             }
 
-            // Strip markdown (inline and reference-style) and HTML image tags to prevent tracking pixels or external image exfiltration
-            reviewText = reviewText.replace(/!\[[^\]]*\]\([^)]*\)/g, '[image removed]');
-            reviewText = reviewText.replace(/!\[[^\]]*\]\[[^\]]*\]/g, '[image removed]');
-            reviewText = reviewText.replace(/!\[[^\]]*\]/g, '[image removed]');
-            reviewText = reviewText.replace(/^[\s>]*\[[^\]]+\]:\s*\S+.*$/gm, '[reference removed]');
-            reviewText = reviewText.replace(/<img\b[^>]*>/gi, '[image removed]');
+            // Strip markdown (inline and reference-style) and HTML image/picture/source tags in a fixed-point loop
+            // to prevent tracking pixels, external image exfiltration, or smuggling bypasses
+            let sanitizedReview = reviewText;
+            let prev;
+            do {
+              prev = sanitizedReview;
+              sanitizedReview = sanitizedReview
+                .replace(/^[\s>]*\[[^\]]+\]:[ \t]*\S+.*$/gm, '')
+                .replace(/!\[(?:\\[\s\S]|[^\[\]\\]|\[[^\]]*\])*\]\([^)]*\)/g, '')
+                .replace(/!\[(?:\\[\s\S]|[^\[\]\\]|\[[^\]]*\])*\](?:\s*\[[^\]]*\])?/g, '')
+                .replace(/<\/?(?:img|image|picture|source)\b[^>]*>/gi, '');
+            } while (sanitizedReview !== prev);
 
-            if (!issueNumber) {
-              console.log('✅ Gemini Code Assist (GCA) Dry-Run Review Output:\n\n' + reviewText);
+            if (!sanitizedReview || !sanitizedReview.trim()) {
+              console.log('⚠️ Gemini API review was empty after image sanitization.');
               return;
             }
 
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: issueNumber,
-              body: '🤖 **Gemini Code Assist (GCA) Automated Review**\n\n' + reviewText
-            });
-            console.log('✅ Successfully posted automated code review to PR #' + issueNumber);
+            if (!issueNumber) {
+              console.log('✅ Gemini Code Assist (GCA) Dry-Run Review Output:\n\n' + sanitizedReview);
+              return;
+            }
+
+            let commentBody = '🤖 **Gemini Code Assist (GCA) Automated Review**\n\n' + sanitizedReview;
+            if (commentBody.length > 65000) {
+              let cut = 65000 - 16;
+              const code = commentBody.charCodeAt(cut - 1);
+              if (code >= 0xD800 && code <= 0xDBFF) {
+                cut -= 1;
+              }
+              commentBody = commentBody.slice(0, cut) + '\n\n...(truncated)';
+            }
+
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                body: commentBody
+              });
+              console.log('✅ Successfully posted automated code review to PR #' + issueNumber);
+            } catch (err) {
+              core.notice('Failed to post Gemini review comment: ' + (err && err.message ? err.message : String(err)));
+            }

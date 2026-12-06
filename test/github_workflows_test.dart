@@ -229,21 +229,30 @@ void main() {
         );
         expect(
           content,
-          matches(RegExp(r'reviewText\s*=\s*reviewText\.replace\(')),
+          contains('let sanitizedReview = reviewText;'),
           reason:
-              'reviewText must be sanitized to strip markdown/HTML image tags '
-              'before posting',
+              'reviewText must be copied into sanitizedReview for image '
+              'sanitization before posting',
         );
         expect(
           content,
-          contains('<img'),
-          reason: 'Sanitization must strip HTML <img> tags from reviewText',
+          contains('while (sanitizedReview !== prev);'),
+          reason:
+              'sanitizedReview must run in a fixed-point loop to strip nested '
+              'or smuggled markdown/HTML image tags',
+        );
+        expect(
+          content,
+          contains('(?:img|image|picture|source)'),
+          reason:
+              'Sanitization must strip HTML <img>, <image>, <picture>, and '
+              '<source> tags from sanitizedReview',
         );
       },
     );
 
-    test('(Issue #457) gemini-code-review.yml uses gemini-3.8-flash and ci.yml '
-        'does not pin flutter-version 3.47.9', () {
+    test('(Issue #457, #548) gemini-code-review.yml uses gemini-4-hydrogen and '
+        'ci.yml does not pin flutter-version 3.47.9', () {
       final rootPath = _resolveRepoRoot().path;
       final reviewFile = File(
         '$rootPath/.github/workflows/gemini-code-review.yml',
@@ -258,8 +267,8 @@ void main() {
 
       expect(
         reviewContent,
-        contains("const model = 'gemini-3.8-flash';"),
-        reason: 'gemini-code-review.yml must use gemini-3.8-flash',
+        contains("const model = 'gemini-4-hydrogen';"),
+        reason: 'gemini-code-review.yml must use gemini-4-hydrogen',
       );
       expect(
         reviewContent,
@@ -347,25 +356,207 @@ void main() {
             'userContentText',
       );
 
-      // Reference-style markdown image stripping in reviewText
+      // Reference-style markdown image stripping in sanitizedReview
       expect(
         content,
-        contains(r'!\[[^\]]*\]\[[^\]]*\]'),
-        reason: 'Must strip reference-style markdown images ![alt][ref]',
+        contains(r'!\[(?:\\[\s\S]|[^\[\]\\]|\[[^\]]*\])*\]\([^)]*\)'),
+        reason: 'Must strip inline markdown images including nested/escaped',
       );
       expect(
         content,
-        contains(r'/!\[[^\]]*\]/g'),
-        reason:
-            'Must unconditionally strip remaining shortcut ![alt] image tokens '
-            'without whitespace lookahead exemption',
+        contains(r'!\[(?:\\[\s\S]|[^\[\]\\]|\[[^\]]*\])*\](?:\s*\[[^\]]*\])?'),
+        reason: 'Must strip reference-style and shortcut markdown image tokens',
       );
       expect(
         content,
-        contains(r'^[\s>]*\[[^\]]+\]:'),
+        contains(r'^[\s>]*\[[^\]]+\]:[ \t]*'),
         reason:
             'Must strip reference definitions even inside blockquotes or '
-            'indented lines',
+            'indented lines without consuming following lines',
+      );
+    });
+
+    test('(Issue #548) gemini-code-review.yml hardens fetch timeout, '
+        'fixed-point image sanitization, empty check, truncation, and '
+        'createComment error handling without template literals', () {
+      final reviewFile = File(
+        '${_resolveRepoRoot().path}/.github/workflows/gemini-code-review.yml',
+      );
+      expect(reviewFile.existsSync(), isTrue);
+      final content = reviewFile.readAsStringSync();
+
+      expect(
+        content,
+        contains("const model = 'gemini-4-hydrogen';"),
+        reason: 'Must use gemini-4-hydrogen model',
+      );
+      expect(
+        content,
+        contains('signal: AbortSignal.timeout(60000)'),
+        reason: 'fetch() must enforce a 60s AbortSignal timeout',
+      );
+
+      // Verify await res.json() is inside try { ... } catch
+      final tryFetchPattern = RegExp(
+        r'try\s*\{(?:(?!\}\s*catch\b)[\s\S])*?await fetch\((?:(?!\}\s*catch\b)[\s\S])*?await res\.json\(\)(?:(?!\}\s*catch\b)[\s\S])*?\}\s*catch\s*\(',
+      );
+      expect(
+        content,
+        matches(tryFetchPattern),
+        reason: 'await res.json() must be inside the fetch try/catch block',
+      );
+
+      // Fixed-point sanitization loop & post-sanitization empty check
+      expect(
+        content,
+        matches(
+          RegExp(
+            r'do\s*\{[\s\S]*?prev\s*=\s*sanitizedReview;[\s\S]*?\}\s*while\s*\(sanitizedReview\s*!==\s*prev\);',
+          ),
+        ),
+        reason: 'Image sanitization must iterate until fixed point',
+      );
+      expect(
+        content,
+        contains('if (!sanitizedReview || !sanitizedReview.trim())'),
+        reason: 'Must bail out if review is empty after image sanitization',
+      );
+
+      // Truncation <= 65000 and createComment try/catch with core.notice
+      expect(
+        content,
+        contains('if (commentBody.length > 65000)'),
+        reason: 'Must truncate commentBody when exceeding 65000 chars',
+      );
+      expect(
+        content,
+        matches(
+          RegExp(
+            r'try\s*\{(?:(?!\}\s*catch\b)[\s\S])*?github\.rest\.issues\.createComment\((?:(?!\}\s*catch\b)[\s\S])*?\}\s*catch\s*\([^)]*\)\s*\{(?:(?!\btry\s*\{)[\s\S])*?core\.notice\(',
+          ),
+        ),
+        reason:
+            'createComment must be wrapped in try/catch reporting via '
+            'core.notice',
+      );
+
+      // Zero JS ${...} template literals in script: | block
+      final scriptIdx = content.indexOf('script: |');
+      expect(scriptIdx, isNonNegative);
+      final scriptBlock = content.substring(scriptIdx);
+      expect(
+        scriptBlock,
+        isNot(matches(RegExp(r'\$\{'))),
+        reason:
+            r'GitHub Actions script: | block must contain zero JS ${...} '
+            'template literals',
+      );
+    });
+
+    test('(Issue #548) node behavioral verification of sanitizer and '
+        'truncation logic extracted from gemini-code-review.yml', () {
+      final reviewFile = File(
+        '${_resolveRepoRoot().path}/.github/workflows/gemini-code-review.yml',
+      );
+      expect(reviewFile.existsSync(), isTrue);
+
+      const nodeScript = r'''
+const fs = require('fs');
+const assert = require('assert');
+
+const yml = fs.readFileSync(process.argv[1], 'utf8');
+
+const sanitizerMatch = yml.match(
+  /let sanitizedReview = reviewText;\s*let prev;\s*do \{[\s\S]*?\} while \(sanitizedReview !== prev\);/
+);
+assert(sanitizerMatch, 'Could not extract fixed-point sanitizer block');
+
+const commentMatch = yml.match(
+  /let commentBody = [\s\S]*?if \(commentBody\.length > 65000\) \{[\s\S]*?commentBody\.slice\(0, cut\)[\s\S]*?\n\s*\}/
+);
+assert(commentMatch, 'Could not extract commentBody truncation block');
+
+const sanitize = new Function('reviewText', sanitizerMatch[0] + '\nreturn sanitizedReview;');
+const buildComment = new Function('sanitizedReview', commentMatch[0] + '\nreturn commentBody;');
+
+// 1. Smuggling bypass !<img src="x">[alt](https://evil.com)
+assert.strictEqual(sanitize('!<img src="x">[alt](https://evil.com)'), '');
+
+// 2. Nested/escaped brackets ![a [b] \]](https://evil.com)
+assert.strictEqual(sanitize('![a [b] \\]](https://evil.com)'), '');
+
+// 3. CommonMark backslash-newline hard line breaks in image alt text
+assert.strictEqual(sanitize('![alt\\\nmore](https://evil.com/pixel.png)'), '');
+assert.strictEqual(sanitize('![alt\\\r\nmore](https://evil.com/pixel.png)'), '');
+
+// 4. <picture><source srcset="https://evil.com/x.png"><img src="x"></picture> and <image>
+assert.strictEqual(
+  sanitize('<picture><source srcset="https://evil.com/x.png"><img src="x"></picture>'),
+  ''
+);
+assert.strictEqual(sanitize('<image src="https://evil.com/p.png">'), '');
+
+// 5. Reference-style images and definitions
+assert.strictEqual(
+  sanitize('![alt][ref]\n![ref][]\n![ref]\n[ref]: https://evil.com/a.png').trim(),
+  ''
+);
+
+// 6. Image-only response -> empty after .trim()
+assert.strictEqual(
+  sanitize('   ![x](https://evil.com/x.png)  \n  <img src="y">  ').trim(),
+  ''
+);
+
+// 7. Preservation of legitimate non-image Markdown and surrounding text
+const legitMarkdown = [
+  '# Review Summary',
+  '- Bullet item',
+  'See [docs](https://example.com) for details.',
+  '```dart',
+  'final x = 1;',
+  '```',
+  '[Note]:\nNext line must remain intact.',
+].join('\n');
+assert.strictEqual(sanitize(legitMarkdown), legitMarkdown);
+assert.strictEqual(sanitize('Before ![x](https://evil.com) After'), 'Before  After');
+
+// 8. Boundary & truncation paths for commentBody
+const prefixLen = buildComment('').length;
+const exact65000 = buildComment('a'.repeat(65000 - prefixLen));
+assert.strictEqual(exact65000.length, 65000);
+assert(!exact65000.includes('...(truncated)'), 'Exact 65000 must not be truncated');
+
+const longReview = 'a'.repeat(70000);
+const truncated = buildComment(longReview);
+assert(truncated.length <= 65000, 'Expected length <= 65000, got ' + truncated.length);
+assert(truncated.endsWith('\n\n...(truncated)'), 'Expected truncation suffix');
+
+// 9. High-surrogate boundary at cut - 1 (65000 - 17) must not leave a lone high surrogate
+const suffix = '\n\n...(truncated)';
+const highSurrogateIdx = 65000 - 17;
+const padBeforeEmoji = 'a'.repeat(highSurrogateIdx - prefixLen);
+const surrogateReview = padBeforeEmoji + '😀' + 'b'.repeat(200);
+const truncatedSurrogate = buildComment(surrogateReview);
+assert(truncatedSurrogate.length <= 65000, 'Expected surrogate-safe length <= 65000');
+assert(truncatedSurrogate.endsWith(suffix), 'Expected truncation suffix');
+const beforeSuffix = truncatedSurrogate.slice(0, truncatedSurrogate.length - suffix.length);
+const lastCharCode = beforeSuffix.charCodeAt(beforeSuffix.length - 1);
+assert(
+  lastCharCode < 0xD800 || lastCharCode > 0xDBFF,
+  'Must not end with a lone high surrogate before truncation suffix'
+);
+''';
+
+      final result = Process.runSync('node', [
+        '-e',
+        nodeScript,
+        reviewFile.path,
+      ]);
+      expect(
+        result.exitCode,
+        0,
+        reason: 'Node verification failed:\n${result.stdout}\n${result.stderr}',
       );
     });
   });

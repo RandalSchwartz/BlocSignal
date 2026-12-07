@@ -336,7 +336,8 @@ void main() {
       expect(actionsDispatched, hasLength(2));
       expect(actionsDispatched.last.actionName, equals('ping'));
 
-      // NodeAction with event Map dispatches both NodeAction and SubmitAction.
+      // NodeAction with event Map dispatches SubmitAction without duplicate
+      // rawAction() invocation.
       var eventNodeCalled = false;
       Future<void> eventNodeAction([ActionDispatchOptions? options]) async {
         eventNodeCalled = true;
@@ -355,7 +356,7 @@ void main() {
         buildChildrenCallback: (_) => const [],
       ).triggerAction();
       await Future<void>.microtask(() {});
-      expect(eventNodeCalled, isTrue);
+      expect(eventNodeCalled, isFalse);
       expect(actionsDispatched, hasLength(3));
       expect(actionsDispatched.last.actionName, equals('nodeEvent'));
     });
@@ -905,13 +906,72 @@ void main() {
       ).triggerAction();
 
       await Future<void>.microtask(() {});
-      expect(called, isTrue);
+      expect(called, isFalse);
       expect(actionsDispatched, hasLength(1));
       expect(actionsDispatched.single.actionName, equals('submitForm'));
       expect(
         observer.telemetry.where((e) => e.name == 'function_call_evaluated'),
         isEmpty,
       );
+    });
+  });
+
+  group('(Issue #559) A2uiComponentContext single NodeAction dispatch', () {
+    late A2uiSurfaceBloc bloc;
+    final testCatalog = MinimalCatalog();
+
+    setUp(() {
+      bloc = A2uiSurfaceBloc(catalogs: [testCatalog]);
+    });
+
+    tearDown(() async {
+      await bloc.close();
+    });
+
+    test(
+        '(Issue #559: F3) triggerAction with non-functionCall NodeAction '
+        'dispatches SubmitAction once without invoking duplicate rawAction',
+        () async {
+      bloc.add(
+        ProcessJsonMessage({
+          'version': 'v0.9',
+          'createSurface': {
+            'surfaceId': 'surf_559',
+            'catalogId': testCatalog.id,
+          },
+        }),
+      );
+
+      final actionsDispatched = <SurfaceSubmitting>[];
+      final unsub = bloc.state.subscribe((state) {
+        if (state is SurfaceSubmitting) {
+          actionsDispatched.add(state);
+        }
+      });
+      addTearDown(unsub);
+
+      var callCount = 0;
+      Future<void> nodeAction([ActionDispatchOptions? options]) async {
+        callCount++;
+      }
+
+      A2uiComponentContext(
+        component: ComponentModel('btn_559', 'Button', const {
+          'action': {
+            'event': {'name': 'submitForm'},
+          },
+        }),
+        props: {'action': nodeAction},
+        surfaceBloc: bloc,
+        surfaceId: 'surf_559',
+        buildChildCallback: (_) => const div([]),
+        buildChildrenCallback: (_) => const [],
+      ).triggerAction();
+
+      await Future<void>.microtask(() {});
+      expect(callCount, equals(0));
+      expect(actionsDispatched, hasLength(1));
+      expect(actionsDispatched.single.actionName, equals('submitForm'));
     });
   });
 }

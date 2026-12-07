@@ -256,10 +256,113 @@ void main() {
 
           await tester.tap(find.text('Send Event'));
           await tester.pump();
-          expect(receivedActions, hasLength(1));
-          expect(receivedActions.first.name, equals('greet'));
-          expect(receivedActions.first.context['who'], equals('Randal'));
+          expect(receivedActions, isEmpty);
           expect(bloc.value, isA<SurfaceSubmitting>());
+          final submitting = bloc.value as SurfaceSubmitting;
+          expect(submitting.actionName, equals('greet'));
+          expect(submitting.payload['context'], equals({'who': 'Randal'}));
+        },
+      );
+
+      testWidgets(
+        '(Issue #559: F3) event.context @call evaluates once on valid submit '
+        'and zero times when _validateForm blocks submission',
+        (tester) async {
+          var evalCount = 0;
+          final customCatalog = BasicCatalog.v1_0().copyWith(
+            functions: [
+              _PingFunction((_) {
+                evalCount++;
+              }),
+              ...BasicCatalog.v1_0().functions.values,
+            ],
+          );
+          final bloc = A2uiSurfaceBloc(catalogs: [customCatalog]);
+          addTearDown(bloc.close);
+
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': '1.0',
+              'createSurface': {
+                'surfaceId': 'surf_event_ctx',
+                'catalogId': v1CatalogId,
+                'components': [
+                  {
+                    'id': 'root',
+                    'component': 'Column',
+                    'children': ['field_name', 'btn_submit'],
+                  },
+                  {
+                    'id': 'field_name',
+                    'component': 'TextField',
+                    'label': 'Name',
+                    'required': true,
+                    'value': {'@path': '/form/name'},
+                  },
+                  {
+                    'id': 'btn_submit',
+                    'component': 'Button',
+                    'child': 'txt_submit',
+                    'action': {
+                      'event': {
+                        'name': 'submitForm',
+                        'context': {
+                          'token': {
+                            '@call': 'ping',
+                            'args': {'msg': 'resolved_token_42'},
+                          },
+                        },
+                      },
+                    },
+                  },
+                  {
+                    'id': 'txt_submit',
+                    'component': 'Text',
+                    'text': 'Submit',
+                  },
+                ],
+              },
+            }),
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(body: A2uiSurfaceView(bloc: bloc)),
+            ),
+          );
+          await tester.pump();
+          expect(bloc.value, isA<SurfaceReady>());
+
+          // First tap: /form/name is missing, _validateForm blocks submit.
+          await tester.tap(find.text('Submit'));
+          await tester.pump();
+          expect(evalCount, equals(0));
+          final invalidState = bloc.value as SurfaceReady;
+          expect(invalidState.isValid, isFalse);
+
+          // Provide required /form/name, then tap again.
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': '1.0',
+              'updateDataModel': {
+                'surfaceId': 'surf_event_ctx',
+                'path': '/form',
+                'value': {'name': 'Randal'},
+              },
+            }),
+          );
+          await tester.pump();
+
+          await tester.tap(find.text('Submit'));
+          await tester.pump();
+          expect(evalCount, equals(1));
+          expect(bloc.value, isA<SurfaceSubmitting>());
+          final submitting = bloc.value as SurfaceSubmitting;
+          expect(submitting.actionName, equals('submitForm'));
+          expect(
+            submitting.payload['context'],
+            equals({'token': 'resolved_token_42'}),
+          );
         },
       );
     });

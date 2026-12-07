@@ -2,6 +2,10 @@
 
 All notable changes to `bloc_signals_genui_flutter` will be documented in this file.
 
+## Unreleased
+
+- **Fix (genui_flutter)**: Dispatch `_dispatchParsedAction(modelAction)` without also invoking `rawAction()` for non-`functionCall` `NodeAction` `Map` / `String` actions in `A2uiComponentContext.triggerAction`, and reset `_isSelfRebuild` in `_ResolvedNodeWidgetState.didUpdateWidget` so parent surface render passes enforce the shared `nodeBudget` (#559).
+
 ## 2.2.0
 
 - **Dependencies**: Bump `bloc_signals_genui` to `^2.2.0`.

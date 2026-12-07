@@ -267,8 +267,10 @@ class A2uiComponentContext {
   }
 
   /// Executes the resolved `action` on this component, invoking [NodeAction]
-  /// closures when present and preserving [SubmitAction] dispatch for event
-  /// actions and raw `Map` / `String` payloads.
+  /// closures only for `functionCall`, `call`, or `@call` (with telemetry) or
+  /// when `component.properties['action']` is neither a `Map` nor a `String`,
+  /// whereas `Map` / `String` `event` actions dispatch [SubmitAction] directly
+  /// without invoking `rawAction()`.
   ///
   /// When a [NodeAction] targets a local `functionCall`, `call`, or `@call`
   /// action, execution latency and outcome are bridged to
@@ -336,6 +338,11 @@ class A2uiComponentContext {
         return;
       }
 
+      if (modelAction is Map || modelAction is String) {
+        _dispatchParsedAction(modelAction);
+        return;
+      }
+
       unawaited(
         rawAction().then<void>(
           (_) {},
@@ -345,9 +352,6 @@ class A2uiComponentContext {
           },
         ),
       );
-      if (modelAction is Map || modelAction is String) {
-        _dispatchParsedAction(modelAction);
-      }
       return;
     }
 

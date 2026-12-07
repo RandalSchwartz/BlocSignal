@@ -1917,6 +1917,316 @@ void main() {
           expect(events[1].metadata?['status'], equals('ok'));
         },
       );
+
+      testComponents(
+        '(Issue #559: F4) shared nodeBudget is enforced across synchronous '
+        'DataModel updates during a parent surface render pass',
+        (tester) async {
+          final bloc = A2uiSurfaceBloc(catalogs: [MinimalCatalog()]);
+          addTearDown(bloc.close);
+
+          bloc
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'createSurface': {
+                  'surfaceId': 's_559_budget',
+                  'catalogId': minimalCatalogId,
+                },
+              }),
+            )
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'updateComponents': {
+                  'surfaceId': 's_559_budget',
+                  'components': [
+                    {
+                      'id': 'root',
+                      'component': 'Column',
+                      'accessibility': {
+                        'label': {'path': '/a11yLabel'},
+                      },
+                      'children': ['c1', 'c2'],
+                    },
+                    {
+                      'id': 'c1',
+                      'component': 'Text',
+                      'text': 'Child 1',
+                    },
+                    {
+                      'id': 'c2',
+                      'component': 'Text',
+                      'text': 'Child 2',
+                    },
+                  ],
+                },
+              }),
+            );
+
+          tester.pumpComponent(
+            A2uiSurfaceView(
+              bloc: bloc,
+              surfaceId: 's_559_budget',
+              nodeBudget: 2,
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('Child 1'), findsOneComponent);
+          expect(find.text('Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneComponent,
+          );
+
+          // Trigger a synchronous DataModel update that fires
+          // root.props.subscribe AND triggers a parent A2uiSurfaceView rebuild
+          // in the same frame.
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': 'v0.9',
+              'updateDataModel': {
+                'surfaceId': 's_559_budget',
+                'path': '/a11yLabel',
+                'value': 'Updated Label',
+              },
+            }),
+          );
+          await tester.pump();
+
+          expect(find.text('Child 1'), findsOneComponent);
+          expect(find.text('Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneComponent,
+          );
+        },
+      );
+
+      testComponents(
+        '(Issue #559: F4) shared nodeBudget is enforced across synchronous '
+        'DataModel updates on an unrooted surface and succeeds at exact budget',
+        (tester) async {
+          final bloc = A2uiSurfaceBloc(catalogs: [MinimalCatalog()]);
+          addTearDown(bloc.close);
+
+          bloc
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'createSurface': {
+                  'surfaceId': 's_559_unrooted',
+                  'catalogId': minimalCatalogId,
+                },
+              }),
+            )
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'updateComponents': {
+                  'surfaceId': 's_559_unrooted',
+                  'components': [
+                    {
+                      'id': 'panel_main',
+                      'component': 'Column',
+                      'accessibility': {
+                        'label': {'path': '/a11yLabel'},
+                      },
+                      'children': ['c1', 'c2'],
+                    },
+                    {
+                      'id': 'c1',
+                      'component': 'Text',
+                      'text': 'Unrooted Child 1',
+                    },
+                    {
+                      'id': 'c2',
+                      'component': 'Text',
+                      'text': 'Unrooted Child 2',
+                    },
+                  ],
+                },
+              }),
+            );
+
+          tester.pumpComponent(
+            A2uiSurfaceView(
+              bloc: bloc,
+              surfaceId: 's_559_unrooted',
+              nodeBudget: 2,
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneComponent);
+          expect(find.text('Unrooted Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneComponent,
+          );
+
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': 'v0.9',
+              'updateDataModel': {
+                'surfaceId': 's_559_unrooted',
+                'path': '/a11yLabel',
+                'value': 'Updated Unrooted Label',
+              },
+            }),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneComponent);
+          expect(find.text('Unrooted Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneComponent,
+          );
+
+          // Exact budget (3 nodes: panel_main + c1 + c2) succeeds across
+          // synchronous DataModel updates.
+          tester.pumpComponent(
+            A2uiSurfaceView(
+              bloc: bloc,
+              surfaceId: 's_559_unrooted',
+              nodeBudget: 3,
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneComponent);
+          expect(find.text('Unrooted Child 2'), findsOneComponent);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsNothing,
+          );
+
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': 'v0.9',
+              'updateDataModel': {
+                'surfaceId': 's_559_unrooted',
+                'path': '/a11yLabel',
+                'value': 'Second Unrooted Label',
+              },
+            }),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneComponent);
+          expect(find.text('Unrooted Child 2'), findsOneComponent);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsNothing,
+          );
+        },
+      );
+
+      testComponents(
+        '(Issue #559: F3) event.context @call evaluates once on valid submit '
+        'and zero times when _validateForm blocks submission',
+        (tester) async {
+          var evalCount = 0;
+          final customV10Catalog = BasicCatalog.v1_0().copyWith(
+            functions: [
+              _TestFunctionImpl(
+                name: 'computeToken',
+                onExecute: () {
+                  evalCount++;
+                },
+                result: 'resolved_token_42',
+              ),
+              ...BasicCatalog.v1_0().functions.values,
+            ],
+          );
+          final bloc = A2uiSurfaceBloc(catalogs: [customV10Catalog]);
+          addTearDown(bloc.close);
+
+          bloc.add(
+            ProcessJsonMessage({
+              'version': '1.0',
+              'createSurface': {
+                'surfaceId': 's_559_event_ctx',
+                'catalogId': customV10Catalog.id,
+                'components': const [
+                  {
+                    'id': 'root',
+                    'component': 'Column',
+                    'children': ['field_name', 'btn_submit'],
+                  },
+                  {
+                    'id': 'field_name',
+                    'component': 'TextField',
+                    'label': 'Name',
+                    'required': true,
+                    'value': {'@path': '/form/name'},
+                  },
+                  {
+                    'id': 'btn_submit',
+                    'component': 'Button',
+                    'child': 'txt_submit',
+                    'action': {
+                      'event': {
+                        'name': 'submitForm',
+                        'context': {
+                          'token': {'@call': 'computeToken'},
+                        },
+                      },
+                    },
+                  },
+                  {
+                    'id': 'txt_submit',
+                    'component': 'Text',
+                    'text': 'Submit',
+                  },
+                ],
+              },
+            }),
+          );
+
+          tester.pumpComponent(
+            A2uiSurfaceView(
+              bloc: bloc,
+              surfaceId: 's_559_event_ctx',
+            ),
+          );
+          await tester.pump();
+          expect(bloc.stateValue, isA<SurfaceReady>());
+
+          // First click: /form/name is missing, _validateForm blocks submit.
+          await tester.click(find.tag('button'));
+          await tester.pump();
+          expect(evalCount, equals(0));
+          final invalidState = bloc.stateValue as SurfaceReady;
+          expect(invalidState.isValid, isFalse);
+
+          // Provide required /form/name, then click again.
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': '1.0',
+              'updateDataModel': {
+                'surfaceId': 's_559_event_ctx',
+                'path': '/form',
+                'value': {'name': 'Randal'},
+              },
+            }),
+          );
+          await tester.pump();
+
+          await tester.click(find.tag('button'));
+          await tester.pump();
+          expect(evalCount, equals(1));
+          expect(bloc.stateValue, isA<SurfaceSubmitting>());
+          final submitting = bloc.stateValue as SurfaceSubmitting;
+          expect(submitting.actionName, equals('submitForm'));
+          expect(
+            submitting.payload['context'],
+            equals({'token': 'resolved_token_42'}),
+          );
+        },
+      );
     });
   });
 }
@@ -1940,12 +2250,14 @@ class _TestFunctionImpl extends FunctionImplementation {
   _TestFunctionImpl({
     required super.name,
     required this.onExecute,
+    this.result,
   }) : super(
           returnType: A2uiReturnType.string,
           argumentSchema: Schema.object(properties: <String, Schema>{}),
         );
 
   final void Function() onExecute;
+  final Object? result;
 
   @override
   Object? execute(
@@ -1954,7 +2266,7 @@ class _TestFunctionImpl extends FunctionImplementation {
     CancellationSignal? cancellationSignal,
   ]) {
     onExecute();
-    return null;
+    return result;
   }
 }
 

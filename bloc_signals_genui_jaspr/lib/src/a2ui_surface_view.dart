@@ -909,6 +909,7 @@ class _ResolvedNodeComponentState extends State<_ResolvedNodeComponent> {
   @override
   void didUpdateComponent(_ResolvedNodeComponent oldComponent) {
     super.didUpdateComponent(oldComponent);
+    _isSelfRebuild = false;
     if (!identical(component.node, oldComponent.node)) {
       _subscribeNode();
     }
@@ -1130,6 +1131,7 @@ class _BoundComponentState extends State<_BoundComponent> {
   @override
   void didUpdateComponent(_BoundComponent oldComponent) {
     super.didUpdateComponent(oldComponent);
+    _isSelfRebuild = false;
     if (!identical(component.binder, oldComponent.binder)) {
       if (oldComponent.ownsBinder) {
         oldComponent.binder?.dispose();

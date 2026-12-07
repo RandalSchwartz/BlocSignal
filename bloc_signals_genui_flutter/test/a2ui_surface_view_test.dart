@@ -2685,6 +2685,221 @@ void main() {
           expect(events[1].metadata?['status'], equals('ok'));
         },
       );
+
+      testWidgets(
+        '(Issue #559: F4) shared nodeBudget is enforced across synchronous '
+        'DataModel updates during a parent surface render pass',
+        (tester) async {
+          final bloc = A2uiSurfaceBloc(catalogs: [MinimalCatalog()]);
+          addTearDown(bloc.close);
+
+          bloc
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'createSurface': {
+                  'surfaceId': 's_559_budget',
+                  'catalogId': minimalCatalogId,
+                },
+              }),
+            )
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'updateComponents': {
+                  'surfaceId': 's_559_budget',
+                  'components': [
+                    {
+                      'id': 'root',
+                      'component': 'Column',
+                      'accessibility': {
+                        'label': {'path': '/a11yLabel'},
+                      },
+                      'children': ['c1', 'c2'],
+                    },
+                    {
+                      'id': 'c1',
+                      'component': 'Text',
+                      'text': 'Child 1',
+                    },
+                    {
+                      'id': 'c2',
+                      'component': 'Text',
+                      'text': 'Child 2',
+                    },
+                  ],
+                },
+              }),
+            );
+
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: A2uiSurfaceView(
+                bloc: bloc,
+                surfaceId: 's_559_budget',
+                nodeBudget: 2,
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('Child 1'), findsOneWidget);
+          expect(find.text('Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneWidget,
+          );
+
+          // Trigger a synchronous DataModel update that fires
+          // root.props.subscribe AND triggers a parent A2uiSurfaceView rebuild
+          // in the same frame.
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': 'v0.9',
+              'updateDataModel': {
+                'surfaceId': 's_559_budget',
+                'path': '/a11yLabel',
+                'value': 'Updated Label',
+              },
+            }),
+          );
+          await tester.pump();
+
+          expect(find.text('Child 1'), findsOneWidget);
+          expect(find.text('Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        '(Issue #559: F4) shared nodeBudget is enforced across synchronous '
+        'DataModel updates on an unrooted surface and succeeds at exact budget',
+        (tester) async {
+          final bloc = A2uiSurfaceBloc(catalogs: [MinimalCatalog()]);
+          addTearDown(bloc.close);
+
+          bloc
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'createSurface': {
+                  'surfaceId': 's_559_unrooted',
+                  'catalogId': minimalCatalogId,
+                },
+              }),
+            )
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'updateComponents': {
+                  'surfaceId': 's_559_unrooted',
+                  'components': [
+                    {
+                      'id': 'panel_main',
+                      'component': 'Column',
+                      'accessibility': {
+                        'label': {'path': '/a11yLabel'},
+                      },
+                      'children': ['c1', 'c2'],
+                    },
+                    {
+                      'id': 'c1',
+                      'component': 'Text',
+                      'text': 'Unrooted Child 1',
+                    },
+                    {
+                      'id': 'c2',
+                      'component': 'Text',
+                      'text': 'Unrooted Child 2',
+                    },
+                  ],
+                },
+              }),
+            );
+
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: A2uiSurfaceView(
+                bloc: bloc,
+                surfaceId: 's_559_unrooted',
+                nodeBudget: 2,
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneWidget);
+          expect(find.text('Unrooted Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneWidget,
+          );
+
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': 'v0.9',
+              'updateDataModel': {
+                'surfaceId': 's_559_unrooted',
+                'path': '/a11yLabel',
+                'value': 'Updated Unrooted Label',
+              },
+            }),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneWidget);
+          expect(find.text('Unrooted Child 2'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsOneWidget,
+          );
+
+          // Exact budget (3 nodes: panel_main + c1 + c2) succeeds across
+          // synchronous DataModel updates.
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: A2uiSurfaceView(
+                bloc: bloc,
+                surfaceId: 's_559_unrooted',
+                nodeBudget: 3,
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneWidget);
+          expect(find.text('Unrooted Child 2'), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsNothing,
+          );
+
+          bloc.add(
+            const ProcessJsonMessage({
+              'version': 'v0.9',
+              'updateDataModel': {
+                'surfaceId': 's_559_unrooted',
+                'path': '/a11yLabel',
+                'value': 'Second Unrooted Label',
+              },
+            }),
+          );
+          await tester.pump();
+
+          expect(find.text('Unrooted Child 1'), findsOneWidget);
+          expect(find.text('Unrooted Child 2'), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('error_fallback_c2')),
+            findsNothing,
+          );
+        },
+      );
     });
   });
 }

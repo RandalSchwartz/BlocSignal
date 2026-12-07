@@ -2,6 +2,10 @@
 
 All notable changes to `bloc_signals_genui` will be documented in this file.
 
+## Unreleased
+
+- **Fix (genui)**: Fail closed in `_validateForm` when a non-empty `pattern` / `validationRegexp` is rejected by `_resolveValidationRegExp`, and make `_onIngestStream` `onData` synchronous while nullifying `_activeStreamSubscription` before `_safeCancel` in `onData` `catch` and `onError` so buffered chunks cannot overwrite `SurfaceError` (#559).
+
 ## 2.2.0
 
 - **Feat (genui)**: Add `A2uiSurfaceBloc.recordFunctionCallTelemetry` and shared `_emitFunctionCallTelemetry` helper to bridge `function_call_evaluated` operational telemetry for `NodeAction`-bound UI buttons (#514).

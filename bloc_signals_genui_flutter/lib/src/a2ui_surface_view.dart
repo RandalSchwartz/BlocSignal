@@ -945,6 +945,7 @@ class _ResolvedNodeWidgetState extends State<_ResolvedNodeWidget> {
   @override
   void didUpdateWidget(_ResolvedNodeWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _isSelfRebuild = false;
     if (!identical(widget.node, oldWidget.node)) {
       _subscribeNode();
     }
@@ -1157,6 +1158,7 @@ class _BoundComponentWidgetState extends State<_BoundComponentWidget> {
   @override
   void didUpdateWidget(_BoundComponentWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _isSelfRebuild = false;
     if (!identical(widget.binder, oldWidget.binder)) {
       if (oldWidget.ownsBinder) {
         oldWidget.binder?.dispose();

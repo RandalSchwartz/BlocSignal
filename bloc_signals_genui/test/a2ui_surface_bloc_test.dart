@@ -1924,7 +1924,10 @@ void main() {
         expect(ready.isValid, isFalse);
         expect(
           ready.validationErrors,
-          equals(['Field "Code" does not match the required pattern.']),
+          equals([
+            'Field "Code" does not match the required pattern.',
+            'Field "Broken" has an invalid or unsafe pattern.',
+          ]),
         );
 
         // Subsequent validation reuses cached entries (size remains 2) and validates accurately
@@ -1937,8 +1940,11 @@ void main() {
         );
         expect(A2uiSurfaceBloc.debugRegexCacheSize, equals(2));
         ready = bloc.value as SurfaceReady;
-        expect(ready.isValid, isTrue);
-        expect(ready.validationErrors, isEmpty);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          equals(['Field "Broken" has an invalid or unsafe pattern.']),
+        );
 
         // Populate 105 distinct patterns and verify capacity is bounded at 100
         final manyComponents = <Map<String, dynamic>>[
@@ -2997,8 +3003,11 @@ void main() {
         );
 
         final ready = bloc.value as SurfaceReady;
-        expect(ready.isValid, isTrue);
-        expect(ready.validationErrors, isEmpty);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          equals(['Field "LongPattern" has an invalid or unsafe pattern.']),
+        );
         expect(A2uiSurfaceBloc.debugRegexCacheSize, equals(0));
       });
 
@@ -3105,8 +3114,14 @@ void main() {
         );
 
         final ready = bloc.value as SurfaceReady;
-        expect(ready.isValid, isTrue);
-        expect(ready.validationErrors, isEmpty);
+        expect(ready.isValid, isFalse);
+        expect(ready.validationErrors, hasLength(redosPatterns.length));
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
       });
 
       test(
@@ -3268,8 +3283,11 @@ void main() {
         );
 
         final ready = strictBloc.value as SurfaceReady;
-        expect(ready.isValid, isTrue);
-        expect(ready.validationErrors, isEmpty);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          equals(['Field "Custom" has an invalid or unsafe pattern.']),
+        );
         expect(A2uiSurfaceBloc.debugRegexCacheSize, equals(0));
 
         // Default bloc still enforces r'^forbidden$'
@@ -3648,7 +3666,15 @@ void main() {
         );
         var ready = bloc.stateValue as SurfaceReady;
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(1));
+        expect(
+          ready.validationErrors,
+          contains('Field "Email" does not match the required pattern.'),
+        );
+        expect(
+          ready.validationErrors
+              .where((e) => e.endsWith('has an invalid or unsafe pattern.')),
+          hasLength(6),
+        );
 
         bloc.add(
           const UpdateFormField(
@@ -3658,8 +3684,11 @@ void main() {
           ),
         );
         ready = bloc.stateValue as SurfaceReady;
-        expect(ready.isValid, isTrue);
-        expect(ready.validationErrors, isEmpty);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors.where((e) => e.contains('Field "Email"')),
+          isEmpty,
+        );
       });
 
       test(
@@ -3964,8 +3993,17 @@ void main() {
           );
         }
         var ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
 
         // Safe patterns must compile and reject non-matching input.
         for (var i = 0; i < safePatterns.length; i++) {
@@ -3979,7 +4017,10 @@ void main() {
         }
         ready = bloc.stateValue as SurfaceReady;
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(safePatterns.length));
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length + safePatterns.length),
+        );
       });
 
       test(
@@ -4063,8 +4104,17 @@ void main() {
           );
         }
         var ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
 
         for (var i = 0; i < safePatterns.length; i++) {
           bloc.add(
@@ -4077,7 +4127,10 @@ void main() {
         }
         ready = bloc.stateValue as SurfaceReady;
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(safePatterns.length));
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length + safePatterns.length),
+        );
       });
 
       test(
@@ -4239,8 +4292,17 @@ void main() {
           );
         }
         var ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length + edgeCasePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
 
         for (var i = 0; i < safePatterns.length; i++) {
           bloc.add(
@@ -4253,7 +4315,14 @@ void main() {
         }
         ready = bloc.stateValue as SurfaceReady;
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(safePatterns.length));
+        expect(
+          ready.validationErrors,
+          hasLength(
+            unsafePatterns.length +
+                edgeCasePatterns.length +
+                safePatterns.length,
+          ),
+        );
       });
 
       test(
@@ -4385,8 +4454,17 @@ void main() {
           );
         }
         var ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length + edgeCasePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
 
         for (var i = 0; i < safePatterns.length; i++) {
           bloc.add(
@@ -4398,9 +4476,16 @@ void main() {
           );
         }
         ready = bloc.stateValue as SurfaceReady;
-        // All safePatterns except (?1) (invalid JS RegExp) must reject '???'.
+        // All safePatterns (including invalid JS RegExp (?1)) fail closed.
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(safePatterns.length - 1));
+        expect(
+          ready.validationErrors,
+          hasLength(
+            unsafePatterns.length +
+                edgeCasePatterns.length +
+                safePatterns.length,
+          ),
+        );
       });
 
       test(
@@ -4468,8 +4553,17 @@ void main() {
           );
         }
         var ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
 
         for (var i = 0; i < safePatterns.length; i++) {
           bloc.add(
@@ -4482,7 +4576,10 @@ void main() {
         }
         ready = bloc.stateValue as SurfaceReady;
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(safePatterns.length));
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length + safePatterns.length),
+        );
       });
 
       test(
@@ -4552,8 +4649,17 @@ void main() {
           );
         }
         var ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
 
         for (var i = 0; i < safePatterns.length; i++) {
           bloc.add(
@@ -4566,7 +4672,10 @@ void main() {
         }
         ready = bloc.stateValue as SurfaceReady;
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(safePatterns.length));
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length + safePatterns.length),
+        );
       });
 
       test(
@@ -4644,8 +4753,17 @@ void main() {
           );
         }
         var ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
 
         for (var i = 0; i < safePatterns.length; i++) {
           bloc.add(
@@ -4658,7 +4776,10 @@ void main() {
         }
         ready = bloc.stateValue as SurfaceReady;
         expect(ready.isValid, isFalse);
-        expect(ready.validationErrors, hasLength(safePatterns.length));
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length + safePatterns.length),
+        );
       });
 
       test(
@@ -4723,8 +4844,17 @@ void main() {
         }
         expect(bloc.stateValue, isA<SurfaceReady>());
         final ready = bloc.stateValue as SurfaceReady;
-        expect(ready.validationErrors, isEmpty);
-        expect(ready.isValid, isTrue);
+        expect(ready.isValid, isFalse);
+        expect(
+          ready.validationErrors,
+          hasLength(unsafePatterns.length),
+        );
+        expect(
+          ready.validationErrors.every(
+            (e) => e.endsWith('has an invalid or unsafe pattern.'),
+          ),
+          isTrue,
+        );
       });
 
       test(
@@ -4812,8 +4942,12 @@ void main() {
         final ready = bloc.stateValue as SurfaceReady;
         for (var i = 0; i < unsafePatterns.length; i++) {
           expect(
-            ready.validationErrors.any((e) => e.contains('"U$i"')),
-            isFalse,
+            ready.validationErrors.any(
+              (e) =>
+                  e.contains('"U$i"') &&
+                  e.endsWith('has an invalid or unsafe pattern.'),
+            ),
+            isTrue,
             reason: 'Unsafe pattern U$i should be rejected: '
                 '${unsafePatterns[i]}',
           );
@@ -4915,8 +5049,12 @@ void main() {
         final ready = bloc.stateValue as SurfaceReady;
         for (var i = 0; i < unsafePatterns.length; i++) {
           expect(
-            ready.validationErrors.any((e) => e.contains('"U$i"')),
-            isFalse,
+            ready.validationErrors.any(
+              (e) =>
+                  e.contains('"U$i"') &&
+                  e.endsWith('has an invalid or unsafe pattern.'),
+            ),
+            isTrue,
             reason: 'Unsafe pattern U$i should be rejected: '
                 '${unsafePatterns[i]}',
           );
@@ -5018,8 +5156,12 @@ void main() {
         final ready = bloc.stateValue as SurfaceReady;
         for (var i = 0; i < unsafePatterns.length; i++) {
           expect(
-            ready.validationErrors.any((e) => e.contains('"U$i"')),
-            isFalse,
+            ready.validationErrors.any(
+              (e) =>
+                  e.contains('"U$i"') &&
+                  e.endsWith('has an invalid or unsafe pattern.'),
+            ),
+            isTrue,
             reason: 'Unsafe pattern U$i should be rejected: '
                 '${unsafePatterns[i]}',
           );
@@ -5798,6 +5940,256 @@ void main() {
         expect(observer.errors.single, isA<FormatException>());
       });
     });
+
+    group('(Issue #559) Fail-closed regex validation and stream error cleanup',
+        () {
+      test(
+          '(Issue #559: F1) SubmitAction fails closed when pattern is '
+          'rejected (ReDoS, invalid syntax, oversized, or validator-rejected)',
+          () async {
+        Future<void> expectPatternFailsClosed(
+          String pattern, {
+          bool Function(String pattern)? patternValidator,
+        }) async {
+          final testBloc = A2uiSurfaceBloc(
+            patternValidator: patternValidator,
+          );
+          addTearDown(testBloc.close);
+
+          testBloc
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'createSurface': {
+                  'surfaceId': 's_fail_closed',
+                  'catalogId': minimalCatalogId,
+                },
+              }),
+            )
+            ..add(
+              ProcessJsonMessage({
+                'version': 'v0.9',
+                'updateComponents': {
+                  'surfaceId': 's_fail_closed',
+                  'components': [
+                    {
+                      'id': 'tf_pattern',
+                      'component': 'TextField',
+                      'label': 'Code',
+                      'value': const {'path': '/code'},
+                      'pattern': pattern,
+                    },
+                  ],
+                },
+              }),
+            )
+            ..add(
+              const UpdateFormField(
+                surfaceId: 's_fail_closed',
+                path: '/code',
+                value: 'abc123',
+              ),
+            )
+            ..add(
+              const SubmitAction(
+                surfaceId: 's_fail_closed',
+                actionName: 'submit',
+                sourceComponentId: 'btn_submit',
+              ),
+            );
+
+          await Future<void>.microtask(() {});
+          final ready = testBloc.value;
+          expect(ready, isA<SurfaceReady>());
+          final surfaceReady = ready as SurfaceReady;
+          expect(surfaceReady.isValid, isFalse);
+          expect(surfaceReady.validationErrors, isNotEmpty);
+        }
+
+        // ReDoS nested quantifier
+        await expectPatternFailsClosed(r'(a+)+$');
+        // Invalid regex syntax
+        await expectPatternFailsClosed('[');
+        // Oversized pattern (> maxValidationPatternLength = 256)
+        await expectPatternFailsClosed('a' * 257);
+        // Rejected by custom patternValidator
+        await expectPatternFailsClosed(
+          r'^[a-z]+$',
+          patternValidator: (_) => false,
+        );
+      });
+
+      test(
+          '(Issue #559: F2) buffered stream chunks emitted after onData error '
+          'do not overwrite SurfaceError with SurfaceReady', () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final eventCompleted = Completer<void>();
+        BlocSignalObserver.observer = _EventCompletedObserver(
+          onCompleted: (event) {
+            if (event is IngestStream && !eventCompleted.isCompleted) {
+              eventCompleted.complete();
+            }
+          },
+        );
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final bloc = A2uiSurfaceBloc();
+        addTearDown(bloc.close);
+        final cancelCompleter = Completer<void>();
+        final stream = _BufferedAfterErrorStream(
+          catalogId: minimalCatalogId,
+          emitOnErrorInstead: false,
+          cancelCompleter: cancelCompleter,
+        );
+        bloc.add(IngestStream(stream));
+
+        await Future.wait<void>([
+          cancelCompleter.future,
+          eventCompleted.future,
+        ]);
+        await pumpEventQueue();
+        expect(bloc.value, isA<SurfaceError>());
+      });
+
+      test(
+          '(Issue #559: F2) buffered stream chunks emitted after onError '
+          'do not overwrite SurfaceError with SurfaceReady', () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final eventCompleted = Completer<void>();
+        BlocSignalObserver.observer = _EventCompletedObserver(
+          onCompleted: (event) {
+            if (event is IngestStream && !eventCompleted.isCompleted) {
+              eventCompleted.complete();
+            }
+          },
+        );
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final bloc = A2uiSurfaceBloc();
+        addTearDown(bloc.close);
+        final cancelCompleter = Completer<void>();
+        final stream = _BufferedAfterErrorStream(
+          catalogId: minimalCatalogId,
+          emitOnErrorInstead: true,
+          cancelCompleter: cancelCompleter,
+        );
+        bloc.add(IngestStream(stream));
+
+        await Future.wait<void>([
+          cancelCompleter.future,
+          eventCompleted.future,
+        ]);
+        await pumpEventQueue();
+        expect(bloc.value, isA<SurfaceError>());
+      });
+
+      test(
+          '(Issue #559: F2) synchronous SurfaceError state listener cannot '
+          'overwrite SurfaceError with subsequent chunk or double-cancel',
+          () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final eventCompleted = Completer<void>();
+        BlocSignalObserver.observer = _EventCompletedObserver(
+          onCompleted: (event) {
+            if (event is IngestStream && !eventCompleted.isCompleted) {
+              eventCompleted.complete();
+            }
+          },
+        );
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final bloc = A2uiSurfaceBloc();
+        addTearDown(bloc.close);
+
+        var cancelCount = 0;
+        final controller = StreamController<dynamic>(
+          sync: true,
+          onCancel: () {
+            cancelCount++;
+          },
+        );
+        addTearDown(controller.close);
+
+        var listenerTriggered = false;
+        final sub = bloc.state.subscribe((state) {
+          if (state is SurfaceError && !listenerTriggered) {
+            listenerTriggered = true;
+            // Synchronously push a valid chunk while emit(SurfaceError) is
+            // unwinding. Because _activeStreamSubscription was already cleared
+            // before onError/emit, this chunk must not overwrite SurfaceError.
+            controller.add(<String, Object?>{
+              'version': 'v0.9',
+              'updateComponents': <String, Object?>{
+                'surfaceId': 's_sync_err',
+                'components': <Object?>[
+                  <String, Object?>{
+                    'id': 't1',
+                    'component': 'Text',
+                    'text': 'Overwritten',
+                  },
+                ],
+              },
+            });
+          }
+        });
+        addTearDown(sub);
+
+        bloc.add(IngestStream(controller.stream));
+        await pumpEventQueue();
+
+        controller
+          ..add(<String, Object?>{
+            'version': 'v0.9',
+            'createSurface': <String, Object?>{
+              'surfaceId': 's_sync_err',
+              'catalogId': minimalCatalogId,
+            },
+          })
+          ..add('{not valid json');
+
+        await eventCompleted.future;
+        await pumpEventQueue();
+
+        expect(listenerTriggered, isTrue);
+        expect(bloc.value, isA<SurfaceError>());
+        expect(cancelCount, equals(1));
+      });
+
+      test(
+          '(Issue #559: F2) IngestStream completes without hanging when '
+          'StreamSubscription.cancel throws StateError on onError', () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final eventCompleted = Completer<void>();
+        BlocSignalObserver.observer = _EventCompletedObserver(
+          onCompleted: (event) {
+            if (event is IngestStream && !eventCompleted.isCompleted) {
+              eventCompleted.complete();
+            }
+          },
+        );
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final bloc = A2uiSurfaceBloc();
+        addTearDown(bloc.close);
+
+        final zoneErrors = <Object>[];
+        await runZonedGuarded(
+          () async {
+            final stream = _ThrowOnCancelErrorStream();
+            bloc.add(IngestStream(stream));
+
+            await eventCompleted.future;
+            await pumpEventQueue();
+          },
+          (error, stackTrace) {
+            zoneErrors.add(error);
+          },
+        );
+
+        expect(zoneErrors, contains(isA<StateError>()));
+        expect(bloc.value, isA<SurfaceError>());
+      });
+    });
   });
 }
 
@@ -5845,6 +6237,100 @@ class _CustomCancelSubscription<T> implements StreamSubscription<T> {
 
   @override
   void resume() {}
+}
+
+class _BufferedAfterErrorStream extends Stream<dynamic> {
+  _BufferedAfterErrorStream({
+    required this.catalogId,
+    required this.emitOnErrorInstead,
+    Completer<void>? cancelCompleter,
+  }) : cancelCompleter = cancelCompleter ?? Completer<void>();
+
+  final String catalogId;
+  final bool emitOnErrorInstead;
+  final Completer<void> cancelCompleter;
+
+  @override
+  StreamSubscription<dynamic> listen(
+    void Function(dynamic event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    final sub =
+        _CustomCancelSubscription<dynamic>(() => cancelCompleter.future);
+
+    scheduleMicrotask(() {
+      onData?.call(<String, Object?>{
+        'version': 'v0.9',
+        'createSurface': <String, Object?>{
+          'surfaceId': 's_err_race',
+          'catalogId': catalogId,
+        },
+      });
+      if (emitOnErrorInstead) {
+        (onError as void Function(Object, StackTrace)?)?.call(
+          const FormatException('stream failure'),
+          StackTrace.current,
+        );
+      } else {
+        // Malformed chunk triggers onData catch -> SurfaceError
+        onData?.call('{not valid json');
+      }
+      // Buffered chunk arrives before async cancel() completes
+      onData?.call(<String, Object?>{
+        'version': 'v0.9',
+        'updateComponents': <String, Object?>{
+          'surfaceId': 's_err_race',
+          'components': <Object?>[
+            <String, Object?>{
+              'id': 't1',
+              'component': 'Text',
+              'text': 'Recovered',
+            },
+          ],
+        },
+      });
+      if (!cancelCompleter.isCompleted) {
+        cancelCompleter.complete();
+      }
+    });
+
+    return sub;
+  }
+}
+
+class _ThrowOnCancelErrorStream extends Stream<dynamic> {
+  @override
+  StreamSubscription<dynamic> listen(
+    void Function(dynamic event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    final sub = _CustomCancelSubscription<dynamic>(
+      () => throw StateError('cancel failed'),
+    );
+    scheduleMicrotask(() {
+      (onError as void Function(Object, StackTrace)?)?.call(
+        const FormatException('stream failure'),
+        StackTrace.current,
+      );
+    });
+    return sub;
+  }
+}
+
+class _EventCompletedObserver extends BlocSignalObserver {
+  _EventCompletedObserver({required this.onCompleted});
+
+  final void Function(Object? event) onCompleted;
+
+  @override
+  void onEventCompleted(BlocSignalBase<dynamic> bloc, Object? event) {
+    super.onEventCompleted(bloc, event);
+    onCompleted(event);
+  }
 }
 
 class _TelemetryRecord {

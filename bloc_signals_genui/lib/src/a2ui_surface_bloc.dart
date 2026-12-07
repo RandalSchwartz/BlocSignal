@@ -550,11 +550,11 @@ class A2uiSurfaceBloc extends BlocSignal<A2uiSurfaceEvent, A2uiSurfaceState> {
     late final StreamSubscription<dynamic> subscription;
     try {
       subscription = event.stream.listen(
-        (chunk) async {
+        (chunk) {
           if (isClosed ||
               _isClosing ||
               !identical(_activeStreamSubscription, subscription)) {
-            await _safeCancel(subscription);
+            unawaited(_safeCancel(subscription));
             if (!completer.isCompleted) completer.complete();
             return;
           }
@@ -575,10 +575,12 @@ class A2uiSurfaceBloc extends BlocSignal<A2uiSurfaceEvent, A2uiSurfaceState> {
             // failures to `onError`, emit `SurfaceError`, clean up active stream
             // completer/pointer, and rethrow only fatal VM errors.
           } on Object catch (error, stackTrace) {
+            final isActive = identical(_activeStreamSubscription, subscription);
+            if (isActive) {
+              _activeStreamSubscription = null;
+            }
             onError(error, stackTrace);
-            if (!isClosed &&
-                !_isClosing &&
-                identical(_activeStreamSubscription, subscription)) {
+            if (!isClosed && !_isClosing && isActive) {
               emit(
                 SurfaceError(
                   error: error,
@@ -587,19 +589,18 @@ class A2uiSurfaceBloc extends BlocSignal<A2uiSurfaceEvent, A2uiSurfaceState> {
                 ),
               );
             }
-            await _safeCancel(subscription);
-            if (identical(_activeStreamSubscription, subscription)) {
-              _activeStreamSubscription = null;
-            }
+            unawaited(_safeCancel(subscription));
             if (!completer.isCompleted) completer.complete();
             if (_isFatalVmError(error)) rethrow;
           }
         },
         onError: (Object error, StackTrace stackTrace) async {
+          final isActive = identical(_activeStreamSubscription, subscription);
+          if (isActive) {
+            _activeStreamSubscription = null;
+          }
           onError(error, stackTrace);
-          if (!isClosed &&
-              !_isClosing &&
-              identical(_activeStreamSubscription, subscription)) {
+          if (!isClosed && !_isClosing && isActive) {
             emit(
               SurfaceError(
                 error: error,
@@ -608,11 +609,11 @@ class A2uiSurfaceBloc extends BlocSignal<A2uiSurfaceEvent, A2uiSurfaceState> {
               ),
             );
           }
-          await _safeCancel(subscription);
-          if (identical(_activeStreamSubscription, subscription)) {
-            _activeStreamSubscription = null;
+          try {
+            await _safeCancel(subscription);
+          } finally {
+            if (!completer.isCompleted) completer.complete();
           }
-          if (!completer.isCompleted) completer.complete();
           if (_isFatalVmError(error) || error is StateError) {
             Error.throwWithStackTrace(error, stackTrace);
           }
@@ -2928,12 +2929,14 @@ class A2uiSurfaceBloc extends BlocSignal<A2uiSurfaceEvent, A2uiSurfaceState> {
         } else {
           final pattern = props['pattern']?.toString() ??
               props['validationRegexp']?.toString();
-          if (pattern != null) {
+          if (pattern != null && pattern.isNotEmpty) {
             final regExp = _resolveValidationRegExp(
               pattern,
               patternValidator: patternValidator,
             );
-            if (regExp != null && !regExp.hasMatch(fieldValue)) {
+            if (regExp == null) {
+              errors.add('Field "$label" has an invalid or unsafe pattern.');
+            } else if (!regExp.hasMatch(fieldValue)) {
               errors.add('Field "$label" does not match the required pattern.');
             }
           }

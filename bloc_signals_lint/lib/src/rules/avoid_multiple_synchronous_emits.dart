@@ -4,7 +4,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:bloc_signals_lint/src/utils/type_checker.dart';
+import 'package:bloc_signals_lint/src/utils/bloc_container_utils.dart';
 
 /// A lint rule that flags multiple synchronous `emit()` calls occurring along
 /// the same linear control-flow path without an intervening `await`.
@@ -31,11 +31,6 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         'intermediate state leakage.',
   );
 
-  static const _blocSignalBaseChecker = TypeChecker.fromName(
-    'BlocSignalBase',
-    packageName: 'bloc_signals',
-  );
-
   @override
   LintCode get diagnosticCode => code;
 
@@ -54,31 +49,10 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
     for (final violation in violations) {
       if (violation is MethodInvocation) {
         reportAtNode(violation.methodName);
+      } else if (violation is FunctionExpressionInvocation) {
+        reportAtNode(violation.function);
       }
     }
-  }
-
-  static bool _isBlocContainerMixin(MixinDeclaration node) {
-    final onClause = node.onClause;
-    if (onClause == null) return false;
-    for (final constraint in onClause.superclassConstraints) {
-      final type = constraint.type;
-      if (type != null && _blocSignalBaseChecker.isAssignableFromType(type)) {
-        return true;
-      }
-      final source = constraint.toSource();
-      if (source.contains('BlocSignal') ||
-          source.contains('CubitSignal') ||
-          source.contains('ReplayCubit') ||
-          source.contains('ReplayBloc') ||
-          source.contains('ReplayMixin') ||
-          source.contains('HydratedCubit') ||
-          source.contains('HydratedBloc') ||
-          source.contains('HydratedMixin')) {
-        return true;
-      }
-    }
-    return false;
   }
 
   /// Identifies all AST nodes in [classNode] representing a secondary or
@@ -187,6 +161,11 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
   static bool _expressionEmitsSynchronously(
     Expression expr,
     Set<String> emittingMethods,
+  ) => _analyzeExpressionSyncStatus(expr, emittingMethods).emits;
+
+  static ({bool emits, bool awaited}) _analyzeExpressionSyncStatus(
+    Expression expr,
+    Set<String> emittingMethods,
   ) {
     var awaited = false;
     var emits = false;
@@ -201,22 +180,104 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
             emits = true;
           }
         },
+        onConditional: (condExpr) {
+          if (awaited) return;
+          final head = _analyzeExpressionSyncStatus(
+            condExpr.condition,
+            emittingMethods,
+          );
+          if (head.emits) {
+            emits = true;
+          }
+          if (head.awaited) {
+            awaited = true;
+            return;
+          }
+          final thenStatus = _analyzeExpressionSyncStatus(
+            condExpr.thenExpression,
+            emittingMethods,
+          );
+          final elseStatus = _analyzeExpressionSyncStatus(
+            condExpr.elseExpression,
+            emittingMethods,
+          );
+          if (thenStatus.emits || elseStatus.emits) {
+            emits = true;
+          }
+          if (thenStatus.awaited && elseStatus.awaited) {
+            awaited = true;
+          }
+        },
+        onSwitchExpression: (switchExpr) {
+          if (awaited) return;
+          final head = _analyzeExpressionSyncStatus(
+            switchExpr.expression,
+            emittingMethods,
+          );
+          if (head.emits) {
+            emits = true;
+          }
+          if (head.awaited) {
+            awaited = true;
+            return;
+          }
+          var allArmsAwaited = switchExpr.cases.isNotEmpty;
+          for (final c in switchExpr.cases) {
+            var caseAwaited = false;
+            final whenExpr = c.guardedPattern.whenClause?.expression;
+            if (whenExpr != null) {
+              final whenStatus = _analyzeExpressionSyncStatus(
+                whenExpr,
+                emittingMethods,
+              );
+              if (whenStatus.emits) {
+                emits = true;
+              }
+              if (whenStatus.awaited) {
+                caseAwaited = true;
+              }
+            }
+            if (!caseAwaited) {
+              final caseStatus = _analyzeExpressionSyncStatus(
+                c.expression,
+                emittingMethods,
+              );
+              if (caseStatus.emits) {
+                emits = true;
+              }
+              if (caseStatus.awaited) {
+                caseAwaited = true;
+              }
+            }
+            if (!caseAwaited) {
+              allArmsAwaited = false;
+            }
+          }
+          if (allArmsAwaited) {
+            awaited = true;
+          }
+        },
       ),
     );
-    return emits;
+    return (emits: emits, awaited: awaited);
   }
 
-  static bool _isEmitOrHelper(
-    MethodInvocation node,
-    Set<String> emittingMethods,
-  ) {
-    final name = node.methodName.name;
-    final target = node.realTarget;
-    final isThisOrImplicit = target == null || target is ThisExpression;
-    if (!isThisOrImplicit) return false;
+  static bool _isEmitOrHelper(AstNode node, Set<String> emittingMethods) {
+    if (node is MethodInvocation) {
+      final name = node.methodName.name;
+      final target = node.realTarget;
+      final isThisOrImplicit = target == null || target is ThisExpression;
+      if (!isThisOrImplicit) return false;
 
-    if (name == 'emit') return true;
-    if (emittingMethods.contains(name)) return true;
+      return name == 'emit' || emittingMethods.contains(name);
+    }
+    if (node is FunctionExpressionInvocation) {
+      final function = node.function;
+      if (function is SimpleIdentifier) {
+        final name = function.name;
+        return name == 'emit' || emittingMethods.contains(name);
+      }
+    }
     return false;
   }
 
@@ -261,10 +322,15 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         emittingMethods,
         onViolation,
       );
-      currentPaths = [...terminated, ...afterStmt];
+      currentPaths = _deduplicatePaths([...terminated, ...afterStmt]);
     }
 
     return currentPaths;
+  }
+
+  static List<_PathState> _deduplicatePaths(List<_PathState> paths) {
+    if (paths.length <= 1) return paths;
+    return paths.toSet().toList();
   }
 
   static List<_PathState> _analyzeStatement(
@@ -317,7 +383,7 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         afterElse = active.map((p) => p.clone()).toList();
       }
 
-      return [...afterThen, ...afterElse];
+      return _deduplicatePaths([...afterThen, ...afterElse]);
     }
 
     if (stmt is TryStatement) {
@@ -349,7 +415,7 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         catchPaths.addAll(afterCatch);
       }
 
-      var merged = [...afterTry, ...catchPaths];
+      var merged = _deduplicatePaths([...afterTry, ...catchPaths]);
       final finallyBlock = stmt.finallyBlock;
       if (finallyBlock != null) {
         merged = _analyzeStatement(
@@ -425,7 +491,7 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
               nextAfterMember.add(path);
             }
           }
-          afterMember = nextAfterMember;
+          afterMember = _deduplicatePaths(nextAfterMember);
         }
 
         for (final path in afterMember) {
@@ -442,7 +508,7 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         casePaths.addAll(active.map((p) => p.clone()));
       }
 
-      return casePaths;
+      return _deduplicatePaths(casePaths);
     }
 
     if (stmt is BreakStatement) {
@@ -466,8 +532,18 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
     }
 
     if (stmt is ForStatement || stmt is WhileStatement || stmt is DoStatement) {
+      final isAwaitFor = stmt is ForStatement && stmt.awaitKeyword != null;
       final Statement body;
       if (stmt is ForStatement) {
+        final parts = stmt.forLoopParts;
+        if (parts is ForEachParts) {
+          _evaluateExpression(
+            parts.iterable,
+            incomingPaths,
+            emittingMethods,
+            onViolation,
+          );
+        }
         body = stmt.body;
       } else if (stmt is WhileStatement) {
         body = stmt.body;
@@ -475,10 +551,24 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         body = (stmt as DoStatement).body;
       }
 
+      // For `await for`, `await stream.moveNext()` suspends before the first
+      // iteration, so non-terminated paths enter the body with hasEmitted
+      // cleared.
+      final hasActiveIncoming = incomingPaths.any((p) => !p.isTerminated);
+      final loopEntryPaths = _deduplicatePaths(
+        incomingPaths.map((p) {
+          final clone = p.clone();
+          if (isAwaitFor && !clone.isTerminated) {
+            clone.hasEmitted = false;
+          }
+          return clone;
+        }).toList(),
+      );
+
       // Simulate iteration 1
       final afterIter1 = _analyzeStatement(
         body,
-        incomingPaths.map((p) => p.clone()).toList(),
+        loopEntryPaths,
         emittingMethods,
         onViolation,
       );
@@ -495,16 +585,17 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
       // Simulate iteration 2 to catch loops repeating synchronous emits.
       // Only paths that neither terminated (for example return) nor broke
       // (break) will execute a second iteration.
-      final activeIter1 = afterIter1
-          .where((p) => !p.isTerminated && !p.isBroken)
-          .toList();
+      final activeIter1 = _deduplicatePaths(
+        afterIter1.where((p) => !p.isTerminated && !p.isBroken).map((p) {
+          final clone = p.clone();
+          if (isAwaitFor) {
+            clone.hasEmitted = false;
+          }
+          return clone;
+        }).toList(),
+      );
       if (activeIter1.isNotEmpty) {
-        _analyzeStatement(
-          body,
-          activeIter1.map((p) => p.clone()).toList(),
-          emittingMethods,
-          onViolation,
-        );
+        _analyzeStatement(body, activeIter1, emittingMethods, onViolation);
       }
 
       for (final path in afterIter1) {
@@ -512,10 +603,18 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
           path
             ..isBroken = false
             ..isTerminated = false;
+        } else if (isAwaitFor && !path.isTerminated) {
+          // Normal or `continue` loop exit awaits `moveNext()`, clearing
+          // prior synchronous emission state.
+          path.hasEmitted = false;
         }
       }
 
-      return afterIter1;
+      if (isAwaitFor && hasActiveIncoming) {
+        afterIter1.add(_PathState());
+      }
+
+      return _deduplicatePaths(afterIter1);
     }
 
     if (stmt is ReturnStatement) {
@@ -637,7 +736,42 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
             );
             paths
               ..clear()
-              ..addAll([...thenInput, ...elseInput]);
+              ..addAll(_deduplicatePaths([...thenInput, ...elseInput]));
+          }
+        },
+        onSwitchExpression: (switchExpr) {
+          _evaluateExpression(
+            switchExpr.expression,
+            paths,
+            emittingMethods,
+            onViolation,
+          );
+          final active = paths.where((p) => !p.isTerminated).toList();
+          if (active.isNotEmpty && switchExpr.cases.isNotEmpty) {
+            final terminated = paths.where((p) => p.isTerminated).toList();
+            final caseOutputs = <_PathState>[];
+            for (final switchCase in switchExpr.cases) {
+              final casePaths = active.map((p) => p.clone()).toList();
+              final whenExpr = switchCase.guardedPattern.whenClause?.expression;
+              if (whenExpr != null) {
+                _evaluateExpression(
+                  whenExpr,
+                  casePaths,
+                  emittingMethods,
+                  onViolation,
+                );
+              }
+              _evaluateExpression(
+                switchCase.expression,
+                casePaths,
+                emittingMethods,
+                onViolation,
+              );
+              caseOutputs.addAll(casePaths);
+            }
+            paths
+              ..clear()
+              ..addAll(_deduplicatePaths([...terminated, ...caseOutputs]));
           }
         },
       ),
@@ -666,6 +800,29 @@ class _PathState {
     isBroken: isBroken,
     isContinued: isContinued,
     continueLabel: continueLabel,
+  );
+
+  @override
+  // Used strictly for ephemeral Set<_PathState> snapshots at join points.
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _PathState &&
+          hasEmitted == other.hasEmitted &&
+          isTerminated == other.isTerminated &&
+          isBroken == other.isBroken &&
+          isContinued == other.isContinued &&
+          continueLabel == other.continueLabel;
+
+  @override
+  // Used strictly for ephemeral Set<_PathState> snapshots at join points.
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => Object.hash(
+    hasEmitted,
+    isTerminated,
+    isBroken,
+    isContinued,
+    continueLabel,
   );
 }
 
@@ -710,11 +867,17 @@ class _ClosureVisitor extends RecursiveAstVisitor<void> {
 }
 
 class _LinearAstVisitor extends RecursiveAstVisitor<void> {
-  new({required this.onAwait, required this.onEmit, this.onConditional});
+  new({
+    required this.onAwait,
+    required this.onEmit,
+    this.onConditional,
+    this.onSwitchExpression,
+  });
 
   final void Function() onAwait;
-  final void Function(MethodInvocation node) onEmit;
+  final void Function(AstNode node) onEmit;
   final void Function(ConditionalExpression node)? onConditional;
+  final void Function(SwitchExpression node)? onSwitchExpression;
 
   @override
   void visitFunctionExpression(FunctionExpression node) {
@@ -733,6 +896,15 @@ class _LinearAstVisitor extends RecursiveAstVisitor<void> {
   }
 
   @override
+  void visitSwitchExpression(SwitchExpression node) {
+    if (onSwitchExpression != null) {
+      onSwitchExpression!(node);
+    } else {
+      super.visitSwitchExpression(node);
+    }
+  }
+
+  @override
   void visitAwaitExpression(AwaitExpression node) {
     node.expression.accept(this);
     onAwait();
@@ -741,6 +913,13 @@ class _LinearAstVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     node.target?.accept(this);
+    node.argumentList.accept(this);
+    onEmit(node);
+  }
+
+  @override
+  void visitFunctionExpressionInvocation(FunctionExpressionInvocation node) {
+    node.function.accept(this);
     node.argumentList.accept(this);
     onEmit(node);
   }
@@ -753,38 +932,13 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    final classElement = node.declaredFragment?.element;
-    final extendsClause = node.extendsClause?.superclass.toSource();
-    final withClause = node.withClause?.toSource();
-
-    final isBlocContainer =
-        (classElement != null &&
-            AvoidMultipleSynchronousEmits._blocSignalBaseChecker.isSuperOf(
-              classElement,
-            )) ||
-        (extendsClause != null &&
-            (extendsClause.contains('BlocSignal') ||
-                extendsClause.contains('CubitSignal') ||
-                extendsClause.contains('ReplayCubit') ||
-                extendsClause.contains('ReplayBloc') ||
-                extendsClause.contains('HydratedCubit') ||
-                extendsClause.contains('HydratedBloc'))) ||
-        (withClause != null &&
-            (withClause.contains('CubitSignalMixin') ||
-                withClause.contains('BlocSignalMixin') ||
-                withClause.contains('ReplayMixin') ||
-                withClause.contains('ReplayCubitMixin') ||
-                withClause.contains('ReplayBlocMixin') ||
-                withClause.contains('HydratedMixin')));
-
-    if (!isBlocContainer) return;
-
+    if (!BlocContainerUtils.isBlocContainerDeclaration(node)) return;
     rule._reportViolations(AvoidMultipleSynchronousEmits.findViolations(node));
   }
 
   @override
   void visitMixinDeclaration(MixinDeclaration node) {
-    if (!AvoidMultipleSynchronousEmits._isBlocContainerMixin(node)) return;
+    if (!BlocContainerUtils.isBlocContainerDeclaration(node)) return;
     rule._reportViolations(
       AvoidMultipleSynchronousEmits.findMixinViolations(node),
     );

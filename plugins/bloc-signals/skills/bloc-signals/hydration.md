@@ -68,15 +68,15 @@ Persistent keys in storage are determined by the `storageToken` getter on `Hydra
 ```dart
 String get storageToken => id != null
     ? '${Uri.encodeComponent(storagePrefix)}:${Uri.encodeComponent(id!)}'
-    : storagePrefix;
+    : Uri.encodeComponent(storagePrefix);
 ```
 
-- **`storagePrefix`**: Defaults to `runtimeType.toString()` (for example `'CounterCubit'`).
+- **`storagePrefix`**: Defaults to `runtimeType.toString()` (for example `'CounterCubit'`). Always percent-encoded with `Uri.encodeComponent` (even when `id == null`) so custom prefixes with non-unreserved characters cannot collide with `prefix:id` tokens.
   > **Production Minification Warning**: In release Flutter Web (`dart2js` / `dart2wasm`) or obfuscated mobile/desktop builds, `runtimeType.toString()` is minified and can change between releases, orphaning persisted state or causing collisions. Always override `storagePrefix` with a stable string literal in production containers (for example `@override String get storagePrefix => 'counter_cubit';`).
 - **`id`**: An optional instance identifier (defaults to `null`). When `id` is non-null, both `storagePrefix` and `id` are percent-encoded with `Uri.encodeComponent` and joined with `:` to guarantee collision-free keys (`#427`).
 
 ### Singletons vs Multi-Instance Cubits
-- **Global / Singleton Cubits**: Leave `id` as `null` (default). Storage key is simply `storagePrefix` (for example `'CounterCubit'`).
+- **Global / Singleton Cubits**: Leave `id` as `null` (default). Storage key is `Uri.encodeComponent(storagePrefix)` (for example `'CounterCubit'`).
 - **Multi-Instance / Scoped Cubits**: Pass `id: 'user_123'` or `id: 'tab_home'`. The storage keys will be `'CounterCubit:user_123'` and `'CounterCubit:tab_home'` without separator collisions.
 
 ---
@@ -86,7 +86,7 @@ String get storageToken => id != null
 - **Frame 1 Synchronous Hydration**: Because hydration happens during class constructor execution (`hydrate()` / `initHydratedState`), your initial UI frame always displays restored state directly—no loading spinner or initial state flicker.
 - **Direct Mixin Composition (`CubitSignalMixin` + `HydratedMixin`)**: `HydratedMixin` includes `hydrate()`, `isHydrated`, and `@override void emit(StateType newState)` persistence logic directly. When mixing `HydratedMixin` into a custom class with `CubitSignalMixin` or `BlocSignalMixin` (without extending `HydratedCubitSignal` or `HydratedBlocSignal`), call `hydrate()` in the constructor immediately after `initCubitSignal(initialState: initialState)`. `hydrate()` is idempotent—subsequent invocations after `isHydrated == true` are safe no-ops.
 - **Combining `HydratedMixin` with `ReplayMixin` (`bloc_signals_replay`)**: `HydratedMixin` and `ReplayMixin` (or `ReplayCubitMixin` / `ReplayBlocMixin`) can be composed in either order (`extends HydratedCubitSignal<S> with ReplayMixin<S>` or `extends CubitSignal<S> with ReplayMixin<S>, HydratedMixin<S>`). `HydratedMixin.hydrate()` wraps `super.emit(restored)` in `runWithoutHistory()` so cold-boot restoration never pollutes undo history, and `HydratedMixin.clear()` executes `batch(() { onReset(); runWithoutHistory(() => super.emit(initialState)); })` after `storage.delete()` so `ReplayMixin.onReset()` wipes retained history/redo stacks and resets to `initialState` atomically without re-persisting or allowing post-logout state resurrection. Restoring states via `undo()` and `redo()` invokes the full `this.emit` chain while `_isReplaying` is active, automatically persisting the restored state to `HydratedStorage` without duplicating replay history entries.
-- **Listing Stored Keys**: The `HydratedStorage` interface (`read`, `write`, `delete`, `clear`) does not include a `listKeys()` method to keep storage contracts backend-agnostic. Query the underlying storage engine directly (for example `prefs.getKeys()`).
+- **Listing Stored Keys**: The `HydratedStorage` interface (`read`, `write`, `delete`, `clear`) does not include a `listKeys()` method to keep storage contracts backend-agnostic. Query the underlying storage engine directly (for example `prefs.keys` on `SharedPreferencesWithCache` or `prefs.getKeys()` on legacy `SharedPreferences`).
 - **Test Tear-Down**: Always invoke `HydratedStorage.reset()` inside `tearDown(() => ...)` in tests to prevent cross-test storage leakage.
 - **Serialized Async Persistence & Logout Safety**: `HydratedMixin` serializes asynchronous `persist()` and `clear()` calls through an internal `Mutex` paired with a monotonic `_storageGeneration` tombstone, while `SecureHydratedStorage` and `SharedPreferencesHydratedStorage` serialize backend `write`, `delete`, and `clear` operations. A slow in-flight write can never complete after `clear()` to resurrect logged-out state, and superseded queued writes are skipped before touching disk.
 - **Cached Collection Isolation (`#427`)**: `MemoryHydratedStorage` and `SecureHydratedStorage` deep-clone cached `Map` and `List` structures on `read()` via `cloneHydratedJsonValue` and store an isolated JSON snapshot on `write()` (`jsonDecode(jsonEncode(value))`) so in-place caller mutations can never corrupt cached storage.
@@ -101,7 +101,7 @@ Use the built-in storage adapters exported directly from sub-libraries in `packa
 
 ### `SharedPreferences`
 
-> **Plaintext Security Warning (`#427`)**: `SharedPreferences` persists values in unencrypted plaintext (XML/plist files on mobile and `localStorage` on web). Do not store auth tokens, credentials, or sensitive personal data in `SharedPreferencesHydratedStorage`; use `SecureHydratedStorage` instead.
+> **Supported Clients & Plaintext Security Warning (`#427`, `#558`)**: `SharedPreferencesHydratedStorage` supports synchronous `SharedPreferences` and `SharedPreferencesWithCache` (using its synchronous `keys` getter), and rejects `SharedPreferencesAsync` with `UnsupportedError` because `HydratedStorage.read()` must be synchronous. `SharedPreferences` persists values in unencrypted plaintext (XML/plist files on mobile and `localStorage` on web). Do not store auth tokens, credentials, or sensitive personal data in `SharedPreferencesHydratedStorage`; use `SecureHydratedStorage` instead.
 ```dart
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 import 'package:bloc_signals_hydrate/shared_preferences.dart';
@@ -273,5 +273,5 @@ HydratedStorage.storage = tenantStorage;
 - **Atomic Disk Commits**: Storage adapters write directly to persistent disk before updating internal in-memory caches, guaranteeing cache consistency during unexpected process termination.
 - **Asynchronous Exception Routing & `Error` Propagation (`#340`, `#469`)**:
   - In `initHydratedState`, storage/deserialization `Exception` instances, non-`Error` platform objects (such as Web `DOMException`), and recoverable deserialization `Error` subtypes (`TypeError`, `ArgumentError`, `RangeError`, `StateError`, `UnsupportedError`) are caught and forwarded to `onError()`, falling back to `initialState`. Fatal VM errors (`AssertionError`, `OutOfMemoryError`, `StackOverflowError`) propagate immediately.
-  - In `persist()` and `clear()`, `toJson()` remains strictly `on Exception catch` so user serialization `Error`s fail fast, while storage I/O boundaries (`storage.write`, `storage.delete`, and `.catchError(onError, test: (e) => e is! Error)`) isolate `Exception` and non-`Error` platform objects (such as Web `QuotaExceededError` / `DOMException`) via `onError()` while Dart `Error` subtypes still propagate.
+  - In `persist()` and `clear()`, `toJson()` remains strictly `on Exception catch` so user serialization `Error`s fail fast, while storage I/O boundaries (`storage.write`, `storage.delete`, and `result.then<void>(..., onError: ...)` on fast-path `Future<T>` returns) isolate `Exception` and non-`Error` platform objects (such as Web `QuotaExceededError` / `DOMException`) via `onError()` while Dart `Error` subtypes still propagate via `Error.throwWithStackTrace` without triggering `ArgumentError` on non-`void` `Future<T>` implementations.
 - **Constructor Write-Back Prevention**: State restoration during constructor initialization is recognized as hydration rather than a mutation, eliminating redundant disk write cycles on startup.

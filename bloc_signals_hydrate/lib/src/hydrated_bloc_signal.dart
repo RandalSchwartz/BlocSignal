@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:bloc_signals/bloc_signals.dart';
@@ -30,12 +31,12 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
   /// The unique storage token key derived from [storagePrefix] and optional
   /// [id].
   ///
-  /// When [id] is non-null, both [storagePrefix] and [id] are percent-encoded
-  /// via [Uri.encodeComponent] and joined with `:` to guarantee collision-free
-  /// keys. When [id] is `null`, returns [storagePrefix] directly.
+  /// [storagePrefix] is always percent-encoded via [Uri.encodeComponent] so
+  /// keys with `id == null` cannot collide with encoded `prefix:id` tokens.
+  /// When [id] is non-null, [id] is also percent-encoded and joined with `:`.
   String get storageToken => id != null
       ? '${Uri.encodeComponent(storagePrefix)}:${Uri.encodeComponent(id!)}'
-      : storagePrefix;
+      : Uri.encodeComponent(storagePrefix);
 
   /// An explicit [HydratedStorage] override instance for this container. If
   /// `null`, falls back to [HydratedStorage.storage].
@@ -75,6 +76,48 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
   HydratedStorage? get activeStorage =>
       storageOverride ?? HydratedStorage.storage;
 
+  static const double _minInt64AsDouble = -9223372036854775808;
+  static const double _maxInt64ExclusiveAsDouble = -_minInt64AsDouble;
+
+  static int _strictToInt(dynamic value) {
+    if (value is int) return value;
+    if (value is double &&
+        value.isFinite &&
+        value.truncateToDouble() == value &&
+        value >= _minInt64AsDouble &&
+        value < _maxInt64ExclusiveAsDouble) {
+      return value.toInt();
+    }
+    throw const FormatException('Expected an integer value.');
+  }
+
+  static int? _strictToNullableInt(dynamic value) =>
+      value == null ? null : _strictToInt(value);
+
+  StateType? _tryList<T>(
+    List<dynamic> json,
+    T Function(dynamic) convert,
+  ) {
+    try {
+      final dynamic list = json.map(convert).toList();
+      if (list is StateType) return list;
+    } on Object catch (_) {}
+    return null;
+  }
+
+  StateType? _tryMap<V>(
+    Map<dynamic, dynamic> json,
+    V Function(dynamic) convert,
+  ) {
+    try {
+      final dynamic map = Map<String, V>.from(
+        json.map((k, v) => MapEntry(k.toString(), convert(v))),
+      );
+      if (map is StateType) return map;
+    } on Object catch (_) {}
+    return null;
+  }
+
   /// Converts stored JSON representation ([Object?]) back into [StateType].
   ///
   /// Accepts Maps, Lists, Strings, Numbers, Booleans, or null. Return `null` to
@@ -90,50 +133,57 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
     // (`as String`, `as num`) which throw `TypeError` (an `Error` subtype) on
     // mismatch before falling through to the next candidate type.
     if (json is List) {
-      try {
-        final dynamic list = List<dynamic>.from(json);
-        if (list is StateType) return list;
-      } on Object catch (_) {}
-      try {
-        final dynamic list = json.map((dynamic e) => e as String?).toList();
-        if (list is StateType) return list;
-      } on Object catch (_) {}
-      try {
-        final dynamic list = json.map((dynamic e) => e as String).toList();
-        if (list is StateType) return list;
-      } on Object catch (_) {}
-      try {
-        final dynamic list =
-            json.map((dynamic e) => (e as num).toInt()).toList();
-        if (list is StateType) return list;
-      } on Object catch (_) {}
-      try {
-        final dynamic list =
-            json.map((dynamic e) => (e as num).toDouble()).toList();
-        if (list is StateType) return list;
-      } on Object catch (_) {}
+      if (_tryList<dynamic>(json, (e) => e) case final list?) return list;
+      if (_tryList<String?>(json, (e) => e as String?) case final list?) {
+        return list;
+      }
+      if (_tryList<String>(json, (e) => e as String) case final list?) {
+        return list;
+      }
+      if (_tryList<bool?>(json, (e) => e as bool?) case final list?) {
+        return list;
+      }
+      if (_tryList<bool>(json, (e) => e as bool) case final list?) return list;
+      if (_tryList<num?>(json, (e) => e as num?) case final list?) return list;
+      if (_tryList<num>(json, (e) => e as num) case final list?) return list;
+      if (_tryList<int?>(json, _strictToNullableInt) case final list?) {
+        return list;
+      }
+      if (_tryList<int>(json, _strictToInt) case final list?) return list;
+      if (_tryList<double?>(
+        json,
+        (e) => e == null ? null : (e as num).toDouble(),
+      )
+          case final list?) {
+        return list;
+      }
+      if (_tryList<double>(json, (e) => (e as num).toDouble())
+          case final list?) {
+        return list;
+      }
     }
     if (json is Map) {
-      try {
-        final dynamic map = Map<String, dynamic>.from(json);
-        if (map is StateType) return map;
-      } on Object catch (_) {}
-      try {
-        final dynamic map = Map<String, String>.from(json);
-        if (map is StateType) return map;
-      } on Object catch (_) {}
-      try {
-        final dynamic map = Map<String, int>.from(
-          json.map((k, v) => MapEntry(k.toString(), (v as num).toInt())),
-        );
-        if (map is StateType) return map;
-      } on Object catch (_) {}
-      try {
-        final dynamic map = Map<String, double>.from(
-          json.map((k, v) => MapEntry(k.toString(), (v as num).toDouble())),
-        );
-        if (map is StateType) return map;
-      } on Object catch (_) {}
+      if (_tryMap<dynamic>(json, (v) => v) case final map?) return map;
+      if (_tryMap<String?>(json, (v) => v as String?) case final map?) {
+        return map;
+      }
+      if (_tryMap<String>(json, (v) => v as String) case final map?) return map;
+      if (_tryMap<bool?>(json, (v) => v as bool?) case final map?) return map;
+      if (_tryMap<bool>(json, (v) => v as bool) case final map?) return map;
+      if (_tryMap<num?>(json, (v) => v as num?) case final map?) return map;
+      if (_tryMap<num>(json, (v) => v as num) case final map?) return map;
+      if (_tryMap<int?>(json, _strictToNullableInt) case final map?) return map;
+      if (_tryMap<int>(json, _strictToInt) case final map?) return map;
+      if (_tryMap<double?>(
+        json,
+        (v) => v == null ? null : (v as num).toDouble(),
+      )
+          case final map?) {
+        return map;
+      }
+      if (_tryMap<double>(json, (v) => (v as num).toDouble()) case final map?) {
+        return map;
+      }
     }
     return null;
   }
@@ -297,17 +347,24 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
       }
     }
     final targetGen = ++_storageGeneration;
-    if (!_storageMutex.isLocked) {
+    if (_storageMutex.tryAcquireSync()) {
+      var handedOffToFuture = false;
       try {
         final result = payload != null
             ? storage.write(storageToken, payload)
             : storage.delete(storageToken);
-        if (result is Future<void>) {
-          unawaited(
-            _storageMutex.protect(
-              () => result.catchError(onError, test: (e) => e is! Error),
-            ),
-          );
+        if (result is Future<dynamic>) {
+          final future = result.then<void>(
+            (_) {},
+            onError: (Object error, StackTrace stackTrace) {
+              if (error is Error) {
+                Error.throwWithStackTrace(error, stackTrace);
+              }
+              onError(error, stackTrace);
+            },
+          ).whenComplete(_storageMutex.release);
+          handedOffToFuture = true;
+          unawaited(future);
         }
         // SCAR-ERR-02: Justified `on Object catch` at storage I/O boundary to
         // isolate `Exception` and non-`Error` platform objects (such as Web
@@ -316,6 +373,10 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
       } on Object catch (error, stackTrace) {
         if (error is Error) rethrow;
         onError(error, stackTrace);
+      } finally {
+        if (!handedOffToFuture) {
+          _storageMutex.release();
+        }
       }
       return;
     }
@@ -327,7 +388,7 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
           final result = payload != null
               ? storage.write(storageToken, payload)
               : storage.delete(storageToken);
-          if (result is Future<void>) {
+          if (result is Future<dynamic>) {
             await result;
           }
           // SCAR-ERR-02: Justified `on Object catch` at storage I/O boundary to
@@ -359,7 +420,7 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
       await _storageMutex.protect(() async {
         try {
           final result = storage.delete(storageToken);
-          if (result is Future<void>) {
+          if (result is Future<dynamic>) {
             await result;
           }
           // SCAR-ERR-02: Justified `on Object catch` at storage I/O boundary
@@ -378,7 +439,7 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
     });
   }
 
-  final Mutex _storageMutex = Mutex();
+  final _SyncFastPathMutex _storageMutex = _SyncFastPathMutex();
   int _storageGeneration = 0;
   bool _isHydrated = false;
 
@@ -420,6 +481,47 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
     super.emit(newState);
     if (!isClosed && !equals(previousState, stateValue)) {
       persist(stateValue);
+    }
+  }
+}
+
+/// A FIFO mutex that supports synchronous fast-path acquisition for
+/// [HydratedMixin.persist] while serializing queued [HydratedMixin.persist] and
+/// [HydratedMixin.clear] operations.
+final class _SyncFastPathMutex {
+  bool _locked = false;
+  final Queue<Completer<void>> _waiters = Queue<Completer<void>>();
+
+  bool tryAcquireSync() {
+    if (_locked) return false;
+    _locked = true;
+    return true;
+  }
+
+  Future<void> acquire() {
+    if (!_locked) {
+      _locked = true;
+      return Future<void>.value();
+    }
+    final completer = Completer<void>();
+    _waiters.addLast(completer);
+    return completer.future;
+  }
+
+  void release() {
+    if (_waiters.isEmpty) {
+      _locked = false;
+    } else {
+      _waiters.removeFirst().complete();
+    }
+  }
+
+  Future<T> protect<T>(FutureOr<T> Function() action) async {
+    await acquire();
+    try {
+      return await action();
+    } finally {
+      release();
     }
   }
 }

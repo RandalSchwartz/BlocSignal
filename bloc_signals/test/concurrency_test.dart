@@ -37,6 +37,136 @@ void main() {
       expect(executionOrder, equals([1, 2]));
       expect(mutex.isLocked, isFalse);
     });
+
+    test(
+      'protectSync executes unlocked sync computation without microtask delay '
+      'and releases lock synchronously (Issue #556)',
+      () {
+        final mutex = Mutex();
+
+        final result = mutex.protectSync<int>(() => 42);
+
+        expect(result, isA<int>());
+        expect(result, equals(42));
+        expect(mutex.isLocked, isFalse);
+      },
+    );
+
+    test(
+      'protectSync releases lock synchronously on sync Exception and Error '
+      'without deadlocking subsequent callers (Issue #556)',
+      () {
+        final mutex = Mutex();
+
+        expect(
+          () => mutex.protectSync<void>(() => throw Exception('sync boom')),
+          throwsException,
+        );
+        expect(mutex.isLocked, isFalse);
+
+        expect(
+          () => mutex.protectSync<void>(() => throw StateError('sync fatal')),
+          throwsStateError,
+        );
+        expect(mutex.isLocked, isFalse);
+
+        final recovered = mutex.protectSync<String>(() => 'recovered');
+        expect(recovered, equals('recovered'));
+        expect(mutex.isLocked, isFalse);
+      },
+    );
+
+    test(
+      'protectSync queues FIFO behind async computation and recovers on prior '
+      'Exception and Error (Issue #556)',
+      () async {
+        final mutex = Mutex();
+        final gate1 = Completer<void>();
+        final gate2 = Completer<void>();
+        final order = <String>[];
+
+        final f1 = mutex.protectSync<void>(() async {
+          order.add('1:start');
+          await gate1.future;
+          order.add('1:end');
+          throw Exception('async failure');
+        });
+        expect(mutex.isLocked, isTrue);
+
+        final f2 = mutex.protectSync<void>(() async {
+          order.add('2:start');
+          await gate2.future;
+          order.add('2:end');
+          throw StateError('async error');
+        });
+
+        final f3 = mutex.protectSync<int>(() {
+          order.add('3:sync');
+          return 99;
+        });
+
+        expect(order, equals(['1:start']));
+        gate1.complete();
+        await expectLater(f1, throwsException);
+        await Future<void>.microtask(() {});
+        expect(order, equals(['1:start', '1:end', '2:start']));
+
+        gate2.complete();
+        await expectLater(f2, throwsStateError);
+        expect(await f3, equals(99));
+        expect(
+          order,
+          equals(['1:start', '1:end', '2:start', '2:end', '3:sync']),
+        );
+        expect(mutex.isLocked, isFalse);
+      },
+    );
+
+    test(
+      'protect preserves Future<T> return type while delegating (Issue #556)',
+      () async {
+        final mutex = Mutex();
+        final future = mutex.protect<int>(() => 7);
+
+        expect(future, isA<Future<int>>());
+        expect(await future, equals(7));
+        expect(mutex.isLocked, isFalse);
+      },
+    );
+
+    test(
+      'protect converts synchronous Exception and Error throws into async '
+      'Future failures, unlocks synchronously, and remains usable (Issue #556)',
+      () async {
+        final mutex = Mutex();
+
+        final ex = Exception('sync protect boom');
+        late Future<void> exFuture;
+        expect(
+          () {
+            exFuture = mutex.protect<void>(() => throw ex);
+          },
+          returnsNormally,
+        );
+        expect(mutex.isLocked, isFalse);
+        await expectLater(exFuture, throwsA(same(ex)));
+
+        final err = StateError('sync protect fatal');
+        late Future<void> errFuture;
+        expect(
+          () {
+            errFuture = mutex.protect<void>(() => throw err);
+          },
+          returnsNormally,
+        );
+        expect(mutex.isLocked, isFalse);
+        await expectLater(errFuture, throwsA(same(err)));
+
+        final recovered = await mutex.protect<String>(() => 'still works');
+        expect(recovered, equals('still works'));
+        expect(mutex.isLocked, isFalse);
+      },
+    );
   });
 
   group('Event Transformers', () {

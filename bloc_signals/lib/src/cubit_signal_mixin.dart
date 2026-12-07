@@ -48,6 +48,7 @@ mixin CubitSignalMixin<StateType> implements BlocSignalBase<StateType> {
   SignalEquality<StateType>? _optionsEquality;
 
   final Object _zoneEventKey = Object();
+  final Object _zoneDispatchContextKey = Object();
 
   @override
   @protected
@@ -56,6 +57,10 @@ mixin CubitSignalMixin<StateType> implements BlocSignalBase<StateType> {
   @override
   @protected
   Object get zoneBlocKey => BlocSignalBase.ambientZoneBlocKey;
+
+  @override
+  @protected
+  Object get zoneDispatchContextKey => _zoneDispatchContextKey;
 
   /// Initializes the state signal and lifecycle hooks for this container.
   ///
@@ -173,7 +178,13 @@ mixin CubitSignalMixin<StateType> implements BlocSignalBase<StateType> {
     final oldState = _state.peek();
     if (equals(oldState, newState)) return;
 
-    final event = Zone.current[zoneEventKey];
+    final rawEvent = Zone.current[zoneEventKey];
+    final dispatchContext = Zone.current[zoneDispatchContextKey];
+    final event = dispatchContext is ZoneDispatchContext &&
+            identical(dispatchContext.event, rawEvent) &&
+            dispatchContext.isCompleted
+        ? null
+        : rawEvent;
     if (event != null) {
       try {
         handleTransition(event as Object, oldState, newState);

@@ -1399,6 +1399,92 @@ void main() {
         expect(undoHooks[1].state, equals(0));
       },
     );
+
+    test(
+      '(Issue #556) undo and redo inside post-handler Timer and createEffect '
+      'preserve Undo/Redo transition attribution',
+      () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = TestBlocObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() {
+          BlocSignalObserver.observer = previousObserver;
+        });
+
+        final bloc = _DirectEmitCounterBloc();
+        addTearDown(bloc.close);
+
+        final external = signal<int>(0);
+        final timerDone = Completer<void>();
+
+        // Register a Timer and createEffect inside an add() Zone.
+        // We use a helper bloc that registers them during its handler.
+        final outer = _OuterTriggeringBloc(
+          onHandle: (_) {
+            bloc.add(const CounterIncrementPressed());
+            var initial = true;
+            bloc.registerEffect(() {
+              final v = external.value;
+              if (initial) {
+                initial = false;
+                return;
+              }
+              if (v == 1) {
+                bloc.undo();
+              }
+            });
+            bloc.trackTimer(
+              Timer(const Duration(milliseconds: 5), () {
+                bloc.redo();
+                timerDone.complete();
+              }),
+            );
+          },
+        );
+        addTearDown(outer.close);
+
+        outer.add(const CounterIncrementPressed());
+
+        // Wait for bloc's effect and timer first.
+        external.value = 1;
+        await timerDone.future;
+
+        expect(bloc.stateValue, equals(1));
+        expect(
+          observer.transitions.map((t) => '${t.event}:${t.nextState}').toList(),
+          equals([
+            'CounterIncrementPressed:1',
+            'Undo:0',
+            'Redo:1',
+          ]),
+        );
+
+        // Also test directly inside bloc2's own completed add() Zone:
+        observer.transitions.clear();
+        final bloc2 = _PostHandlerReplayBloc();
+        addTearDown(bloc2.close);
+        final trigger = signal<int>(0);
+        final timer2Done = Completer<void>();
+        final setupEvent = _SetupPostHandlerReplayEvent(
+          trigger: trigger,
+          onTimerRedo: timer2Done.complete,
+        );
+        bloc2.add(setupEvent);
+
+        trigger.value = 1;
+        await timer2Done.future;
+
+        expect(bloc2.stateValue, equals(1));
+        expect(
+          observer.transitions.map((t) => '${t.event}:${t.nextState}').toList(),
+          equals([
+            '$setupEvent:1',
+            'Undo:0',
+            'Redo:1',
+          ]),
+        );
+      },
+    );
   });
 }
 
@@ -1582,6 +1668,8 @@ class _DirectEmitCounterBloc extends CounterBloc {
   void emitDirect(int value) => emit(value);
 
   void Function() registerEffect(void Function() fn) => createEffect(fn);
+
+  Timer trackTimer(Timer timer) => manageTimer(timer);
 }
 
 class _HydratedThenReplayBloc extends HydratedBlocSignal<CounterEvent, int>
@@ -1675,5 +1763,44 @@ class _SelfUndoBloc extends ReplayBloc<CounterEvent, int> {
   _SelfUndoBloc() : super(initialState: 0) {
     on<CounterIncrementPressed>((event, emit) => emit(stateValue + 1));
     on<CounterDecrementPressed>((event, emit) => undo());
+  }
+}
+
+sealed class _PostHandlerReplayEvent extends ReplayEvent {
+  const _PostHandlerReplayEvent();
+}
+
+final class _SetupPostHandlerReplayEvent extends _PostHandlerReplayEvent {
+  const _SetupPostHandlerReplayEvent({
+    required this.trigger,
+    required this.onTimerRedo,
+  });
+
+  final Signal<int> trigger;
+  final void Function() onTimerRedo;
+}
+
+class _PostHandlerReplayBloc extends ReplayBloc<_PostHandlerReplayEvent, int> {
+  _PostHandlerReplayBloc() : super(initialState: 0) {
+    on<_SetupPostHandlerReplayEvent>((event, emit) {
+      emit(1);
+      var initial = true;
+      createEffect(() {
+        final v = event.trigger.value;
+        if (initial) {
+          initial = false;
+          return;
+        }
+        if (v == 1) {
+          undo();
+        }
+      });
+      manageTimer(
+        Timer(const Duration(milliseconds: 5), () {
+          redo();
+          event.onTimerRedo();
+        }),
+      );
+    });
   }
 }

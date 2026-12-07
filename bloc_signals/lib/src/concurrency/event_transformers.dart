@@ -325,9 +325,9 @@ EventTransformer<E, StateType> sequential<E, StateType>({
         ? (Stopwatch()..start())
         : null;
 
-    return mutex.protect(() async {
+    return mutex.protectSync<void>(() {
       if (host != null && host.isClosed) {
-        return;
+        return null;
       }
       if (stopwatch != null) {
         stopwatch.stop();
@@ -343,16 +343,10 @@ EventTransformer<E, StateType> sequential<E, StateType>({
           );
         }
       }
-      final result = handler(
+      return handler(
         event,
-        (state) {
-          if (host != null && host.isClosed) return;
-          emit(state);
-        },
+        _guardedEmit(host, emit),
       );
-      if (result is Future) {
-        await result;
-      }
     });
   };
 }

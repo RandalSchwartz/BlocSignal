@@ -172,7 +172,7 @@ Widget build(BuildContext context) {
 }
 ```
 
-`context.value<B, S>()` delegates directly to `context.select<B, S>((bloc) => bloc.stateValue)`. It registers an element rebuild dependency so the calling widget rebuilds when state emits. When wrapped inside a `Builder(builder: (ctx) => ...)`, it scopes the rebuild exclusively to that inner builder subtree.
+`context.value<B, S>()` delegates directly to `bloc.value` using `bloc.equals` with zero closure churn across rebuilds. It registers an element rebuild dependency so the calling widget rebuilds when state emits. When wrapped inside a `Builder(builder: (ctx) => ...)`, it scopes the rebuild exclusively to that inner builder subtree.
 
 ### `context.state<B, S>()` (Signal Composition in `computed()`)
 

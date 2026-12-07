@@ -253,10 +253,12 @@ class UsernameDisplay extends StatelessWidget {
           code([Component.text('B')]),
           Component.text(' and returns the current state value '),
           code([Component.text('S')]),
-          Component.text('. It delegates directly to '),
-          code([Component.text('context.select<B, S>((b) => b.stateValue)')]),
+          Component.text('. It reads '),
+          code([Component.text('bloc.value')]),
+          Component.text(' using '),
+          code([Component.text('bloc.equals')]),
           Component.text(
-            ' while providing clean single-line state access without writing an explicit selector closure.',
+            ' with zero closure churn across rebuilds, providing clean single-line state access.',
           ),
         ]),
         const DocsCallout(

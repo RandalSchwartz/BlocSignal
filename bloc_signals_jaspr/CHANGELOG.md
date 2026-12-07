@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fix (jaspr)**: Scope `context.select` subscription state per `(Element, Provider)` to prevent multi-provider wipeouts, and update `context.value` to use a canonical top-level selector with `bloc.equals` (#551).
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
 
 ## 1.4.0

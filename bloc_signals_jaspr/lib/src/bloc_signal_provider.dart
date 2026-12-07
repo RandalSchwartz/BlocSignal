@@ -309,12 +309,14 @@ class _BlocSignalProviderInheritedElement<T extends BlocSignalBase<dynamic>>
     extends InheritedElement {
   _BlocSignalProviderInheritedElement(super.component);
 
+  final Expando<_SelectorState> _dependentSelectors = Expando<_SelectorState>();
+
   T get bloc => (component as _BlocSignalProviderInherited<T>).state.bloc;
 
   @override
   void didRebuildDependent(Element dependent) {
     super.didRebuildDependent(dependent);
-    final selectorState = _elementSelectors[dependent];
+    final selectorState = _dependentSelectors[dependent];
     if (selectorState != null) {
       while (selectorState.subscriptions.length >
           selectorState.lastAccessedIndex) {
@@ -334,10 +336,24 @@ class _BlocSignalProviderInheritedElement<T extends BlocSignalBase<dynamic>>
     scheduleMicrotask(() {
       final el = weakDependent.target;
       if (el != null && !_isMountedUnderProvider(el, this)) {
-        _disposeSelectorsForProvider(el, this);
+        _disposeSelectors(el);
       }
     });
     super.deactivateDependent(dependent);
+  }
+
+  void _disposeSelectors(Element dependent) {
+    final selectorState = _dependentSelectors[dependent];
+    if (selectorState != null) {
+      for (final sub in selectorState.subscriptions) {
+        _selectFinalizer.detach(sub);
+        sub.dispose();
+      }
+      selectorState.subscriptions.clear();
+      selectorState
+        ..index = 0
+        ..lastAccessedIndex = 0;
+    }
   }
 }
 
@@ -398,6 +414,14 @@ extension BlocSignalProviderExtension on BuildContext {
     R Function(T bloc) selector, {
     bool Function(R previous, R next)? equals,
   }) {
+    return _selectFromProvider<T, R>(selector, equals: equals);
+  }
+
+  R _selectFromProvider<T extends BlocSignalBase<dynamic>, R>(
+    R Function(T bloc) selector, {
+    bool Function(R previous, R next)? equals,
+    bool useBlocEquals = false,
+  }) {
     final element = this as Element;
     final inheritedElement = element.getElementForInheritedComponentOfExactType<
             _BlocSignalProviderInherited<T>>()
@@ -407,8 +431,10 @@ extension BlocSignalProviderExtension on BuildContext {
     }
     element.dependOnInheritedElement(inheritedElement);
     final bloc = inheritedElement.bloc;
+    final resolvedEquals = useBlocEquals ? bloc.equals : equals;
 
-    final selectorState = _elementSelectors[element] ??= _SelectorState();
+    final selectorState =
+        inheritedElement._dependentSelectors[element] ??= _SelectorState();
     final currentIndex = selectorState.index;
     selectorState.index++;
     selectorState.lastAccessedIndex = selectorState.index;
@@ -417,14 +443,14 @@ extension BlocSignalProviderExtension on BuildContext {
     if (currentIndex < selectorState.subscriptions.length) {
       subscription = (selectorState.subscriptions[currentIndex]
           as _SelectSubscription<T, R>)
-        ..update(bloc, selector, inheritedElement, equals: equals);
+        ..update(bloc, selector, inheritedElement, equals: resolvedEquals);
     } else {
       subscription = _SelectSubscription<T, R>(
         bloc: bloc,
         selector: selector,
         element: element,
         inheritedElement: inheritedElement,
-        equals: equals,
+        equals: resolvedEquals,
       );
       selectorState.subscriptions.add(subscription);
       _selectFinalizer.attach(element, subscription, detach: subscription);
@@ -450,7 +476,10 @@ extension BlocSignalProviderExtension on BuildContext {
   /// }
   /// ```
   S value<T extends BlocSignalBase<S>, S>() {
-    return select<T, S>((bloc) => bloc.value);
+    return _selectFromProvider<T, S>(
+      _selectBlocValue<T, S>,
+      useBlocEquals: true,
+    );
   }
 
   /// Looks up the [T] container and returns its reactive state
@@ -512,7 +541,7 @@ class MultiBlocSignalProvider extends StatelessComponent {
   }
 }
 
-final Expando<_SelectorState> _elementSelectors = Expando<_SelectorState>();
+S _selectBlocValue<T extends BlocSignalBase<S>, S>(T bloc) => bloc.value;
 
 final Finalizer<_SelectSubscription<dynamic, dynamic>> _selectFinalizer =
     Finalizer<_SelectSubscription<dynamic, dynamic>>((sub) => sub.dispose());
@@ -523,30 +552,22 @@ class _SelectorState {
   final List<_SelectSubscription<dynamic, dynamic>> subscriptions = [];
 }
 
-void _disposeSelectorsForProvider(Element element, Element provider) {
-  final selectorState = _elementSelectors[element];
-  if (selectorState != null) {
-    selectorState.subscriptions.removeWhere((sub) {
-      if (identical(sub.inheritedElement, provider)) {
-        _selectFinalizer.detach(sub);
-        sub.dispose();
-        return true;
-      }
-      return false;
-    });
-    selectorState
-      ..index = 0
-      ..lastAccessedIndex = 0;
-  }
-}
-
-bool _isMountedUnderProvider(Element el, Element inherited) {
+bool _isMountedUnderProvider<T extends BlocSignalBase<dynamic>>(
+  Element el,
+  _BlocSignalProviderInheritedElement<T> inherited,
+) {
   final root = el.binding.rootElement;
+  final expectedElementType = inherited.runtimeType;
   var seenInherited = false;
   Element? current = el;
   while (current != null) {
     if (identical(current, inherited)) {
       seenInherited = true;
+    } else if (!seenInherited &&
+        current is _BlocSignalProviderInheritedElement<dynamic> &&
+        current.runtimeType == expectedElementType) {
+      // A closer provider of the exact same type T shadows `inherited`.
+      return false;
     }
     if (identical(current, root)) {
       return seenInherited;

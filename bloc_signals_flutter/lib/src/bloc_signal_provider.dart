@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -489,6 +490,7 @@ class _BlocSignalProviderInheritedElement<T extends BlocSignalBase<dynamic>>
   _BlocSignalProviderInheritedElement(super.widget);
 
   final Set<Element> _dependents = <Element>{};
+  final Expando<_SelectorState> _dependentSelectors = Expando<_SelectorState>();
   int _generation = 0;
   bool _didNotifyDependents = false;
 
@@ -551,13 +553,27 @@ class _BlocSignalProviderInheritedElement<T extends BlocSignalBase<dynamic>>
         _disposeSelectors(dependent);
         continue;
       }
-      final selectorState = _elementSelectors[dependent];
+      final selectorState = _dependentSelectors[dependent];
       if (selectorState != null &&
           selectorState.generation < targetGen &&
           (didNotify ||
               !identical(dependent.widget, selectorState.lastWidget))) {
         _disposeSelectors(dependent);
       }
+    }
+  }
+
+  void _disposeSelectors(Element dependent) {
+    final selectorState = _dependentSelectors[dependent];
+    if (selectorState != null) {
+      for (final sub in selectorState.subscriptions) {
+        _selectFinalizer.detach(sub);
+        sub.dispose();
+      }
+      selectorState.subscriptions.clear();
+      selectorState
+        ..index = 0
+        ..lastAccessedIndex = 0;
     }
   }
 }
@@ -629,50 +645,100 @@ extension BlocSignalProviderExtension on BuildContext {
     R Function(T bloc) selector, {
     bool Function(R previous, R next)? equals,
   }) {
+    return _selectFromProvider<T, R>(selector, equals: equals);
+  }
+
+  R _selectFromProvider<T extends BlocSignalBase<dynamic>, R>(
+    R Function(T bloc) selector, {
+    bool Function(R previous, R next)? equals,
+    bool useBlocEquals = false,
+  }) {
     final element = this as Element;
     final inheritedElement = element.getElementForInheritedWidgetOfExactType<
             _BlocSignalProviderInherited<T>>()
         as _BlocSignalProviderInheritedElement<T>?;
     final bloc = BlocSignalProvider.of<T>(this, listen: true);
+    final resolvedEquals = useBlocEquals ? bloc.equals : equals;
 
-    final selectorState = (_elementSelectors[element] ??= _SelectorState())
-      ..lastWidget = element.widget;
-    if (inheritedElement != null) {
-      selectorState.generation = inheritedElement._generation;
-    }
-    final currentIndex = selectorState.index;
-    selectorState.index++;
-    selectorState.lastAccessedIndex = selectorState.index;
-
-    if (currentIndex == 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (element.mounted) {
-          while (selectorState.subscriptions.length >
-              selectorState.lastAccessedIndex) {
-            final sub = selectorState.subscriptions.removeLast();
-            _selectFinalizer.detach(sub);
-            sub.dispose();
+    final tracker =
+        _elementSelectorTrackers[element] ??= _ElementSelectorTracker();
+    if (!tracker.trimScheduled) {
+      tracker.buildEpoch++;
+      tracker.trimScheduled = true;
+      final elementRef = WeakReference<Element>(element);
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        final targetElement = elementRef.target;
+        if (targetElement == null) return;
+        tracker.trimScheduled = false;
+        if (!targetElement.mounted) {
+          for (final ref in tracker.providers) {
+            ref.target?._disposeSelectors(targetElement);
           }
-          selectorState
-            ..index = 0
-            ..lastAccessedIndex = 0;
-        } else {
-          _disposeSelectors(element);
+          tracker.providers.clear();
+          return;
+        }
+        final currentEpoch = tracker.buildEpoch;
+        for (var i = tracker.providers.length - 1; i >= 0; i--) {
+          final provider = tracker.providers[i].target;
+          if (provider == null) {
+            tracker.providers.removeAt(i);
+            continue;
+          }
+          final state = provider._dependentSelectors[targetElement];
+          if (state == null || state.lastBuildEpoch != currentEpoch) {
+            provider._disposeSelectors(targetElement);
+            tracker.providers.removeAt(i);
+          } else {
+            while (state.subscriptions.length > state.lastAccessedIndex) {
+              final sub = state.subscriptions.removeLast();
+              _selectFinalizer.detach(sub);
+              sub.dispose();
+            }
+            state
+              ..index = 0
+              ..lastAccessedIndex = 0;
+          }
         }
       });
     }
+
+    var alreadyTracked = false;
+    tracker.providers.removeWhere((ref) {
+      final target = ref.target;
+      if (target == null) return true;
+      if (identical(target, inheritedElement)) {
+        alreadyTracked = true;
+      }
+      return false;
+    });
+    if (!alreadyTracked) {
+      tracker.providers.add(
+        WeakReference<_BlocSignalProviderInheritedElement<dynamic>>(
+          inheritedElement!,
+        ),
+      );
+    }
+
+    final selectorState = (inheritedElement!._dependentSelectors[element] ??=
+        _SelectorState())
+      ..lastWidget = element.widget
+      ..generation = inheritedElement._generation
+      ..lastBuildEpoch = tracker.buildEpoch;
+    final currentIndex = selectorState.index;
+    selectorState.index++;
+    selectorState.lastAccessedIndex = selectorState.index;
 
     _SelectSubscription<T, R> subscription;
     if (currentIndex < selectorState.subscriptions.length) {
       subscription = (selectorState.subscriptions[currentIndex]
           as _SelectSubscription<T, R>)
-        ..update(bloc, selector, equals: equals);
+        ..update(bloc, selector, equals: resolvedEquals);
     } else {
       subscription = _SelectSubscription<T, R>(
         bloc: bloc,
         selector: selector,
         element: element,
-        equals: equals,
+        equals: resolvedEquals,
       );
       selectorState.subscriptions.add(subscription);
       _selectFinalizer.attach(element, subscription, detach: subscription);
@@ -698,7 +764,10 @@ extension BlocSignalProviderExtension on BuildContext {
   /// }
   /// ```
   S value<T extends BlocSignalBase<S>, S>() {
-    return select<T, S>((bloc) => bloc.value);
+    return _selectFromProvider<T, S>(
+      _selectBlocValue<T, S>,
+      useBlocEquals: true,
+    );
   }
 
   /// Looks up the [T] container and returns its reactive state
@@ -771,31 +840,29 @@ class MultiBlocSignalProvider extends StatelessWidget {
   }
 }
 
-final Expando<_SelectorState> _elementSelectors = Expando<_SelectorState>();
+S _selectBlocValue<T extends BlocSignalBase<S>, S>(T bloc) => bloc.value;
 
 final Finalizer<_SelectSubscription<dynamic, dynamic>> _selectFinalizer =
     Finalizer<_SelectSubscription<dynamic, dynamic>>((sub) => sub.dispose());
+
+final Expando<_ElementSelectorTracker> _elementSelectorTrackers =
+    Expando<_ElementSelectorTracker>();
+
+class _ElementSelectorTracker {
+  int buildEpoch = 0;
+  bool trimScheduled = false;
+  final List<WeakReference<_BlocSignalProviderInheritedElement<dynamic>>>
+      providers =
+      <WeakReference<_BlocSignalProviderInheritedElement<dynamic>>>[];
+}
 
 class _SelectorState {
   int index = 0;
   int lastAccessedIndex = 0;
   int generation = 0;
+  int lastBuildEpoch = 0;
   Widget? lastWidget;
   final List<_SelectSubscription<dynamic, dynamic>> subscriptions = [];
-}
-
-void _disposeSelectors(Element element) {
-  final selectorState = _elementSelectors[element];
-  if (selectorState != null) {
-    for (final sub in selectorState.subscriptions) {
-      _selectFinalizer.detach(sub);
-      sub.dispose();
-    }
-    selectorState.subscriptions.clear();
-    selectorState
-      ..index = 0
-      ..lastAccessedIndex = 0;
-  }
 }
 
 @immutable

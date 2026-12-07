@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
+
 ## 1.0.4
 
 - **Fix (bloc)**: Isolate `BlocSignalObserver.onEvent` exceptions and pair `onEventCompleted` in `finally` inside `ClassicBlocSignal.add`, and automatically close `BlocSignalToClassicBloc` and `BlocSignalToClassicCubit` when the wrapped `BlocSignalBase` closes (#470).

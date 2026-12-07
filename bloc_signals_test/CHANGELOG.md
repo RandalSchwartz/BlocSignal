@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
+
 ## 1.1.0
 
 - **Fix (test)**: Consolidate `_IsTelemetryMatcher` mismatch state into a single `_TelemetryMismatch` record, format `describe()` with `addDescriptionOf`, and omit trailing `: ` on scalar mismatches (#512).

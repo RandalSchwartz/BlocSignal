@@ -8,14 +8,14 @@ environment:
   flutter: ">=3.24.0"
 
 dependencies:
-  bloc_signals: ^1.0.0
-  bloc_signals_flutter: ^1.0.0
+  bloc_signals: ^1.10.0
+  bloc_signals_flutter: ^1.6.0
   flutter:
     sdk: flutter
   signals_core: ^7.0.0
 
 dev_dependencies:
-  bloc_signals_test: ^1.0.0
+  bloc_signals_test: ^1.1.0
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter

@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
+
 ## 1.6.0
 
 - **Feat (flutter)**: Add `debounce` and `throttle` rate-limiting parameters and `BlocSignalListener.debounce` / `BlocSignalListener.throttle` constructors to `BlocSignalListener` and `BlocSignalConsumer` (#391).

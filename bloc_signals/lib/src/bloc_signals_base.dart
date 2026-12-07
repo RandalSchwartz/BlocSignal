@@ -298,6 +298,19 @@ void reportContainerError(
   bloc.onError(error, stackTrace);
 }
 
+/// Internal liveness marker for an active `add()` dispatch zone.
+@internal
+class ZoneDispatchContext {
+  /// Creates a [ZoneDispatchContext] bound to [event].
+  ZoneDispatchContext(this.event);
+
+  /// The event associated with this dispatch zone.
+  final Object? event;
+
+  /// Whether the associated event dispatch has completed.
+  bool isCompleted = false;
+}
+
 /// A base contract for all reactive state containers.
 ///
 /// Manages the state signal, provides lifecycle hooks, and manages disposal.
@@ -343,6 +356,8 @@ abstract class BlocSignalBase<StateType> {
   /// instance.
   static final Object ambientZoneBlocKey = Object();
 
+  static final Object _defaultZoneDispatchContextKey = Object();
+
   /// Canonical zone key used to correlate an individual `add()` dispatch
   /// invocation across `onEvent`, handler execution, `onError`, `onTelemetry`,
   /// and `onEventCompleted`.
@@ -360,6 +375,11 @@ abstract class BlocSignalBase<StateType> {
   /// Internal zone key used to track the host bloc instance.
   @protected
   Object get zoneBlocKey;
+
+  /// Internal zone key tracking the [ZoneDispatchContext] liveness state of
+  /// an `add()` dispatch invocation on this container instance.
+  @protected
+  Object get zoneDispatchContextKey => _defaultZoneDispatchContextKey;
 
   /// Updates the state synchronously.
   ///

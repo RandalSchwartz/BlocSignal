@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Fix (core)**: Add synchronous fast-path `Mutex.protectSync` for `sequential()` and scope Zone event attribution via `ZoneDispatchContext` (#556).
+
 ## 1.10.0
 
 - **Feat (core)**: Add `manageResource`, `manageStreamSubscription`, and `manageTimer` lifecycle helpers to `BlocSignalBase` (#394).

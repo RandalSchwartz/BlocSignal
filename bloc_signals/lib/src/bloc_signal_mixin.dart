@@ -86,6 +86,7 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
   void add(Event event) {
     if (isClosed) return;
     final dispatchToken = Object();
+    final dispatchContext = ZoneDispatchContext(event);
 
     runZoned(
       () {
@@ -101,16 +102,21 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
         try {
           final result = onEvent(event);
           if (result is Future) {
-            unawaited(_handleAsyncResult(result, event));
+            unawaited(_handleAsyncResult(result, event, dispatchContext));
           } else {
+            dispatchContext.isCompleted = true;
             _notifyEventCompleted(event);
           }
           // Intentional `on Object catch` (SCAR-ERR-02): notify `onError` and
           // complete event telemetry for any throwable before rethrowing fatal
           // `Error` subtypes synchronously.
         } on Object catch (e, stackTrace) {
-          onError(e, stackTrace);
-          _notifyEventCompleted(event);
+          try {
+            onError(e, stackTrace);
+          } finally {
+            dispatchContext.isCompleted = true;
+            _notifyEventCompleted(event);
+          }
           if (e is Error) rethrow;
         }
       },
@@ -118,12 +124,17 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
         zoneEventKey: event,
         zoneBlocKey: this,
         BlocSignalBase.ambientZoneDispatchTokenKey: dispatchToken,
+        zoneDispatchContextKey: dispatchContext,
         BlocSignalBase.ambientZoneCancellationTokenKey: CancellationTokenSlot(),
       },
     );
   }
 
-  Future<void> _handleAsyncResult(Future<dynamic> result, Event event) async {
+  Future<void> _handleAsyncResult(
+    Future<dynamic> result,
+    Event event,
+    ZoneDispatchContext dispatchContext,
+  ) async {
     try {
       await result;
       // Intentional `on Object catch` (SCAR-ERR-02): report asynchronous
@@ -135,6 +146,7 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
         Error.throwWithStackTrace(e, stackTrace);
       }
     } finally {
+      dispatchContext.isCompleted = true;
       _notifyEventCompleted(event);
     }
   }

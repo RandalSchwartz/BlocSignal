@@ -1519,6 +1519,108 @@ void main() {
       },
     );
   });
+
+  group('(Issue #556: sequential synchronous fast-path)', () {
+    test(
+      'back-to-back synchronous add() calls execute synchronously with zero '
+      'eventQueued telemetry and invoke onEventCompleted synchronously',
+      () {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = _TelemetryAndErrorObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() {
+          BlocSignalObserver.observer = previousObserver;
+        });
+
+        final bloc = _SyncSequentialBloc();
+        addTearDown(bloc.close);
+
+        final e1 = _WorkEvent(1);
+        final e2 = _WorkEvent(2);
+        final e3 = _WorkEvent(3);
+
+        bloc.add(e1);
+        bloc.add(e2);
+        bloc.add(e3);
+
+        expect(bloc.stateValue, equals([1, 2, 3]));
+        expect(observer.completedEvents, equals([e1, e2, e3]));
+        expect(
+          observer.telemetry
+              .where((t) => t.name == BlocTelemetryKeys.eventQueued),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'second event still queues behind async first event, emits eventQueued '
+      'telemetry, and runs in FIFO order',
+      () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = _TelemetryAndErrorObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() {
+          BlocSignalObserver.observer = previousObserver;
+        });
+
+        final bloc = _SyncOrAsyncSequentialBloc();
+        addTearDown(bloc.close);
+
+        final gate = Completer<void>();
+        final e1 = _WorkEvent(1, completer: gate);
+        final e2 = _WorkEvent(2);
+
+        bloc.add(e1);
+        bloc.add(e2);
+
+        expect(bloc.stateValue, isEmpty);
+        expect(observer.completedEvents, isEmpty);
+
+        gate.complete();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(bloc.stateValue, equals([1, 2]));
+        expect(observer.completedEvents, equals([e1, e2]));
+        final queued = observer.telemetry
+            .where((t) => t.name == BlocTelemetryKeys.eventQueued)
+            .toList();
+        expect(queued, hasLength(1));
+        expect(queued.single.event, equals(e2));
+      },
+    );
+
+    test(
+      'synchronous throw in sequential() releases mutex synchronously so '
+      'next event runs synchronously without eventQueued',
+      () {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = _TelemetryAndErrorObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() {
+          BlocSignalObserver.observer = previousObserver;
+        });
+
+        final bloc = _SyncSequentialBloc();
+        addTearDown(bloc.close);
+
+        final e1 = _WorkEvent(1, syncError: true);
+        final e2 = _WorkEvent(2);
+
+        bloc.add(e1);
+        bloc.add(e2);
+
+        expect(observer.errors, hasLength(1));
+        expect(bloc.stateValue, equals([2]));
+        expect(observer.completedEvents, equals([e1, e2]));
+        expect(
+          observer.telemetry
+              .where((t) => t.name == BlocTelemetryKeys.eventQueued),
+          isEmpty,
+        );
+      },
+    );
+  });
 }
 
 class _RestartableEmitOnCancelBloc extends BlocSignal<_TestEvent, List<int>> {
@@ -1879,4 +1981,32 @@ class _MinimalNoOpBloc extends BlocSignalBase<int> {
 
   @override
   void runWithoutHistory(void Function() action) => action();
+}
+
+class _SyncSequentialBloc extends BlocSignal<_TestEvent, List<int>> {
+  _SyncSequentialBloc() : super(initialState: const []) {
+    on<_WorkEvent>(
+      (event, emit) {
+        if (event.syncError) {
+          throw event.error ?? Exception('sync error');
+        }
+        emit([...stateValue, event.id]);
+      },
+      transformer: sequential(),
+    );
+  }
+}
+
+class _SyncOrAsyncSequentialBloc extends BlocSignal<_TestEvent, List<int>> {
+  _SyncOrAsyncSequentialBloc() : super(initialState: const []) {
+    on<_WorkEvent>(
+      (event, emit) async {
+        if (event.completer != null) {
+          await event.completer!.future;
+        }
+        emit([...stateValue, event.id]);
+      },
+      transformer: sequential(),
+    );
+  }
 }

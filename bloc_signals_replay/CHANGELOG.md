@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
+
 ## 1.5.0
 
 - **Feat (replay)**: Add `@protected bool shouldCoalesce(previousState, currentState, nextState)` on `ReplayMixin` to merge continuous transitions into a single undo/redo step and drop net no-op entries (#479).

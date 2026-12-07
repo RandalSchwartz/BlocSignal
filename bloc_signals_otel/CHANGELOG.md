@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
+
 ## 2.2.0
 
 - **Fix (otel)**: Correlate `OtelBlocSignalObserver` spans by per-invocation `BlocSignalBase.ambientZoneDispatchTokenKey` so `droppable()` drops, `restartable()` preemptions, and `onError` failures close only their targeted span without corrupting sibling or replacement spans, and enforce chronological oldest-first eviction via `maxActiveSpans` (#475).

@@ -69,48 +69,101 @@ void main() {
     );
   });
 
-  group('(Issue #334: R20) Workspace Pubspec, Runner, '
+  group('(Issue #334: R20, #561) Workspace Pubspec, Runner, '
       'and Per-Package Coverage Hygiene', () {
-    test('every member bloc_signals* package declaring a bloc_signals '
-        'dependency specifies ^1.5.0, ^1.6.0, ^1.8.0, or ^1.9.0 and hydrate '
-        'pubspec has no consecutive blank lines', () {
+    Map<String, String> loadPublishedPackageVersions() {
       final rootDir = Directory.current;
-      final memberDirs = rootDir
-          .listSync()
-          .whereType<Directory>()
-          .where(
-            (d) => d.path
-                .split(Platform.pathSeparator)
-                .last
-                .startsWith('bloc_signals_'),
-          )
-          .toList();
+      final pkgDirs = rootDir.listSync().whereType<Directory>().where((d) {
+        final name = d.uri.pathSegments.where((s) => s.isNotEmpty).last;
+        return name == 'bloc_signals' || name.startsWith('bloc_signals_');
+      }).toList()..sort((a, b) => a.path.compareTo(b.path));
 
-      expect(memberDirs, isNotEmpty);
-
-      final depPattern = RegExp(
-        r'^\s+bloc_signals:\s*\^(\d+\.\d+\.\d+)\s*$',
-        multiLine: true,
-      );
-
-      for (final dir in memberDirs) {
+      final versions = <String, String>{};
+      final versionRegex = RegExp(r'^version:\s*(\S+)\s*$', multiLine: true);
+      for (final dir in pkgDirs) {
         final pubspecFile = File('${dir.path}/pubspec.yaml');
         if (!pubspecFile.existsSync()) continue;
         final content = pubspecFile.readAsStringSync();
-        final match = depPattern.firstMatch(content);
+        if (RegExp(
+          r'^publish_to:\s*none\b',
+          multiLine: true,
+        ).hasMatch(content)) {
+          continue;
+        }
+        final pkgName = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
+        final match = versionRegex.firstMatch(content);
         if (match != null) {
-          final constraint = match.group(1)!;
+          versions[pkgName] = match.group(1)!;
+        }
+      }
+      return versions;
+    }
+
+    List<String> loadWorkspaceMembers() {
+      final rootPubspec = File('pubspec.yaml').readAsStringSync();
+      final members = <String>[];
+      var inWorkspace = false;
+      for (final line in rootPubspec.split('\n')) {
+        if (RegExp(r'^workspace:\s*$').hasMatch(line)) {
+          inWorkspace = true;
+          continue;
+        }
+        if (inWorkspace) {
+          final itemMatch = RegExp(r'^\s+-\s+(\S+)\s*$').firstMatch(line);
+          if (itemMatch != null) {
+            members.add(itemMatch.group(1)!);
+          } else if (line.trim().isNotEmpty && !line.trim().startsWith('#')) {
+            break;
+          }
+        }
+      }
+      return members;
+    }
+
+    test('every workspace member intra-workspace bloc_signals* dependency '
+        'matches ^<current_version> and hydrate pubspec has no consecutive '
+        'blank lines', () {
+      final versions = loadPublishedPackageVersions();
+      expect(versions.length, equals(14));
+
+      final members = loadWorkspaceMembers();
+      expect(members.length, equals(47));
+
+      final depLineRegex = RegExp(
+        r'^\s{2}(bloc_signals(?:_[a-z_]+)?):\s*(.+?)\s*$',
+      );
+
+      for (final member in members) {
+        final pubspecFile = File('$member/pubspec.yaml');
+        expect(
+          pubspecFile.existsSync(),
+          isTrue,
+          reason: 'Missing pubspec.yaml for workspace member $member',
+        );
+        final lines = pubspecFile.readAsStringSync().split('\n');
+        String? currentSection;
+        for (final line in lines) {
+          if (RegExp(r'^[a-z_]+:\s*$').hasMatch(line)) {
+            currentSection = line.trim().replaceAll(':', '');
+            continue;
+          }
+          if (currentSection != 'dependencies' &&
+              currentSection != 'dev_dependencies') {
+            continue;
+          }
+          final match = depLineRegex.firstMatch(line);
+          if (match == null) continue;
+          final depName = match.group(1)!;
+          final constraint = match.group(2)!.split('#').first.trim();
+          final expectedVersion = versions[depName];
+          if (expectedVersion == null) continue;
+
           expect(
             constraint,
-            anyOf(
-              equals('1.5.0'),
-              equals('1.6.0'),
-              equals('1.8.0'),
-              equals('1.9.0'),
-            ),
+            equals('^$expectedVersion'),
             reason:
-                '${pubspecFile.path} must depend on bloc_signals '
-                '^1.5.0, ^1.6.0, ^1.8.0, or ^1.9.0, found ^$constraint',
+                '${pubspecFile.path} ($currentSection) must depend on '
+                '$depName: ^$expectedVersion, found $constraint',
           );
         }
       }
@@ -119,32 +172,117 @@ void main() {
           .readAsStringSync();
       expect(
         hydratePubspec,
-        contains('bloc_signals: ^1.8.0'),
-        reason: 'bloc_signals_hydrate must require bloc_signals ^1.8.0',
-      );
-      expect(
-        hydratePubspec,
         isNot(contains('\n\n\n')),
         reason:
             'bloc_signals_hydrate/pubspec.yaml must not contain '
             'consecutive blank lines',
       );
+    });
 
-      final replayPubspec = File('bloc_signals_replay/pubspec.yaml')
-          .readAsStringSync();
+    test('all 14 package README.md files and root README.md have aligned '
+        'install snippets, Pub Points column, and updated devtools '
+        'description', () {
+      final versions = loadPublishedPackageVersions();
+      expect(versions.length, equals(14));
+
+      final rootReadme = File('README.md').readAsStringSync();
       expect(
-        replayPubspec,
-        contains('bloc_signals: ^1.9.0'),
-        reason: 'bloc_signals_replay must require bloc_signals ^1.9.0',
+        rootReadme,
+        contains(
+          'Dedicated Flutter DevTools extension UI for inspecting '
+          'BlocSignal containers',
+        ),
+      );
+      expect(
+        rootReadme,
+        isNot(contains('Universal DevTools telemetry observer')),
       );
 
-      final otelPubspec = File('bloc_signals_otel/pubspec.yaml')
-          .readAsStringSync();
-      expect(
-        otelPubspec,
-        contains('bloc_signals: ^1.9.0'),
-        reason: 'bloc_signals_otel must require bloc_signals ^1.9.0',
+      final yamlBlockRegex = RegExp(r'```yaml\n([\s\S]*?)```');
+      final pkgVersionLineRegex = RegExp(
+        r'^\s*(bloc_signals(?:_[a-z_]+)?):\s*\^(\d+\.\d+\.\d+)\s*(?:#.*)?$',
+        multiLine: true,
       );
+      final lintPluginVersionRegex = RegExp(
+        r'bloc_signals_lint:\s*\n\s+version:\s*\^(\d+\.\d+\.\d+)',
+      );
+
+      for (final entry in versions.entries) {
+        final pkgName = entry.key;
+        final readmeFile = File('$pkgName/README.md');
+        expect(readmeFile.existsSync(), isTrue);
+        final content = readmeFile.readAsStringSync();
+
+        expect(
+          content,
+          matches(RegExp(r'\|\s*Pub Points\s*\|')),
+          reason: '${readmeFile.path} catalog table must include Pub Points',
+        );
+        expect(
+          content,
+          contains('img.shields.io/pub/points/$pkgName'),
+          reason:
+              '${readmeFile.path} catalog table must include Pub Points badge '
+              'for $pkgName',
+        );
+        expect(
+          content,
+          contains(
+            'Dedicated Flutter DevTools extension UI for inspecting '
+            'BlocSignal containers',
+          ),
+          reason:
+              '${readmeFile.path} must use updated bloc_signals_devtools '
+              'description',
+        );
+        expect(
+          content,
+          isNot(contains('Universal DevTools telemetry observer')),
+          reason:
+              '${readmeFile.path} must not contain stale '
+              'Universal DevTools telemetry observer description',
+        );
+
+        var foundInstallVersion = false;
+        for (final block in yamlBlockRegex.allMatches(content)) {
+          final yamlBody = block.group(1)!;
+          for (final match in pkgVersionLineRegex.allMatches(yamlBody)) {
+            foundInstallVersion = true;
+            final depName = match.group(1)!;
+            final foundVersion = match.group(2)!;
+            final expectedVersion = versions[depName];
+            if (expectedVersion != null) {
+              expect(
+                foundVersion,
+                equals(expectedVersion),
+                reason:
+                    '${readmeFile.path} yaml snippet for $depName must be '
+                    '^$expectedVersion, found ^$foundVersion',
+              );
+            }
+          }
+          for (final match in lintPluginVersionRegex.allMatches(yamlBody)) {
+            foundInstallVersion = true;
+            final foundVersion = match.group(1)!;
+            final expectedVersion = versions['bloc_signals_lint']!;
+            expect(
+              foundVersion,
+              equals(expectedVersion),
+              reason:
+                  '${readmeFile.path} lint plugin version snippet must be '
+                  '^$expectedVersion, found ^$foundVersion',
+            );
+          }
+        }
+
+        expect(
+          foundInstallVersion,
+          isTrue,
+          reason:
+              '${readmeFile.path} must include an installation yaml snippet '
+              'with current ^<version>',
+        );
+      }
     });
 
     test('tool/run_workspace_tests.dart discovers and includes all examples/* '

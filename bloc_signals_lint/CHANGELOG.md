@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
+
 ## 2.1.0
 
 - **Feat (lint)**: Add 6 safety rules (`require_child_outside_multi_bloc_signal`, `require_hydrated_storage_prefix`, `require_hydrated_mixin_init`, `avoid_signal_creation_in_build`, `avoid_context_select_outside_build`, `avoid_unmanaged_signal_subscription`) and 9 automated IDE quick-fixes (`AddHydratedStoragePrefixFix`, `AddHydratedMixinInitFix`, `ReplaceContextSelectOutsideBuildFix`, `FixContextSelectGenericsFix`, `InsertToStreamForTransformerFix`, `BindUnusedSelectResultFix`, `RemoveManualCloseOnProvidedBlocFix`, `RemoveDuplicateEventHandlerFix`, `ReplaceContextWatchWithValueFix`), bringing `bloc_signals_lint` to 28 rules and 17 quick-fixes (#482).

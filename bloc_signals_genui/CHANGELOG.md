@@ -4,6 +4,7 @@ All notable changes to `bloc_signals_genui` will be documented in this file.
 
 ## Unreleased
 
+- **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
 - **Fix (genui)**: Fail closed in `_validateForm` when a non-empty `pattern` / `validationRegexp` is rejected by `_resolveValidationRegExp`, and make `_onIngestStream` `onData` synchronous while nullifying `_activeStreamSubscription` before `_safeCancel` in `onData` `catch` and `onError` so buffered chunks cannot overwrite `SurfaceError` (#559).
 
 ## 2.2.0

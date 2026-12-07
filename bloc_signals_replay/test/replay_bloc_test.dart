@@ -1486,6 +1486,313 @@ void main() {
       },
     );
   });
+
+  group('(Issue #557: _isReplaying scoping and onReplay completion)', () {
+    test(
+      'records cascading bloc.add() from synchronous effect() during undo() '
+      'and redo()',
+      () async {
+        final bloc = CounterBloc();
+        addTearDown(bloc.close);
+
+        bloc
+          ..add(const CounterIncrementPressed()) // 1
+          ..add(const CounterIncrementPressed()); // 2
+
+        var cascadeEnabled = true;
+        final disposeEffect = effect(() {
+          final value = bloc.stateValue;
+          if (cascadeEnabled && value == 1) {
+            bloc.add(const CounterDecrementPressed());
+          }
+        });
+        addTearDown(disposeEffect);
+
+        // Undo 2 -> 1 triggers effect -> CounterDecrementPressed -> 0.
+        bloc.undo();
+        expect(bloc.stateValue, equals(0));
+        expect(bloc.canUndo, isTrue);
+
+        cascadeEnabled = false;
+        bloc.undo(); // Undo cascading 1 -> 0 back to 1.
+        expect(bloc.stateValue, equals(1));
+        expect(bloc.canUndo, isTrue);
+
+        bloc.undo(); // Undo 1 -> 0.
+        expect(bloc.stateValue, equals(0));
+
+        cascadeEnabled = true;
+        bloc.redo(); // Redo 0 -> 1 triggers effect -> 0.
+        expect(bloc.stateValue, equals(0));
+        expect(bloc.canUndo, isTrue);
+
+        cascadeEnabled = false;
+        bloc.undo(); // Undo cascading 1 -> 0 back to 1.
+        expect(bloc.stateValue, equals(1));
+      },
+    );
+
+    test(
+      'persists restored state on undo() and redo() in both mixin orders '
+      'without pushing duplicate history',
+      () async {
+        final storage = MemoryHydratedStorage();
+        HydratedStorage.storage = storage;
+        addTearDown(HydratedStorage.reset);
+
+        final orderA = _HydratedThenReplayBloc(storage: storage);
+        final orderB = _ReplayThenHydratedBloc(storage: storage);
+        addTearDown(orderA.close);
+        addTearDown(orderB.close);
+
+        for (final bloc in <ReplayBlocMixin<CounterEvent, int>>[
+          orderA,
+          orderB,
+        ]) {
+          bloc
+            ..add(const CounterIncrementPressed()) // 1
+            ..add(const CounterIncrementPressed()); // 2
+          final hydrated = bloc as HydratedMixin<int>;
+          expect(storage.read(hydrated.storageToken), equals(2));
+
+          bloc.undo();
+          expect(bloc.stateValue, equals(1));
+          expect(storage.read(hydrated.storageToken), equals(1));
+          expect(bloc.canUndo, isTrue);
+          expect(bloc.canRedo, isTrue);
+
+          bloc.undo();
+          expect(bloc.stateValue, equals(0));
+          expect(storage.read(hydrated.storageToken), equals(0));
+          expect(bloc.canUndo, isFalse);
+
+          bloc.redo();
+          expect(bloc.stateValue, equals(1));
+          expect(storage.read(hydrated.storageToken), equals(1));
+        }
+      },
+    );
+
+    test(
+      'pairs onEvent and onEventCompleted synchronously for sync onReplay and '
+      'defers onEventCompleted until async onReplay Future settles',
+      () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = _SpanPairingObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final syncBloc = _SyncOnReplayBloc()
+          ..add(const CounterIncrementPressed());
+        addTearDown(syncBloc.close);
+        observer.log.clear();
+
+        syncBloc.undo();
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:0',
+            'onEventCompleted:Undo',
+          ]),
+        );
+
+        final completer = Completer<void>();
+        final asyncBloc = _AsyncCompleterOnReplayBloc(
+          onReplayFuture: () => completer.future,
+        )..add(const CounterIncrementPressed());
+        addTearDown(asyncBloc.close);
+        observer.log.clear();
+
+        asyncBloc.undo();
+        expect(asyncBloc.stateValue, equals(0));
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:0',
+          ]),
+        );
+        expect(observer.openSpans, isNotEmpty);
+
+        completer.complete();
+        await Future<void>.microtask(() {});
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:0',
+            'onEventCompleted:Undo',
+          ]),
+        );
+        expect(observer.openSpans, isEmpty);
+      },
+    );
+
+    test(
+      'isolates async onReplay Exception to onError and still pairs '
+      'onEventCompleted after Future settles',
+      () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = _SpanPairingObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final errors = <Object>[];
+        final completer = Completer<void>();
+        final bloc = _AsyncCompleterErrorOnReplayBloc(
+          onReplayFuture: () => completer.future,
+          onErrorCallback: errors.add,
+        )..add(const CounterIncrementPressed());
+        addTearDown(bloc.close);
+        observer.log.clear();
+
+        bloc.undo();
+        expect(bloc.stateValue, equals(0));
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:0',
+          ]),
+        );
+
+        completer.completeError(Exception('async completer failure'));
+        await Future<void>.microtask(() {});
+
+        expect(errors.map((e) => e.toString()), [
+          'Exception: async completer failure',
+        ]);
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:0',
+            'onEventCompleted:Undo',
+          ]),
+        );
+      },
+    );
+
+    test(
+      'handles Future<int> onReplay override on both success and Exception '
+      'rejection',
+      () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = _SpanPairingObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final errors = <Object>[];
+        late Completer<int> completer;
+        final bloc = _AsyncIntOnReplayBloc(
+          onReplayFuture: () => completer.future,
+          onErrorCallback: errors.add,
+        )
+          ..add(const CounterIncrementPressed())
+          ..add(const CounterIncrementPressed());
+        addTearDown(bloc.close);
+
+        // Success path returning Future<int>.
+        observer.log.clear();
+        completer = Completer<int>();
+        bloc.undo();
+        expect(bloc.stateValue, equals(1));
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:1',
+          ]),
+        );
+
+        completer.complete(42);
+        await Future<void>.microtask(() {});
+
+        expect(errors, isEmpty);
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:1',
+            'onEventCompleted:Undo',
+          ]),
+        );
+
+        // Exception rejection path returning Future<int>.
+        observer.log.clear();
+        completer = Completer<int>();
+        bloc.undo();
+        expect(bloc.stateValue, equals(0));
+
+        completer.completeError(Exception('int future failure'));
+        await Future<void>.microtask(() {});
+
+        expect(errors.map((e) => e.toString()), [
+          'Exception: int future failure',
+        ]);
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:0',
+            'onEventCompleted:Undo',
+          ]),
+        );
+      },
+    );
+
+    test(
+      'propagates StateError from async onReplay while still triggering '
+      'onEventCompleted',
+      () async {
+        final previousObserver = BlocSignalObserver.observer;
+        final observer = _SpanPairingObserver();
+        BlocSignalObserver.observer = observer;
+        addTearDown(() => BlocSignalObserver.observer = previousObserver);
+
+        final errors = <Object>[];
+        final uncaughtErrors = <Object>[];
+        late final Completer<void> completer;
+        final bloc = _AsyncCompleterErrorOnReplayBloc(
+          onReplayFuture: () => completer.future,
+          onErrorCallback: errors.add,
+        )..add(const CounterIncrementPressed());
+        addTearDown(bloc.close);
+        observer.log.clear();
+
+        await runZonedGuarded(() async {
+          completer = Completer<void>();
+          bloc.undo();
+          expect(bloc.stateValue, equals(0));
+          expect(
+            observer.log,
+            equals([
+              'onEvent:Undo',
+              'onTransition:Undo:0',
+            ]),
+          );
+
+          await Future<void>.microtask(() {});
+          completer.completeError(StateError('fatal replay error'));
+          await pumpEventQueue();
+        }, (error, _) {
+          uncaughtErrors.add(error);
+        });
+
+        expect(errors, isEmpty);
+        expect(uncaughtErrors, [isStateError]);
+        expect(
+          observer.log,
+          equals([
+            'onEvent:Undo',
+            'onTransition:Undo:0',
+            'onEventCompleted:Undo',
+          ]),
+        );
+      },
+    );
+  });
 }
 
 mixin _BlocPersistenceTrackingMixin<State> on BlocSignalBase<State> {
@@ -1802,5 +2109,54 @@ class _PostHandlerReplayBloc extends ReplayBloc<_PostHandlerReplayEvent, int> {
         }),
       );
     });
+  }
+}
+
+class _SyncOnReplayBloc extends CounterBloc {
+  @override
+  void onReplay(ReplayEvent event) {
+    unawaited(Future.value(super.onReplay(event)));
+  }
+}
+
+class _AsyncCompleterOnReplayBloc extends CounterBloc {
+  _AsyncCompleterOnReplayBloc({required this.onReplayFuture});
+
+  final Future<void> Function() onReplayFuture;
+
+  @override
+  Future<void> onReplay(ReplayEvent event) async {
+    await super.onReplay(event);
+    await onReplayFuture();
+  }
+}
+
+class _AsyncCompleterErrorOnReplayBloc extends _ErrorRecordingCounterBloc {
+  _AsyncCompleterErrorOnReplayBloc({
+    required this.onReplayFuture,
+    required super.onErrorCallback,
+  });
+
+  final Future<void> Function() onReplayFuture;
+
+  @override
+  Future<void> onReplay(ReplayEvent event) async {
+    await super.onReplay(event);
+    await onReplayFuture();
+  }
+}
+
+class _AsyncIntOnReplayBloc extends _ErrorRecordingCounterBloc {
+  _AsyncIntOnReplayBloc({
+    required this.onReplayFuture,
+    required super.onErrorCallback,
+  });
+
+  final Future<int> Function() onReplayFuture;
+
+  @override
+  Future<int> onReplay(ReplayEvent event) async {
+    await super.onReplay(event);
+    return await onReplayFuture();
   }
 }

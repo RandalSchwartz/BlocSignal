@@ -144,17 +144,25 @@ mixin ReplayBlocMixin<Event extends ReplayEvent, State>
     }
   }
 
-  void _notifyReplayEvent(ReplayEvent event) {
+  Future<void>? _notifyReplayEvent(ReplayEvent event) {
     try {
-      unawaited(
-        Future.value(onReplay(event)).catchError(
-          onError,
-          test: (e) => e is Exception,
-        ),
-      );
+      final result = onReplay(event);
+      if (result is Future<dynamic>) {
+        return result.then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stackTrace) {
+            if (error is Exception) {
+              onError(error, stackTrace);
+              return;
+            }
+            Error.throwWithStackTrace(error, stackTrace);
+          },
+        );
+      }
     } on Exception catch (e, stackTrace) {
       onError(e, stackTrace);
     }
+    return null;
   }
 
   void _notifyReplayEventCompleted(ReplayEvent event) {
@@ -177,11 +185,19 @@ mixin ReplayBlocMixin<Event extends ReplayEvent, State>
     final dispatchToken = Object();
     runZoned(
       () {
-        _notifyReplayEvent(event);
+        final pendingReplay = _notifyReplayEvent(event);
         try {
           action();
         } finally {
-          _notifyReplayEventCompleted(event);
+          if (pendingReplay == null) {
+            _notifyReplayEventCompleted(event);
+          } else {
+            unawaited(
+              pendingReplay.whenComplete(() {
+                _notifyReplayEventCompleted(event);
+              }),
+            );
+          }
         }
       },
       zoneValues: {

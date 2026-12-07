@@ -1,5 +1,8 @@
 ## Unreleased
 
+- **Fix (replay)**: Scope `_isReplaying` strictly around `this.emit(targetState)` inside `_emitDuringReplay` so synchronous `effect()` and `state.subscribe()` listeners triggered by `undo()` / `redo()` record cascading transitions on the undo stack while preserving `HydratedMixin` persistence in any mixin composition order (#557).
+- **Feat (replay)**: Add `@protected void refreshReplayability()` on `ReplayMixin` to recompute `canUndo`, `canRedo`, `canUndoSignal`, and `canRedoSignal` when `shouldReplay` depends on non-signal fields (#557).
+- **Fix (replay)**: Avoid `Future.value` allocation on synchronous `onReplay` overrides and defer `BlocSignalObserver.onEventCompleted` until both the replay action and any returned `Future` settle (#557).
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
 
 ## 1.5.0

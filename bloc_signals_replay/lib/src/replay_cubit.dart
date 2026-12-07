@@ -132,8 +132,8 @@ mixin ReplayMixin<State> on BlocSignalBase<State> {
               _Change<State>(
                 coalescedOld,
                 newState,
-                () => onRedo(() => emit(newState)),
-                (val) => onUndo(() => emit(val)),
+                () => onRedo(() => _emitDuringReplay(newState)),
+                (val) => onUndo(() => _emitDuringReplay(val)),
               ),
             );
           }
@@ -142,14 +142,24 @@ mixin ReplayMixin<State> on BlocSignalBase<State> {
             _Change<State>(
               oldState,
               newState,
-              () => onRedo(() => emit(newState)),
-              (val) => onUndo(() => emit(val)),
+              () => onRedo(() => _emitDuringReplay(newState)),
+              (val) => onUndo(() => _emitDuringReplay(val)),
             ),
           );
         }
       }
       super.emit(newState);
     });
+  }
+
+  void _emitDuringReplay(State targetState) {
+    final wasReplaying = _isReplaying;
+    _isReplaying = true;
+    try {
+      emit(targetState);
+    } finally {
+      _isReplaying = wasReplaying;
+    }
   }
 
   /// Executes a redo restoration [action].
@@ -169,23 +179,13 @@ mixin ReplayMixin<State> on BlocSignalBase<State> {
   /// Undo the last change.
   void undo() {
     if (isClosed) return;
-    _isReplaying = true;
-    try {
-      batch(_changeStack.undo);
-    } finally {
-      _isReplaying = false;
-    }
+    batch(_changeStack.undo);
   }
 
   /// Redo the previous change.
   void redo() {
     if (isClosed) return;
-    _isReplaying = true;
-    try {
-      batch(_changeStack.redo);
-    } finally {
-      _isReplaying = false;
-    }
+    batch(_changeStack.redo);
   }
 
   /// A reactive signal tracking whether [undo] can currently be performed.
@@ -242,9 +242,39 @@ mixin ReplayMixin<State> on BlocSignalBase<State> {
   /// Checks whether the given state should be replayed from the undo/redo
   /// stack.
   ///
-  /// This is called at the time the state is being restored.
-  /// By default [shouldReplay] always returns `true`.
+  /// This is called at the time the state is being restored and when evaluating
+  /// [canUndo] and [canRedo]. By default [shouldReplay] always returns `true`.
+  ///
+  /// If your override reads reactive `Signal`s, [canUndo], [canRedo],
+  /// [canUndoSignal], and [canRedoSignal] track those dependencies
+  /// automatically. If it reads plain non-signal fields, call
+  /// [refreshReplayability] whenever those external conditions change so
+  /// reactive subscribers recompute.
   bool shouldReplay(State state) => true;
+
+  /// Invalidates [canUndo], [canRedo], [canUndoSignal], and [canRedoSignal] so
+  /// [shouldReplay] is re-evaluated for non-signal predicates.
+  ///
+  /// Call this from subclasses whose [shouldReplay] override depends on plain
+  /// mutable fields rather than reactive `Signal`s.
+  ///
+  /// ```dart
+  /// class GuardedCounterCubit extends ReplayCubit<int> {
+  ///   GuardedCounterCubit() : super(initialState: 0);
+  ///
+  ///   bool _isLocked = false;
+  ///
+  ///   void setLocked(bool locked) {
+  ///     _isLocked = locked;
+  ///     refreshReplayability();
+  ///   }
+  ///
+  ///   @override
+  ///   bool shouldReplay(int state) => !_isLocked;
+  /// }
+  /// ```
+  @protected
+  void refreshReplayability() => batch(_changeStack._bumpRevision);
 
   /// Determines whether an incoming transition from [currentState] to
   /// [nextState] should be coalesced into the previous undo entry whose

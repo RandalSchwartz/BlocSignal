@@ -1283,6 +1283,208 @@ void main() {
       },
     );
   });
+
+  group('(Issue #557: _isReplaying scoping and refreshReplayability)', () {
+    test(
+      'records cascading emit() from synchronous effect() during undo() and '
+      'redo()',
+      () async {
+        final cubit = _CascadingCounterCubit();
+        addTearDown(cubit.close);
+
+        cubit
+          ..increment() // 1
+          ..increment(); // 2
+
+        var cascadeEnabled = true;
+        final disposeEffect = effect(() {
+          final value = cubit.stateValue;
+          if (cascadeEnabled && value == 1) {
+            cubit.emitValue(10);
+          }
+        });
+        addTearDown(disposeEffect);
+
+        // Undo 2 -> 1 triggers effect -> 10, which must be recorded.
+        cubit.undo();
+        expect(cubit.stateValue, equals(10));
+        expect(cubit.canUndo, isTrue);
+
+        // Undoing the cascading emission returns to 1 (disable cascade first).
+        cascadeEnabled = false;
+        cubit.undo();
+        expect(cubit.stateValue, equals(1));
+        expect(cubit.canUndo, isTrue);
+
+        // Redoing from 1 -> 10 with cascade enabled on state 1 -> 10.
+        cubit.undo(); // 0
+        expect(cubit.stateValue, equals(0));
+        cascadeEnabled = true;
+        cubit.redo(); // 0 -> 1 triggers effect -> 10
+        expect(cubit.stateValue, equals(10));
+        expect(cubit.canUndo, isTrue);
+
+        cascadeEnabled = false;
+        cubit.undo();
+        expect(cubit.stateValue, equals(1));
+      },
+    );
+
+    test(
+      'records cascading emit() from state.subscribe() during undo() and '
+      'redo()',
+      () async {
+        final cubit = _CascadingCounterCubit();
+        addTearDown(cubit.close);
+
+        cubit
+          ..increment() // 1
+          ..increment(); // 2
+
+        var cascadeEnabled = true;
+        final unsubscribe = cubit.state.subscribe((value) {
+          if (cascadeEnabled && value == 1) {
+            cubit.emitValue(20);
+          }
+        });
+        addTearDown(unsubscribe);
+
+        cubit.undo(); // 2 -> 1 -> 20
+        expect(cubit.stateValue, equals(20));
+        expect(cubit.canUndo, isTrue);
+
+        cascadeEnabled = false;
+        cubit.undo();
+        expect(cubit.stateValue, equals(1));
+
+        cubit.undo(); // 0
+        expect(cubit.stateValue, equals(0));
+        cascadeEnabled = true;
+        cubit.redo(); // 0 -> 1 -> 20
+        expect(cubit.stateValue, equals(20));
+        expect(cubit.canUndo, isTrue);
+
+        cascadeEnabled = false;
+        cubit.undo();
+        expect(cubit.stateValue, equals(1));
+      },
+    );
+
+    test(
+      'persists restored state on undo() and redo() in both mixin orders '
+      'without pushing duplicate history',
+      () async {
+        final storage = MemoryHydratedStorage();
+        HydratedStorage.storage = storage;
+        addTearDown(HydratedStorage.reset);
+
+        final orderA = _HydratedThenReplayCubit(storage: storage);
+        final orderB = _ReplayThenHydratedCubit(storage: storage);
+        addTearDown(orderA.close);
+        addTearDown(orderB.close);
+
+        Future<void> verifyOrder(
+          ReplayMixin<int> cubit,
+          void Function() increment,
+        ) async {
+          increment(); // 1
+          increment(); // 2
+          final hydrated = cubit as HydratedMixin<int>;
+          expect(storage.read(hydrated.storageToken), equals(2));
+
+          cubit.undo();
+          expect(cubit.stateValue, equals(1));
+          expect(storage.read(hydrated.storageToken), equals(1));
+          expect(cubit.canUndo, isTrue);
+          expect(cubit.canRedo, isTrue);
+
+          cubit.undo();
+          expect(cubit.stateValue, equals(0));
+          expect(storage.read(hydrated.storageToken), equals(0));
+          expect(cubit.canUndo, isFalse);
+
+          cubit.redo();
+          expect(cubit.stateValue, equals(1));
+          expect(storage.read(hydrated.storageToken), equals(1));
+        }
+
+        await verifyOrder(orderA, orderA.increment);
+        await verifyOrder(orderB, orderB.increment);
+      },
+    );
+
+    test(
+      'refreshReplayability() updates canUndo, canRedo, canUndoSignal, and '
+      'canRedoSignal when non-signal shouldReplay predicate changes',
+      () async {
+        final cubit = _NonSignalPredicateReplayCubit()..increment();
+        addTearDown(cubit.close);
+
+        final observedUndo = <bool>[];
+        final observedRedo = <bool>[];
+        final disposeUndoEffect = effect(() => observedUndo.add(cubit.canUndo));
+        final disposeRedoEffect = effect(() => observedRedo.add(cubit.canRedo));
+        addTearDown(disposeUndoEffect);
+        addTearDown(disposeRedoEffect);
+
+        expect(cubit.canUndo, isFalse);
+        expect(cubit.canUndoSignal.value, isFalse);
+        expect(cubit.canRedo, isFalse);
+        expect(cubit.canRedoSignal.value, isFalse);
+
+        cubit
+          ..allowReplay = true
+          ..triggerRefreshReplayability();
+
+        expect(cubit.canUndo, isTrue);
+        expect(cubit.canUndoSignal.value, isTrue);
+        expect(observedUndo, equals([false, true]));
+
+        cubit
+          ..allowReplay = false
+          ..triggerRefreshReplayability();
+        expect(cubit.canUndo, isFalse);
+        expect(cubit.canUndoSignal.value, isFalse);
+
+        cubit
+          ..allowReplay = true
+          ..triggerRefreshReplayability()
+          ..undo();
+        expect(cubit.stateValue, equals(0));
+        expect(cubit.canRedo, isTrue);
+
+        cubit
+          ..allowReplay = false
+          ..triggerRefreshReplayability();
+        expect(cubit.canRedo, isFalse);
+        expect(cubit.canRedoSignal.value, isFalse);
+        expect(observedRedo, equals([false, true, false]));
+      },
+    );
+
+    test(
+      'preserves _isReplaying across reentrant undo() inside onChange',
+      () async {
+        final cubit = _ReentrantOnChangeReplayCubit();
+        addTearDown(cubit.close);
+
+        cubit
+          ..increment() // 1
+          ..increment() // 2
+          ..triggerReentrantUndo = true
+          ..undo();
+
+        expect(cubit.stateValue, equals(0));
+        expect(cubit.canUndo, isFalse);
+        expect(cubit.canRedo, isTrue);
+
+        // Normal emit after reentrant replay must still record in history.
+        cubit.increment();
+        expect(cubit.stateValue, equals(1));
+        expect(cubit.canUndo, isTrue);
+      },
+    );
+  });
 }
 
 mixin _PersistenceTrackingMixin<State> on BlocSignalBase<State> {
@@ -1365,4 +1567,30 @@ class _ReplayThenHydratedCubit extends ReplayCubit<int>
   HydratedStorage? get storageOverride => _storage;
 
   void increment() => emit(stateValue + 1);
+}
+
+class _CascadingCounterCubit extends CounterCubit {
+  void emitValue(int value) => emit(value);
+}
+
+class _NonSignalPredicateReplayCubit extends CounterCubit {
+  bool allowReplay = false;
+
+  @override
+  bool shouldReplay(int state) => allowReplay;
+
+  void triggerRefreshReplayability() => refreshReplayability();
+}
+
+class _ReentrantOnChangeReplayCubit extends CounterCubit {
+  bool triggerReentrantUndo = false;
+
+  @override
+  void onChange(Change<int> change) {
+    super.onChange(change);
+    if (triggerReentrantUndo && change.nextState == 1) {
+      triggerReentrantUndo = false;
+      undo();
+    }
+  }
 }

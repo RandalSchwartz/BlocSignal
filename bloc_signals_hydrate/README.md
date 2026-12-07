@@ -101,7 +101,7 @@ class UserCubit extends HydratedCubitSignal<UserModel> {
 
 ### 3. Storage Keys & Instance Scoping
 
-Storage keys are derived via the `storageToken` getter (`id != null ? '${Uri.encodeComponent(storagePrefix)}:${Uri.encodeComponent(id!)}' : storagePrefix`).
+Storage keys are derived via the `storageToken` getter (`id != null ? '${Uri.encodeComponent(storagePrefix)}:${Uri.encodeComponent(id!)}' : Uri.encodeComponent(storagePrefix)`). `storagePrefix` is always percent-encoded via `Uri.encodeComponent` so keys with `id == null` cannot collide with `prefix:id` tokens.
 
 * **Singletons**: Omit `id` (defaults to `null`). Storage key automatically uses `storagePrefix` (for example `'CounterCubit'`).
 * **Multi-Instance**: Pass `id` via constructor to scope storage per user/session (`CounterCubit(id: 'user_123')` -> key `'CounterCubit:user_123'`).
@@ -140,6 +140,8 @@ class Counter with CubitSignalMixin<int>, HydratedMixin<int> {
 `package:bloc_signals_hydrate` provides pre-built, tree-shakable adapters for `SharedPreferences` and `FlutterSecureStorage` via sub-library entrypoints:
 
 #### `SharedPreferences`
+> **Supported Clients**: `SharedPreferencesHydratedStorage` supports synchronous `SharedPreferences` and `SharedPreferencesWithCache` (using its synchronous `keys` getter). `SharedPreferencesAsync` is rejected with `UnsupportedError` because `HydratedStorage.read()` must be synchronous for Frame 1 hydration.
+
 ```dart
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 import 'package:bloc_signals_hydrate/shared_preferences.dart';

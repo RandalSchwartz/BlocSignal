@@ -279,6 +279,9 @@ class UserProfileCubit extends HydratedCubitSignal<UserProfile?> {
             Component.text(
               " prefix ('bloc_signals_hydrate_') to isolate persisted state from app preferences (pass prefix: '' to opt out for legacy keys). ",
             ),
+            Component.text(
+              'Supports synchronous SharedPreferences and SharedPreferencesWithCache (rejects SharedPreferencesAsync because read() must be synchronous). ',
+            ),
             strong([Component.text('Plaintext Warning: ')]),
             Component.text(
               'SharedPreferences stores unencrypted XML/plist/localStorage data; use SecureHydratedStorage for tokens, credentials, or personal data.',
@@ -302,7 +305,7 @@ class UserProfileCubit extends HydratedCubitSignal<UserProfile?> {
         ]),
         p([
           Component.text(
-            'When an id is set, HydratedMixin.storageToken percent-encodes storagePrefix and id via Uri.encodeComponent joined by ":" to prevent separator collisions. '
+            'HydratedMixin.storageToken always percent-encodes storagePrefix via Uri.encodeComponent (even when id == null) and joins percent-encoded id with ":" when set to prevent separator collisions. '
             'Override storagePrefix with a stable string literal in release web/obfuscated builds where runtimeType.toString() is minified, '
             'and deserialization FormatExceptions omit raw stored JSON payloads (source == null) while rejecting corrupt SecureHydratedStorage entries instead of caching raw strings. '
             'initHydratedState and storage I/O boundaries isolate recoverable deserialization errors and non-Error platform objects via onError() while keeping fatal VM Errors fail-fast. '

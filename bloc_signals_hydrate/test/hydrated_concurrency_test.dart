@@ -472,7 +472,344 @@ void main() {
         expect(storage.data[cubit.storageToken], equals('good'));
       },
     );
+
+    test(
+      '(Issue #558: fast-path persist() handles Future<bool>.error without '
+      'throwing ArgumentError and routes to onError)',
+      () async {
+        final storage = _FutureBoolErrorStorage();
+        final errors = <Object>[];
+        final cubit = _ErrorCapturingCubit(
+          storage: storage,
+          onErrorCallback: (error, _) => errors.add(error),
+        );
+        addTearDown(cubit.close);
+
+        cubit.emit('next');
+        await pumpEventQueue();
+
+        expect(errors, hasLength(1));
+        expect(errors.first, isA<Exception>());
+        expect(errors.first.toString(), contains('async bool failure'));
+      },
+    );
+
+    test(
+      '(Issue #558: fast-path persist() with toJson returning null handles '
+      'storage.delete Future<bool>.error without ArgumentError)',
+      () async {
+        final storage = _FutureBoolDeleteErrorStorage();
+        final errors = <Object>[];
+        final cubit = _NonNullInitialErrorCubit(
+          storage: storage,
+          onErrorCallback: (error, _) => errors.add(error),
+        );
+        addTearDown(cubit.close);
+
+        cubit.emit(null);
+        await pumpEventQueue();
+
+        expect(errors, hasLength(1));
+        expect(errors.first, isA<Exception>());
+        expect(errors.first.toString(), contains('async delete failure'));
+      },
+    );
+
+    test(
+      '(Issue #558: fast-path persist() propagates '
+      'Future<bool>.error(StateError) to Zone without ArgumentError and '
+      'releases mutex)',
+      () async {
+        final storage = _FutureBoolStateErrorStorage();
+        final errors = <Object>[];
+        final zoneErrors = <Object>[];
+        final cubit = _NonNullInitialErrorCubit(
+          storage: storage,
+          onErrorCallback: (error, _) => errors.add(error),
+        );
+        addTearDown(cubit.close);
+
+        await runZonedGuarded(
+          () async {
+            cubit.emit('write-boom');
+            await pumpEventQueue();
+            cubit.emit(null);
+            await pumpEventQueue();
+          },
+          (error, _) => zoneErrors.add(error),
+        );
+
+        expect(errors, isEmpty);
+        expect(zoneErrors, hasLength(2));
+        expect(zoneErrors[0], isA<StateError>());
+        expect(zoneErrors[1], isA<StateError>());
+      },
+    );
+
+    test(
+      '(Issue #558: fast-path persist() holds storage mutex during '
+      'synchronous write so reentrant persist() is serialized)',
+      () async {
+        late _ReentrantSyncStorage storage;
+        late _ErrorCapturingCubit cubit;
+        storage = _ReentrantSyncStorage(
+          onFirstWrite: () {
+            cubit.emit('B');
+          },
+        );
+        cubit = _ErrorCapturingCubit(
+          storage: storage,
+          onErrorCallback: (_, __) {},
+        );
+        addTearDown(cubit.close);
+
+        cubit.emit('A');
+        await pumpEventQueue();
+
+        expect(
+          storage.log,
+          equals(<String>[
+            'write:A:start',
+            'write:A:end',
+            'write:B:start',
+            'write:B:end',
+          ]),
+        );
+        expect(storage.data[cubit.storageToken], equals('B'));
+      },
+    );
+
+    test(
+      '(Issue #558: fast-path persist() holds storage mutex during '
+      'synchronous write so reentrant clear() waits for write completion)',
+      () async {
+        late _ReentrantSyncStorage storage;
+        late _ErrorCapturingCubit cubit;
+        Future<void>? clearFuture;
+        storage = _ReentrantSyncStorage(
+          onFirstWrite: () {
+            clearFuture = cubit.clear();
+          },
+        );
+        cubit = _ErrorCapturingCubit(
+          storage: storage,
+          onErrorCallback: (_, __) {},
+        );
+        addTearDown(cubit.close);
+
+        cubit.emit('A');
+        await clearFuture;
+        await pumpEventQueue();
+
+        expect(
+          storage.log,
+          equals(<String>[
+            'write:A:start',
+            'write:A:end',
+            'delete:start',
+            'delete:end',
+          ]),
+        );
+        expect(cubit.stateValue, isNull);
+        expect(storage.data, isEmpty);
+      },
+    );
+
+    test(
+      '(Issue #558: fast-path persist() holds storage mutex during '
+      'async-returning write so reentrant persist() is serialized)',
+      () async {
+        late _ReentrantAsyncStorage storage;
+        late _ErrorCapturingCubit cubit;
+        final firstGate = Completer<void>();
+        storage = _ReentrantAsyncStorage(
+          gate: firstGate,
+          onFirstWriteStart: () {
+            cubit.emit('B');
+          },
+        );
+        cubit = _ErrorCapturingCubit(
+          storage: storage,
+          onErrorCallback: (_, __) {},
+        );
+        addTearDown(cubit.close);
+
+        cubit.emit('A');
+        await Future<void>.microtask(() {});
+
+        // Reentrant write B must not start while A's Future is pending.
+        expect(storage.log, equals(<String>['write:A:start']));
+
+        firstGate.complete();
+        await pumpEventQueue();
+
+        expect(
+          storage.log,
+          equals(<String>[
+            'write:A:start',
+            'write:A:end',
+            'write:B:start',
+            'write:B:end',
+          ]),
+        );
+        expect(storage.data[cubit.storageToken], equals('B'));
+      },
+    );
   });
+}
+
+class _FutureBoolErrorStorage implements HydratedStorage {
+  @override
+  dynamic read(String key) => null;
+
+  @override
+  FutureOr<void> write(String key, dynamic value) =>
+      Future<bool>.error(Exception('async bool failure'));
+
+  @override
+  FutureOr<void> delete(String key) =>
+      Future<bool>.error(Exception('async delete failure'));
+
+  @override
+  FutureOr<void> clear() {}
+}
+
+class _FutureBoolDeleteErrorStorage implements HydratedStorage {
+  @override
+  dynamic read(String key) => null;
+
+  @override
+  FutureOr<void> write(String key, dynamic value) {}
+
+  @override
+  FutureOr<void> delete(String key) =>
+      Future<bool>.error(Exception('async delete failure'));
+
+  @override
+  FutureOr<void> clear() {}
+}
+
+class _FutureBoolStateErrorStorage implements HydratedStorage {
+  @override
+  dynamic read(String key) => null;
+
+  @override
+  FutureOr<void> write(String key, dynamic value) =>
+      Future<bool>.error(StateError('async write state error'));
+
+  @override
+  FutureOr<void> delete(String key) =>
+      Future<bool>.error(StateError('async delete state error'));
+
+  @override
+  FutureOr<void> clear() {}
+}
+
+class _ReentrantSyncStorage implements HydratedStorage {
+  _ReentrantSyncStorage({required this.onFirstWrite});
+
+  final void Function() onFirstWrite;
+  final Map<String, dynamic> data = {};
+  final List<String> log = [];
+  bool _triggered = false;
+
+  @override
+  dynamic read(String key) => data[key];
+
+  @override
+  FutureOr<void> write(String key, dynamic value) {
+    log.add('write:$value:start');
+    if (!_triggered) {
+      _triggered = true;
+      onFirstWrite();
+    }
+    data[key] = value;
+    log.add('write:$value:end');
+  }
+
+  @override
+  FutureOr<void> delete(String key) {
+    log.add('delete:start');
+    data.remove(key);
+    log.add('delete:end');
+  }
+
+  @override
+  FutureOr<void> clear() {
+    data.clear();
+  }
+}
+
+class _ReentrantAsyncStorage implements HydratedStorage {
+  _ReentrantAsyncStorage({
+    required this.gate,
+    required this.onFirstWriteStart,
+  });
+
+  final Completer<void> gate;
+  final void Function() onFirstWriteStart;
+  final Map<String, dynamic> data = {};
+  final List<String> log = [];
+  bool _triggered = false;
+
+  @override
+  dynamic read(String key) => data[key];
+
+  @override
+  FutureOr<void> write(String key, dynamic value) {
+    log.add('write:$value:start');
+    if (!_triggered) {
+      _triggered = true;
+      onFirstWriteStart();
+      return gate.future.then((_) {
+        data[key] = value;
+        log.add('write:$value:end');
+      });
+    }
+    data[key] = value;
+    log.add('write:$value:end');
+    return null;
+  }
+
+  @override
+  FutureOr<void> delete(String key) {
+    data.remove(key);
+  }
+
+  @override
+  FutureOr<void> clear() {
+    data.clear();
+  }
+}
+
+class _NonNullInitialErrorCubit extends HydratedCubitSignal<String?> {
+  _NonNullInitialErrorCubit({
+    required HydratedStorage storage,
+    required this.onErrorCallback,
+  }) : super(initialState: 'initial', storage: storage);
+
+  final void Function(Object error, StackTrace stackTrace) onErrorCallback;
+
+  @override
+  void onError(Object error, StackTrace stackTrace) {
+    onErrorCallback(error, stackTrace);
+    super.onError(error, stackTrace);
+  }
+}
+
+class _ErrorCapturingCubit extends HydratedCubitSignal<String?> {
+  _ErrorCapturingCubit({
+    required HydratedStorage storage,
+    required this.onErrorCallback,
+  }) : super(initialState: null, storage: storage);
+
+  final void Function(Object error, StackTrace stackTrace) onErrorCallback;
+
+  @override
+  void onError(Object error, StackTrace stackTrace) {
+    onErrorCallback(error, stackTrace);
+    super.onError(error, stackTrace);
+  }
 }
 
 class _ThrowingToJsonCubit extends HydratedCubitSignal<String?> {

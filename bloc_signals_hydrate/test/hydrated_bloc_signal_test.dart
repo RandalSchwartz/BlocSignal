@@ -519,7 +519,7 @@ void main() {
 
     test(
       '(Issue #427: HydratedMixin.storageToken produces collision-free '
-      'tokens and preserves storagePrefix when id is null)',
+      'tokens and preserves unreserved storagePrefix when id is null)',
       () {
         final storage = MemoryHydratedStorage();
         final cubitUnderscoreA = _CustomPrefixTokenCubit(
@@ -564,6 +564,298 @@ void main() {
           isNot(equals(cubitColonB.storageToken)),
         );
         expect(cubitNoId.storageToken, equals('my_prefix'));
+      },
+    );
+
+    test(
+      '(Issue #558: storageToken encodes storagePrefix even when id is null)',
+      () {
+        final storage = MemoryHydratedStorage();
+        final cubitEncodedNullId = _CustomPrefixTokenCubit(
+          prefix: 'User%3A1:profile',
+          storage: storage,
+        );
+        final cubitWithId = _CustomPrefixTokenCubit(
+          prefix: 'User:1',
+          id: 'profile',
+          storage: storage,
+        );
+        addTearDown(() async {
+          await cubitEncodedNullId.close();
+          await cubitWithId.close();
+        });
+
+        expect(
+          cubitEncodedNullId.storageToken,
+          equals('User%253A1%3Aprofile'),
+        );
+        expect(
+          cubitEncodedNullId.storageToken,
+          isNot(equals(cubitWithId.storageToken)),
+        );
+      },
+    );
+
+    test(
+      '(Issue #558: default fromJson rejects non-integer doubles for int '
+      'collections and preserves List<num> / List<num?>)',
+      () async {
+        final storage = MemoryHydratedStorage();
+        final errors = <Object>[];
+
+        final intListCubit = _IntListCubit(storage: storage);
+        final nullableIntListCubit = _NullableIntListCubit(storage: storage);
+        final intMapCubit = _IntMapCubit(storage: storage);
+        final nullableIntMapCubit = _NullableIntMapCubit(storage: storage);
+        final numListCubit = _NumListCubit(storage: storage);
+        final nullableNumListCubit = _NullableNumListCubit(storage: storage);
+        addTearDown(() async {
+          await intListCubit.close();
+          await nullableIntListCubit.close();
+          await intMapCubit.close();
+          await nullableIntMapCubit.close();
+          await numListCubit.close();
+          await nullableNumListCubit.close();
+        });
+
+        expect(intListCubit.fromJson(<dynamic>[1, 2.0]), equals(<int>[1, 2]));
+        expect(intListCubit.fromJson(<dynamic>[1, 1.9]), isNull);
+        expect(intListCubit.fromJson(<dynamic>[double.nan]), isNull);
+        expect(intListCubit.fromJson(<dynamic>[double.infinity]), isNull);
+        expect(intListCubit.fromJson(<dynamic>[1e30]), isNull);
+        expect(
+          intListCubit.fromJson(<dynamic>[9223372036854775808.0]),
+          isNull,
+        );
+        expect(
+          intListCubit.fromJson(<dynamic>[-9223372036854775808.0]),
+          equals(<int>[-9223372036854775808]),
+        );
+        expect(intListCubit.fromJson(<dynamic>[-1e30]), isNull);
+        expect(
+          intListCubit.fromJson(<dynamic>[-9223372036854777856.0]),
+          isNull,
+        );
+        expect(
+          intListCubit.fromJson(<dynamic>[double.negativeInfinity]),
+          isNull,
+        );
+
+        expect(
+          nullableIntListCubit.fromJson(<dynamic>[1, null, 2.0]),
+          equals(<int?>[1, null, 2]),
+        );
+        expect(
+          nullableIntListCubit.fromJson(<dynamic>[1, null, 1.9]),
+          isNull,
+        );
+
+        expect(
+          intMapCubit.fromJson(<String, dynamic>{'a': 1, 'b': 2.0}),
+          equals(<String, int>{'a': 1, 'b': 2}),
+        );
+        expect(
+          intMapCubit.fromJson(<String, dynamic>{'a': 1.9}),
+          isNull,
+        );
+
+        expect(
+          nullableIntMapCubit.fromJson(<String, dynamic>{'a': 1, 'b': null}),
+          equals(<String, int?>{'a': 1, 'b': null}),
+        );
+        expect(
+          nullableIntMapCubit.fromJson(<String, dynamic>{'a': 1.9}),
+          isNull,
+        );
+
+        expect(
+          numListCubit.fromJson(<dynamic>[1, 2.5]),
+          equals(<num>[1, 2.5]),
+        );
+        expect(
+          nullableNumListCubit.fromJson(<dynamic>[1, null, 2.5]),
+          equals(<num?>[1, null, 2.5]),
+        );
+
+        // Verify hydration routes FormatException to onError when stored
+        // payload contains non-integer double for List<int>.
+        storage.write('IntListForError', <dynamic>[1, 1.9]);
+        final observer = _TestObserver(
+          onErrorCallback: (_, error, __) => errors.add(error),
+        );
+        final previousObserver = BlocSignalObserver.observer;
+        BlocSignalObserver.observer = observer;
+        try {
+          final errorCubit = _NamedIntListCubit(
+            prefix: 'IntListForError',
+            storage: storage,
+          );
+          addTearDown(errorCubit.close);
+          expect(errorCubit.stateValue, isEmpty);
+        } finally {
+          BlocSignalObserver.observer = previousObserver;
+        }
+        expect(errors, hasLength(1));
+        expect(errors.first, isA<FormatException>());
+      },
+    );
+
+    test(
+      '(Issue #558: default fromJson supports List<bool>, List<bool?>, '
+      'Map<String, bool>, and Map<String, bool?>)',
+      () async {
+        final boolListCubit = _BoolListCubit();
+        final nullableBoolListCubit = _NullableBoolListCubit();
+        final boolMapCubit = _BoolMapCubit();
+        final nullableBoolMapCubit = _NullableBoolMapCubit();
+        addTearDown(() async {
+          await boolListCubit.close();
+          await nullableBoolListCubit.close();
+          await boolMapCubit.close();
+          await nullableBoolMapCubit.close();
+        });
+
+        expect(
+          boolListCubit.fromJson(<dynamic>[true, false]),
+          equals(<bool>[true, false]),
+        );
+        expect(
+          nullableBoolListCubit.fromJson(<dynamic>[true, null, false]),
+          equals(<bool?>[true, null, false]),
+        );
+        expect(
+          boolMapCubit.fromJson(<String, dynamic>{'a': true, 'b': false}),
+          equals(<String, bool>{'a': true, 'b': false}),
+        );
+        expect(
+          nullableBoolMapCubit.fromJson(
+            <String, dynamic>{'a': true, 'b': null},
+          ),
+          equals(<String, bool?>{'a': true, 'b': null}),
+        );
+      },
+    );
+
+    test(
+      '(Issue #558: nullable List<T?> and Map<String, T?> hydrate with zero '
+      'nulls and allow subsequent null insertion)',
+      () async {
+        final nullableStringListCubit = _NullableStringListCubit();
+        final nullableBoolListCubit = _NullableBoolListCubit();
+        final nullableNumListCubit = _NullableNumListCubit();
+        final nullableIntListCubit = _NullableIntListCubit();
+        final nullableDoubleListCubit = _NullableDoubleListCubit();
+        final nullableStringMapCubit = _NullableStringMapCubit();
+        final nullableBoolMapCubit = _NullableBoolMapCubit();
+        final nullableNumMapCubit = _NullableNumMapCubit();
+        final nullableIntMapCubit = _NullableIntMapCubit();
+        final nullableDoubleMapCubit = _NullableDoubleMapCubit();
+        addTearDown(() async {
+          await nullableStringListCubit.close();
+          await nullableBoolListCubit.close();
+          await nullableNumListCubit.close();
+          await nullableIntListCubit.close();
+          await nullableDoubleListCubit.close();
+          await nullableStringMapCubit.close();
+          await nullableBoolMapCubit.close();
+          await nullableNumMapCubit.close();
+          await nullableIntMapCubit.close();
+          await nullableDoubleMapCubit.close();
+        });
+
+        final sList = nullableStringListCubit.fromJson(<dynamic>['a', 'b'])!
+          ..add(null);
+        expect(sList, equals(<String?>['a', 'b', null]));
+
+        final bList = nullableBoolListCubit.fromJson(<dynamic>[true, false])!
+          ..add(null);
+        expect(bList, equals(<bool?>[true, false, null]));
+
+        final nList = nullableNumListCubit.fromJson(<dynamic>[1, 2.5])!
+          ..add(null);
+        expect(nList, equals(<num?>[1, 2.5, null]));
+
+        final iList = nullableIntListCubit.fromJson(<dynamic>[1, 2])!
+          ..add(null);
+        expect(iList, equals(<int?>[1, 2, null]));
+
+        final dList = nullableDoubleListCubit.fromJson(<dynamic>[1.5, 2])!
+          ..add(null);
+        expect(dList, equals(<double?>[1.5, 2, null]));
+
+        final sMap = nullableStringMapCubit.fromJson(
+          <String, dynamic>{'a': 'x'},
+        )!;
+        sMap['b'] = null;
+        expect(sMap, equals(<String, String?>{'a': 'x', 'b': null}));
+
+        final bMap = nullableBoolMapCubit.fromJson(
+          <String, dynamic>{'a': true},
+        )!;
+        bMap['b'] = null;
+        expect(bMap, equals(<String, bool?>{'a': true, 'b': null}));
+
+        final nMap = nullableNumMapCubit.fromJson(
+          <String, dynamic>{'a': 1, 'b': 2.5},
+        )!;
+        nMap['c'] = null;
+        expect(nMap, equals(<String, num?>{'a': 1, 'b': 2.5, 'c': null}));
+
+        final iMap = nullableIntMapCubit.fromJson(
+          <String, dynamic>{'a': 1},
+        )!;
+        iMap['b'] = null;
+        expect(iMap, equals(<String, int?>{'a': 1, 'b': null}));
+
+        final dMap = nullableDoubleMapCubit.fromJson(
+          <String, dynamic>{'a': 1.5, 'b': 2},
+        )!;
+        dMap['c'] = null;
+        expect(dMap, equals(<String, double?>{'a': 1.5, 'b': 2, 'c': null}));
+      },
+    );
+
+    test(
+      '(Issue #558: default fromJson supports List<double>, List<double?>, '
+      'Map<String, num>, Map<String, num?>, and Map<String, double?>)',
+      () async {
+        final doubleListCubit = _DoubleListCubit();
+        final nullableDoubleListCubit = _NullableDoubleListCubit();
+        final numMapCubit = _NumMapCubit();
+        final nullableNumMapCubit = _NullableNumMapCubit();
+        final nullableDoubleMapCubit = _NullableDoubleMapCubit();
+        addTearDown(() async {
+          await doubleListCubit.close();
+          await nullableDoubleListCubit.close();
+          await numMapCubit.close();
+          await nullableNumMapCubit.close();
+          await nullableDoubleMapCubit.close();
+        });
+
+        expect(
+          doubleListCubit.fromJson(<dynamic>[1, 2.5]),
+          equals(<double>[1, 2.5]),
+        );
+        expect(
+          nullableDoubleListCubit.fromJson(<dynamic>[1, null, 2.5]),
+          equals(<double?>[1, null, 2.5]),
+        );
+        expect(
+          numMapCubit.fromJson(<String, dynamic>{'a': 1, 'b': 2.5}),
+          equals(<String, num>{'a': 1, 'b': 2.5}),
+        );
+        expect(
+          nullableNumMapCubit.fromJson(
+            <String, dynamic>{'a': 1, 'b': null, 'c': 2.5},
+          ),
+          equals(<String, num?>{'a': 1, 'b': null, 'c': 2.5}),
+        );
+        expect(
+          nullableDoubleMapCubit.fromJson(
+            <String, dynamic>{'a': 1, 'b': null, 'c': 2.5},
+          ),
+          equals(<String, double?>{'a': 1, 'b': null, 'c': 2.5}),
+        );
       },
     );
   });
@@ -677,4 +969,85 @@ class _TestObserver extends BlocSignalObserver {
     super.onError(bloc, error, stackTrace);
     onErrorCallback?.call(bloc, error, stackTrace);
   }
+}
+
+class _IntListCubit extends HydratedCubitSignal<List<int>> {
+  _IntListCubit({super.storage}) : super(initialState: const []);
+}
+
+class _NamedIntListCubit extends HydratedCubitSignal<List<int>> {
+  _NamedIntListCubit({required String prefix, super.storage})
+      : _prefix = prefix,
+        super(initialState: const []);
+
+  final String _prefix;
+
+  @override
+  String get storagePrefix => _prefix;
+}
+
+class _NullableIntListCubit extends HydratedCubitSignal<List<int?>> {
+  _NullableIntListCubit({super.storage}) : super(initialState: const []);
+}
+
+class _IntMapCubit extends HydratedCubitSignal<Map<String, int>> {
+  _IntMapCubit({super.storage}) : super(initialState: const {});
+}
+
+class _NullableIntMapCubit extends HydratedCubitSignal<Map<String, int?>> {
+  _NullableIntMapCubit({super.storage}) : super(initialState: const {});
+}
+
+class _NumListCubit extends HydratedCubitSignal<List<num>> {
+  _NumListCubit({super.storage}) : super(initialState: const []);
+}
+
+class _NullableNumListCubit extends HydratedCubitSignal<List<num?>> {
+  _NullableNumListCubit({super.storage}) : super(initialState: const []);
+}
+
+class _BoolListCubit extends HydratedCubitSignal<List<bool>> {
+  _BoolListCubit() : super(initialState: const []);
+}
+
+class _NullableBoolListCubit extends HydratedCubitSignal<List<bool?>> {
+  _NullableBoolListCubit() : super(initialState: const []);
+}
+
+class _BoolMapCubit extends HydratedCubitSignal<Map<String, bool>> {
+  _BoolMapCubit() : super(initialState: const {});
+}
+
+class _NullableBoolMapCubit extends HydratedCubitSignal<Map<String, bool?>> {
+  _NullableBoolMapCubit() : super(initialState: const {});
+}
+
+class _NullableStringListCubit extends HydratedCubitSignal<List<String?>> {
+  _NullableStringListCubit() : super(initialState: const []);
+}
+
+class _NullableStringMapCubit
+    extends HydratedCubitSignal<Map<String, String?>> {
+  _NullableStringMapCubit() : super(initialState: const {});
+}
+
+class _DoubleListCubit extends HydratedCubitSignal<List<double>> {
+  _DoubleListCubit() : super(initialState: const []);
+}
+
+class _NullableDoubleListCubit extends HydratedCubitSignal<List<double?>> {
+  _NullableDoubleListCubit() : super(initialState: const []);
+}
+
+class _NumMapCubit extends HydratedCubitSignal<Map<String, num>> {
+  _NumMapCubit() : super(initialState: const {});
+}
+
+class _NullableNumMapCubit extends HydratedCubitSignal<Map<String, num?>> {
+  _NullableNumMapCubit() : super(initialState: const {});
+}
+
+class _NullableDoubleMapCubit
+    extends HydratedCubitSignal<Map<String, double?>> {
+  _NullableDoubleMapCubit() : super(initialState: const {});
 }

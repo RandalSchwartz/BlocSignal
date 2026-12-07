@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Fix (hydrate)**: Serialize fast-path `persist()` writes and `clear()` through a unified `_SyncFastPathMutex` and handle non-`void` `Future<T>` rejections via `.then<void>` without `ArgumentError`, reject `SharedPreferencesAsync` `Future` returns on `read()` and `clear()` with `UnsupportedError` (memoizing rejected clients via `Expando<bool>` so subsequent `write()`/`delete()` fail fast without touching `keys`/`getKeys()` on minimal clients) while supporting `SharedPreferencesWithCache.keys` and shared-client `Expando<Mutex>` keying, enforce strict 64-bit integer coercion (`_strictToInt`) with nullable-first (`T?` before `T`) collection probing including `List<bool>` / `Map<String, bool>` / `Map<String, String?>` / `List<num>` / `Map<String, num>` in `fromJson`, and percent-encode `storagePrefix` in `storageToken` even when `id == null` (note: changes persisted keys for containers whose custom `storagePrefix` contains non-unreserved characters such as `:`, `/`, `@`, or whitespace when `id == null`) (#558).
+
 ## 1.2.0
 
 - **Feat (hydrate)**: Add synchronous `HydratedCipher` encryption/integrity verification hook (`cipher`), UTF-8 `maxPayloadBytes` write cap enforcement, and `storageVersion` + `migrate(json, fromVersion)` schema evolution support on `HydratedMixin` (#479).

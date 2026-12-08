@@ -2617,6 +2617,268 @@ void main() {
         expect(cResult, isA<Column>());
       },
     );
+
+    group('(Issue #552) Untracked callback isolation & reparenting guards', () {
+      testWidgets(
+        '(Issue #552) BlocSignalListener isolates external signal reads in '
+        'equals, listenWhen, takeWhile, listener, and transitionListener',
+        (tester) async {
+          final externalSignal = signal<int>(0);
+          addTearDown(externalSignal.dispose);
+
+          var equalsCalls = 0;
+          var listenWhenCalls = 0;
+          var takeWhileCalls = 0;
+          var listenerCalls = 0;
+          var transitionListenerCalls = 0;
+
+          final cubit = _Issue552EqualityCubit(
+            equals: (prev, curr) {
+              equalsCalls++;
+              externalSignal.value;
+              return prev == curr;
+            },
+          );
+          addTearDown(cubit.close);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  BlocSignalListener<_Issue552EqualityCubit, int>(
+                    bloc: cubit,
+                    listenWhen: (prev, curr) {
+                      listenWhenCalls++;
+                      externalSignal.value;
+                      return true;
+                    },
+                    takeWhile: (state) {
+                      takeWhileCalls++;
+                      externalSignal.value;
+                      return true;
+                    },
+                    listener: (context, state) {
+                      listenerCalls++;
+                      externalSignal.value;
+                    },
+                  ),
+                  BlocSignalListener<_Issue552EqualityCubit, int>.transition(
+                    bloc: cubit,
+                    listener: (context, prev, curr) {
+                      transitionListenerCalls++;
+                      externalSignal.value;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          cubit.emitState(1);
+          await tester.pump();
+
+          final baselineEquals = equalsCalls;
+          final baselineListenWhen = listenWhenCalls;
+          final baselineTakeWhile = takeWhileCalls;
+          final baselineListener = listenerCalls;
+          final baselineTransition = transitionListenerCalls;
+
+          expect(baselineEquals, greaterThan(0));
+          expect(baselineListenWhen, equals(1));
+          expect(baselineTakeWhile, equals(1));
+          expect(baselineListener, equals(1));
+          expect(baselineTransition, equals(1));
+
+          externalSignal
+            ..value = 1
+            ..value = 2;
+          await tester.pump();
+
+          expect(equalsCalls, equals(baselineEquals));
+          expect(listenWhenCalls, equals(baselineListenWhen));
+          expect(takeWhileCalls, equals(baselineTakeWhile));
+          expect(listenerCalls, equals(baselineListener));
+          expect(transitionListenerCalls, equals(baselineTransition));
+        },
+      );
+
+      testWidgets(
+        '(Issue #552) BlocSignalSelector and context.select isolate external '
+        'signal reads in equals',
+        (tester) async {
+          final externalSignal = signal<int>(0);
+          addTearDown(externalSignal.dispose);
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+
+          var selectorEqualsCalls = 0;
+          var selectorBuildCalls = 0;
+          var contextSelectEqualsCalls = 0;
+          var contextSelectBuildCalls = 0;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: BlocSignalProvider<CounterCubit>.value(
+                value: cubit,
+                child: Column(
+                  children: [
+                    BlocSignalSelector<CounterCubit, int, int>(
+                      selector: (state) => state,
+                      equals: (prev, curr) {
+                        selectorEqualsCalls++;
+                        externalSignal.value;
+                        return prev == curr;
+                      },
+                      builder: (context, value) {
+                        selectorBuildCalls++;
+                        return Text('Selector:$value');
+                      },
+                    ),
+                    Builder(
+                      builder: (context) {
+                        contextSelectBuildCalls++;
+                        final value = context.select<CounterCubit, int>(
+                          (c) => c.stateValue,
+                          equals: (prev, curr) {
+                            contextSelectEqualsCalls++;
+                            externalSignal.value;
+                            return prev == curr;
+                          },
+                        );
+                        return Text('ContextSelect:$value');
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+
+          cubit.increment();
+          await tester.pump();
+
+          final baselineSelectorEquals = selectorEqualsCalls;
+          final baselineSelectorBuilds = selectorBuildCalls;
+          final baselineContextEquals = contextSelectEqualsCalls;
+          final baselineContextBuilds = contextSelectBuildCalls;
+
+          expect(baselineSelectorEquals, greaterThan(0));
+          expect(baselineContextEquals, greaterThan(0));
+
+          externalSignal
+            ..value = 1
+            ..value = 2;
+          await tester.pump();
+
+          expect(selectorEqualsCalls, equals(baselineSelectorEquals));
+          expect(selectorBuildCalls, equals(baselineSelectorBuilds));
+          expect(contextSelectEqualsCalls, equals(baselineContextEquals));
+          expect(contextSelectBuildCalls, equals(baselineContextBuilds));
+        },
+      );
+
+      testWidgets(
+        '(Issue #552) BlocSignalListener and BlocSignalSelector handle sibling '
+        'deactivate without throwing or invoking listener',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var listenerCalls = 0;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  BlocSignalListener<CounterCubit, int>(
+                    bloc: cubit,
+                    listener: (context, state) => listenerCalls++,
+                  ),
+                  BlocSignalSelector<CounterCubit, int, int>(
+                    bloc: cubit,
+                    selector: (state) => state,
+                    builder: (context, value) => Text('S:$value'),
+                  ),
+                  _Issue552DeactivateMutator(
+                    onDeactivate: cubit.increment,
+                    child: const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          expect(find.text('S:0'), findsOneWidget);
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          expect(tester.takeException(), isNull);
+          expect(listenerCalls, equals(0));
+        },
+      );
+
+      testWidgets(
+        '(Issue #552) BlocSignalListener and BlocSignalSelector reconcile '
+        'state on GlobalKey reparenting',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          final listenerKey = GlobalKey();
+          final selectorKey = GlobalKey();
+          final transitions = <(int, int)>[];
+
+          final listenerWidget =
+              BlocSignalListener<CounterCubit, int>.transition(
+            key: listenerKey,
+            bloc: cubit,
+            listener: (context, prev, curr) => transitions.add((prev, curr)),
+          );
+          final selectorWidget = BlocSignalSelector<CounterCubit, int, int>(
+            key: selectorKey,
+            bloc: cubit,
+            selector: (state) => state,
+            builder: (context, value) => Text('Selected:$value'),
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  listenerWidget,
+                  selectorWidget,
+                  _Issue552DeactivateMutator(
+                    onDeactivate: cubit.increment,
+                    child: const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          expect(find.text('Selected:0'), findsOneWidget);
+          expect(transitions, isEmpty);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Row(
+                children: [
+                  listenerWidget,
+                  selectorWidget,
+                ],
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(transitions, isEmpty);
+          expect(find.text('Selected:1'), findsOneWidget);
+
+          cubit.increment();
+          await tester.pump();
+
+          expect(transitions, equals([(1, 2)]));
+          expect(find.text('Selected:2'), findsOneWidget);
+        },
+      );
+    });
   });
 }
 
@@ -3283,4 +3545,36 @@ class _ConstChildSwapSubtree extends StatelessWidget {
       ],
     );
   }
+}
+
+class _Issue552EqualityCubit extends CubitSignal<int> {
+  _Issue552EqualityCubit({required super.equals}) : super(initialState: 0);
+
+  void emitState(int next) => emit(next);
+}
+
+class _Issue552DeactivateMutator extends StatefulWidget {
+  const _Issue552DeactivateMutator({
+    required this.onDeactivate,
+    required this.child,
+  });
+
+  final VoidCallback onDeactivate;
+  final Widget child;
+
+  @override
+  State<_Issue552DeactivateMutator> createState() =>
+      _Issue552DeactivateMutatorState();
+}
+
+class _Issue552DeactivateMutatorState
+    extends State<_Issue552DeactivateMutator> {
+  @override
+  void deactivate() {
+    super.deactivate();
+    widget.onDeactivate();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

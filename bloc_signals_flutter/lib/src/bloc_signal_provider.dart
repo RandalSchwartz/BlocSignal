@@ -874,7 +874,8 @@ class _SelectorSlot<R> {
 
   @override
   bool operator ==(Object other) =>
-      other is _SelectorSlot<R> && customEquals(value, other.value);
+      other is _SelectorSlot<R> &&
+      untracked(() => customEquals(value, other.value));
 
   @override
   int get hashCode => value.hashCode;
@@ -930,29 +931,32 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
     _dispose = effect(
       () {
         if (_isDisposed) return;
-        final el = _elementRef.target;
-        if (el == null || !el.mounted) {
-          dispose();
-          return;
-        }
         final val = _computed.value;
         if (isInitial) {
           isInitial = false;
           return;
         }
-        if (customEquals != null) {
-          final nextSlot = val! as _SelectorSlot<R>;
-          if (!customEquals(_selectedValue, nextSlot.value)) {
-            _selectedValue = nextSlot.value;
-            el.markNeedsBuild();
+        untracked(() {
+          if (_isDisposed) return;
+          final el = _elementRef.target;
+          if (el == null || !el.mounted) {
+            dispose();
+            return;
           }
-        } else {
-          final newValue = val as R;
-          if (newValue != _selectedValue) {
-            _selectedValue = newValue;
-            el.markNeedsBuild();
+          if (customEquals != null) {
+            final nextSlot = val! as _SelectorSlot<R>;
+            if (!customEquals(_selectedValue, nextSlot.value)) {
+              _selectedValue = nextSlot.value;
+              el.markNeedsBuild();
+            }
+          } else {
+            final newValue = val as R;
+            if (newValue != _selectedValue) {
+              _selectedValue = newValue;
+              el.markNeedsBuild();
+            }
           }
-        }
+        });
       },
       options: EffectOptions(
         name: 'context.select<$T, $R>.effect',

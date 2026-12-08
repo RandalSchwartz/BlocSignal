@@ -58,8 +58,8 @@ Add `bloc_signals_bloc` to your `pubspec.yaml`:
 ```yaml
 dependencies:
   bloc: ^8.1.0 # or ^9.0.0
-  bloc_signals: ^1.10.0
-  bloc_signals_bloc: ^1.0.4
+  bloc_signals: ^1.11.0
+  bloc_signals_bloc: ^1.0.5
 ```
 
 ---

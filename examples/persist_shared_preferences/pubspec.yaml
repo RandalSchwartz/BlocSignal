@@ -10,9 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  bloc_signals: ^1.10.0
-  bloc_signals_flutter: ^1.6.0
-  bloc_signals_hydrate: ^1.2.0
+  bloc_signals: ^1.11.0
+  bloc_signals_flutter: ^1.6.1
+  bloc_signals_hydrate: ^1.2.1
 
 dev_dependencies:
   flutter_test:

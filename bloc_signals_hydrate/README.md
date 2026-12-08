@@ -55,8 +55,8 @@ Add `bloc_signals_hydrate` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  bloc_signals: ^1.10.0
-  bloc_signals_hydrate: ^1.2.0
+  bloc_signals: ^1.11.0
+  bloc_signals_hydrate: ^1.2.1
 ```
 
 ---

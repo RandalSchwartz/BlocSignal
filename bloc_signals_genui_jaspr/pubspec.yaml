@@ -1,7 +1,7 @@
 name: bloc_signals_genui_jaspr
 resolution: workspace
 description: Jaspr web component bindings and DOM catalog adapters for BlocSignal Generative UI (A2UI).
-version: 2.2.0
+version: 2.2.1
 repository: https://github.com/RandalSchwartz/BlocSignal
 issue_tracker: https://github.com/RandalSchwartz/BlocSignal/issues
 
@@ -17,9 +17,9 @@ environment:
 
 dependencies:
   a2ui_core: ^0.7.0
-  bloc_signals: ^1.10.0
-  bloc_signals_genui: ^2.2.0
-  bloc_signals_jaspr: ^1.4.0
+  bloc_signals: ^1.11.0
+  bloc_signals_genui: ^2.2.1
+  bloc_signals_jaspr: ^1.4.1
   jaspr: ^0.23.1
   json_schema_builder: ">=0.1.0 <1.0.0"
   meta: ">=1.11.0 <2.0.0"

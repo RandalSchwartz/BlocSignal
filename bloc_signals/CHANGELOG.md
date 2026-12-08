@@ -1,6 +1,7 @@
-## Unreleased
+## 1.11.0
 
-- **Fix (core)**: Add synchronous fast-path `Mutex.protectSync` for `sequential()` and scope Zone event attribution via `ZoneDispatchContext` (#556).
+- **Feat (core)**: Add synchronous fast-path `Mutex.protectSync<T>` for uncontended execution without microtask deferral (#556).
+- **Fix (core)**: Use `Mutex.protectSync` in `sequential()` and scope Zone event attribution via `ZoneDispatchContext` (#556).
 
 ## 1.10.0
 

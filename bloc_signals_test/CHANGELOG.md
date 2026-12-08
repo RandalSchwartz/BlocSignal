@@ -1,7 +1,6 @@
 # Changelog
 
-## Unreleased
-
+## 1.1.1
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
 
 ## 1.1.0

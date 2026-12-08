@@ -51,7 +51,7 @@ Add `bloc_signals_jaspr` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  bloc_signals_jaspr: ^1.4.0
+  bloc_signals_jaspr: ^1.4.1
 ```
 
 ### Providing & Consuming State in Jaspr

@@ -53,8 +53,8 @@ class const DocsPkgHydratePage({super.key}) extends StatelessComponent {
           language: 'yaml',
           code: '''
 dependencies:
-  bloc_signals: ^1.10.0
-  bloc_signals_hydrate: ^1.2.0
+  bloc_signals: ^1.11.0
+  bloc_signals_hydrate: ^1.2.1
   shared_preferences: ^2.3.0
 ''',
         ),

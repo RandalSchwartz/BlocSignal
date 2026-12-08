@@ -1,8 +1,8 @@
 # Migrating from Riverpod
 
 This reference covers migrations from `riverpod`, `flutter_riverpod`, `hooks_riverpod`, and
-generated `@riverpod` or `@Riverpod` declarations. The BlocSignal notes match `bloc_signals` 1.2.x,
-`bloc_signals_flutter` 1.2.x, and Signals 7.x. Inspect the consumer project's resolved Riverpod
+generated `@riverpod` or `@Riverpod` declarations. The BlocSignal notes match `bloc_signals` 1.11.x,
+`bloc_signals_flutter` 1.6.x, `bloc_signals_riverpod` 2.0.x (requiring `riverpod: ^3.0.0`), and Signals 7.x. Inspect the consumer project's resolved Riverpod
 version, generated output, and installed source before changing it.
 
 Riverpod provider declarations are often top-level, but their state and lifetime belong to a

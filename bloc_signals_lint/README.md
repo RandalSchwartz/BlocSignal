@@ -90,7 +90,7 @@ Enable `bloc_signals_lint` solely under `plugins:` in your root `analysis_option
 
 ```yaml
 plugins:
-  bloc_signals_lint: ^2.1.0
+  bloc_signals_lint: ^2.1.1
 ```
 
 For local unreleased workspaces, reference the package by `path:` instead:
@@ -110,7 +110,7 @@ Disable or customize diagnostics in `analysis_options.yaml`:
 ```yaml
 plugins:
   bloc_signals_lint:
-    version: ^2.1.0
+    version: ^2.1.1
     diagnostics:
       avoid_duplicate_event_handlers: false
 ```

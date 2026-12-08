@@ -68,10 +68,10 @@ class const DocsPkgGenuiFlutterPage({super.key}) extends StatelessComponent {
 dependencies:
   flutter:
     sdk: flutter
-  bloc_signals: ^1.10.0
-  bloc_signals_flutter: ^1.6.0
-  bloc_signals_genui: ^2.2.0
-  bloc_signals_genui_flutter: ^2.2.0
+  bloc_signals: ^1.11.0
+  bloc_signals_flutter: ^1.6.1
+  bloc_signals_genui: ^2.2.1
+  bloc_signals_genui_flutter: ^2.2.1
   a2ui_core: ^0.7.0
 ''',
         ),

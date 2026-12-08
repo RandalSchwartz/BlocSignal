@@ -1,4 +1,4 @@
-## Unreleased
+## 1.6.0
 
 - **Fix (replay)**: Scope `_isReplaying` strictly around `this.emit(targetState)` inside `_emitDuringReplay` so synchronous `effect()` and `state.subscribe()` listeners triggered by `undo()` / `redo()` record cascading transitions on the undo stack while preserving `HydratedMixin` persistence in any mixin composition order (#557).
 - **Feat (replay)**: Add `@protected void refreshReplayability()` on `ReplayMixin` to recompute `canUndo`, `canRedo`, `canUndoSignal`, and `canRedoSignal` when `shouldReplay` depends on non-signal fields (#557).

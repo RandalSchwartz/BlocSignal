@@ -57,6 +57,9 @@ void main() {
       expect(names, contains('BlocSignalProviderNotFoundError'));
       expect(names, contains('HydratedCipher'));
       expect(names, contains('shouldCoalesce'));
+      expect(names, contains('refreshReplayability'));
+      expect(names, contains('Mutex'));
+      expect(names, contains('protectSync'));
       expect(names, contains('SignalBlocSignal'));
       expect(names, contains('onReset'));
       expect(names, contains('isHistorySuppressed'));

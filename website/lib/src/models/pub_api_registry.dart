@@ -116,6 +116,8 @@ enum DocSymbol(
   concurrent('concurrent', 'bloc_signals', 'concurrent.html'),
   debounce('debounce', 'bloc_signals', 'debounce.html'),
   throttle('throttle', 'bloc_signals', 'throttle.html'),
+  mutex('Mutex', 'bloc_signals', 'Mutex-class.html'),
+  mutexProtectSync('protectSync', 'bloc_signals', 'Mutex/protectSync.html'),
   blocEventTransformer(
     'BlocEventTransformer',
     'bloc_signals',
@@ -294,6 +296,11 @@ enum DocSymbol(
     'shouldCoalesce',
     'bloc_signals_replay',
     'ReplayMixin/shouldCoalesce.html',
+  ),
+  refreshReplayability(
+    'refreshReplayability',
+    'bloc_signals_replay',
+    'ReplayMixin/refreshReplayability.html',
   ),
 
   // Riverpod (bloc_signals_riverpod)

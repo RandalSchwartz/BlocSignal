@@ -10,8 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  bloc_signals: ^1.10.0
-  bloc_signals_flutter: ^1.6.0
+  bloc_signals: ^1.11.0
+  bloc_signals_flutter: ^1.6.1
   get_it: ^7.7.0
 
 dev_dependencies:

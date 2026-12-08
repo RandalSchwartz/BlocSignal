@@ -60,7 +60,7 @@ Add `bloc_signals_flutter` to your `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  bloc_signals_flutter: ^1.6.0
+  bloc_signals_flutter: ^1.6.1
 ```
 
 ---

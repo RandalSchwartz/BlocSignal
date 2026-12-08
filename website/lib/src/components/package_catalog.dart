@@ -17,7 +17,7 @@ class const PackageItem({
 const List<PackageItem> _allPackages = [
   PackageItem(
     name: 'bloc_signals',
-    version: '1.10.0',
+    version: '1.11.0',
     desc: 'Core pure Dart reactive state container bridging BLoC semantics with Preact Signals v7 primitives.',
     icon: '⚡',
     category: 'Core & UI',
@@ -26,7 +26,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_flutter',
-    version: '1.6.0',
+    version: '1.6.1',
     desc: 'Flutter UI bindings, InheritedWidget providers, builders, listeners, selectors, and Listenable interop.',
     icon: '💙',
     category: 'Core & UI',
@@ -35,7 +35,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_bloc',
-    version: '1.0.4',
+    version: '1.0.5',
     desc: 'Bidirectional classic BLoC (package:bloc 8 & 9) interop adapters and event bridges.',
     icon: '🔄',
     category: 'State & Interop',
@@ -44,7 +44,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_jaspr',
-    version: '1.4.0',
+    version: '1.4.1',
     desc: 'Jaspr web component integration, InheritedComponent providers, builders, listeners, and selectors.',
     icon: '🌐',
     category: 'Core & UI',
@@ -53,7 +53,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_riverpod',
-    version: '1.1.4',
+    version: '2.0.0',
     desc: 'Bidirectional read-and-mutate Riverpod 3 interop adapters (toBlocSignal / toProvider / typed Notifier access).',
     icon: '🌊',
     category: 'State & Interop',
@@ -62,7 +62,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_hydrate',
-    version: '1.2.0',
+    version: '1.2.1',
     desc: 'Synchronous state persistence across app restarts with primitive and collection storage support.',
     icon: '💾',
     category: 'State & Interop',
@@ -71,7 +71,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_replay',
-    version: '1.5.0',
+    version: '1.6.0',
     desc: 'Replay, undo, and redo state tracking utilities (ReplayCubit, ReplayBloc, ReplayEvent).',
     icon: '↩️',
     category: 'State & Interop',
@@ -80,7 +80,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_otel',
-    version: '2.2.0',
+    version: '2.2.1',
     desc: 'OpenTelemetry lifecycle tracing, transition metrics, and distributed span correlation.',
     icon: '🔭',
     category: 'DevTools & Tooling',
@@ -98,7 +98,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_genui',
-    version: '2.2.0',
+    version: '2.2.1',
     desc: 'Pure-Dart A2UI streaming state machine and Generative UI adapter for the BlocSignal ecosystem.',
     icon: '🤖',
     category: 'Generative UI',
@@ -107,7 +107,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_genui_flutter',
-    version: '2.2.0',
+    version: '2.2.1',
     desc: 'Declarative Flutter surface containers and A2UI catalog widget adapters for generative user interfaces.',
     icon: '🎨',
     category: 'Generative UI',
@@ -116,7 +116,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_genui_jaspr',
-    version: '2.2.0',
+    version: '2.2.1',
     desc: 'Declarative Jaspr web components and DOM catalog adapters for generative user interfaces.',
     icon: '🌐',
     category: 'Generative UI',
@@ -125,7 +125,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_test',
-    version: '1.1.0',
+    version: '1.1.1',
     desc: 'Declarative unit testing utilities and test observers for BlocSignal and CubitSignal.',
     icon: '🧪',
     category: 'DevTools & Tooling',
@@ -134,12 +134,12 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_lint',
-    version: '2.1.0',
+    version: '2.1.1',
     desc: 'Analyzer plugin with 28 static analysis lint rules and 17 automated IDE quick-fixes.',
     icon: '🛡️',
     category: 'DevTools & Tooling',
     pubUrl: 'https://pub.dev/packages/bloc_signals_lint',
-    installCmd: 'plugins:\n  bloc_signals_lint: ^2.1.0',
+    installCmd: 'plugins:\n  bloc_signals_lint: ^2.1.1',
   ),
 ];
 

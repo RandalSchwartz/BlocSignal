@@ -264,7 +264,13 @@ class FormFieldCubit extends ReplayCubit<FormFieldState> {
             'To merge continuous bursts of transitions (such as slider drags or rapid typing) into a single undo/redo step and drop net no-op entries, override ',
           ),
           apiLink(DocSymbol.shouldCoalesce),
-          Component.text(':'),
+          Component.text(
+            '. When shouldReplay depends on non-signal mutable fields, call @protected ',
+          ),
+          apiLink(DocSymbol.refreshReplayability),
+          Component.text(
+            ' whenever those external conditions change to recompute canUndo, canRedo, canUndoSignal, and canRedoSignal:',
+          ),
         ]),
         const DocsCodeBlock(
           title: 'lib/coalescing_replay_cubit.dart',

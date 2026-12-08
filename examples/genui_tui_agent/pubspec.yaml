@@ -9,8 +9,8 @@ environment:
 
 dependencies:
   a2ui_core: ^0.7.0
-  bloc_signals: ^1.10.0
-  bloc_signals_genui: ^2.2.0
+  bloc_signals: ^1.11.0
+  bloc_signals_genui: ^2.2.1
 
 dev_dependencies:
   test: ^1.25.6

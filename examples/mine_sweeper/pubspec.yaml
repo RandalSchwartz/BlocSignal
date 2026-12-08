@@ -11,9 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  bloc_signals: ^1.10.0
-  bloc_signals_flutter: ^1.6.0
-  bloc_signals_hydrate: ^1.2.0
+  bloc_signals: ^1.11.0
+  bloc_signals_flutter: ^1.6.1
+  bloc_signals_hydrate: ^1.2.1
   shared_preferences: ^2.3.0
 
 dev_dependencies:

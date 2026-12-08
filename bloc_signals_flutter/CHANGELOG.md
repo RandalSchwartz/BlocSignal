@@ -1,4 +1,4 @@
-## Unreleased
+## 1.6.1
 
 - **Fix (flutter)**: Restrict `BlocSignalProvider` retention pool reclamation to providers with a positive `retentionPeriod` and document parameterized `key:` isolation (#553).
 - **Fix (flutter)**: Wrap `equals`, `listenWhen`, `takeWhile`, and listener/rebuild dispatch in `untracked()` across `BlocSignalListener`, `BlocSignalSelector`, and `context.select`, and add `deactivate()` / `activate()` reparenting guards to `BlocSignalListener` and `BlocSignalSelector` (#552).

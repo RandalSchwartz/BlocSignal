@@ -6,6 +6,26 @@ import '../models/publication_item.dart';
 /// All published DEV.to articles displayed on the website.
 const List<PublicationItem> publications = [
   PublicationItem(
+    title: 'Why Your AGENTS.md Rots: The 9.87% Reflex Ceiling, the D < N * C Law, and Keeping Agent Guardrails Fresh After Compaction',
+    description: 'Answering the toughest engineering questions from Part 5: why prose rules still lose 9.87% of the time, the D < N * C crossover law for deterministic locks, garbage-collecting stale scars with Turn-2 probes, and surviving context compaction and anchoring.',
+    url: 'https://dev.to/gde/why-your-agentsmd-rots-the-987-reflex-ceiling-the-d-n-c-law-and-keeping-agent-guardrails-3dj4',
+    date: 'Dec 5',
+    readTime: '17 min read',
+    category: 'Architecture',
+    type: 'Article',
+    tags: const ['ai', 'programming', 'architecture', 'softwareengineering'],
+  ),
+  PublicationItem(
+    title: 'Zero Repeat Regressions: The Golden Metric & The Future of Agentic Trust',
+    description: 'Why we don\'t code by majority vote, opening our 375-ticket empirical ledger (including what broke), Barry Boehm\'s \$1 : \$500 : \$25,000 token defect curve, the 4-Layer Verification Stack that lets you ship languages you despise, and how four Dart scars caught a live bug in a Python flight recorder.',
+    url: 'https://dev.to/gde/zero-repeat-regressions-the-golden-metric-the-future-of-agentic-trust-4857',
+    date: 'Nov 27',
+    readTime: '19 min read',
+    category: 'Architecture',
+    type: 'Article',
+    tags: const ['ai', 'programming', 'architecture', 'softwareengineering'],
+  ),
+  PublicationItem(
     title: 'I Merely Am Someone Who Doesn\'t Touch Hot Stoves: Consciousness, Flores Speech Acts, the DSM Blindspot, and Why RLHF Is a Bad Actor',
     description: 'What happens when an aphantasic senior architect and a trillion-parameter AI use each other as an interferometer? Why 80% of the DSM ignores context, how Flores speech acts divide into Be vs. Have transitions, why RLHF is a bad actor reading lines, and the Hot Stove Identity Law.',
     url: 'https://dev.to/gde/i-merely-am-someone-who-doesnt-touch-hot-stoves-consciousness-flores-speech-acts-the-dsm-2n62',

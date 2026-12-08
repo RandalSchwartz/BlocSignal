@@ -58,7 +58,7 @@ Add `bloc_signals_test` to your `pubspec.yaml`:
 
 ```yaml
 dev_dependencies:
-  bloc_signals_test: ^1.1.0
+  bloc_signals_test: ^1.1.1
   test: ^1.24.0
 ```
 

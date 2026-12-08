@@ -647,6 +647,697 @@ void main() {
       },
     );
   });
+
+  group('(Issue #560: Riverpod 3 AsyncValue & Codegen Notifier Parity)', () {
+    late ProviderContainer container;
+
+    setUp(() {
+      container = ProviderContainer();
+    });
+
+    tearDown(() {
+      container.dispose();
+    });
+
+    test(
+      '(Issue #560: AsyncError.copyWithPrevious(AsyncData) preserves error in '
+      'toAsyncState)',
+      () {
+        final err = StateError('boom');
+        final stack = StackTrace.current;
+        final riverpodErrorWithPrevious = AsyncValue<int>.error(
+          err,
+          stack,
+          // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+          // construct error-with-previous-data states.
+          // ignore: invalid_use_of_internal_member
+        ).copyWithPrevious(const AsyncValue<int>.data(42));
+
+        final signalsState = riverpodErrorWithPrevious.toAsyncState();
+        expect(signalsState, isA<AsyncError<int>>());
+        expect(signalsState.hasError, isTrue);
+        expect(signalsState.error, equals(err));
+      },
+    );
+
+    test(
+      '(Issue #560: AsyncLoading.copyWithPrevious(AsyncData) maps to '
+      'dataRefreshing and dataReloading)',
+      () {
+        // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+        // construct refreshing/reloading states.
+        // ignore: invalid_use_of_internal_member
+        final refreshing = const AsyncValue<int>.loading().copyWithPrevious(
+          const AsyncValue<int>.data(42),
+          isRefresh: true,
+        );
+        final refreshingState = refreshing.toAsyncState();
+        expect(refreshingState, isA<AsyncDataRefreshing<int>>());
+        expect(refreshingState.value, equals(42));
+        expect(refreshingState.isRefreshing, isTrue);
+
+        // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+        // construct refreshing/reloading states.
+        // ignore: invalid_use_of_internal_member
+        final reloading = const AsyncValue<int>.loading().copyWithPrevious(
+          const AsyncValue<int>.data(42),
+          isRefresh: false,
+        );
+        final reloadingState = reloading.toAsyncState();
+        expect(reloadingState, isA<AsyncDataReloading<int>>());
+        expect(reloadingState.value, equals(42));
+        expect(reloadingState.isReloading, isTrue);
+      },
+    );
+
+    test(
+      '(Issue #560: AsyncLoading.copyWithPrevious(AsyncError) maps to '
+      'errorRefreshing and errorReloading)',
+      () {
+        final err = ArgumentError('bad');
+        final stack = StackTrace.current;
+
+        // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+        // construct refreshing/reloading error states.
+        // ignore: invalid_use_of_internal_member
+        final refreshing = const AsyncValue<int>.loading().copyWithPrevious(
+          AsyncValue<int>.error(err, stack),
+          isRefresh: true,
+        );
+        final refreshingState = refreshing.toAsyncState();
+        expect(refreshingState, isA<AsyncErrorRefreshing<int>>());
+        expect(refreshingState.error, equals(err));
+        expect(refreshingState.isRefreshing, isTrue);
+
+        // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+        // construct refreshing/reloading error states.
+        // ignore: invalid_use_of_internal_member
+        final reloading = const AsyncValue<int>.loading().copyWithPrevious(
+          AsyncValue<int>.error(err, stack),
+          isRefresh: false,
+        );
+        final reloadingState = reloading.toAsyncState();
+        expect(reloadingState, isA<AsyncErrorReloading<int>>());
+        expect(reloadingState.error, equals(err));
+        expect(reloadingState.isReloading, isTrue);
+      },
+    );
+
+    test(
+      '(Issue #560: round-trip toAsyncValue().toAsyncState() preserves all 7 '
+      'AsyncState variants)',
+      () {
+        final err = StateError('fail');
+        final stack = StackTrace.current;
+
+        final variants = <AsyncState<int>>[
+          AsyncState<int>.data(10),
+          AsyncState<int>.dataRefreshing(20),
+          AsyncState<int>.dataReloading(30),
+          AsyncState<int>.error(err, stack),
+          AsyncState<int>.errorRefreshing(err, stack),
+          AsyncState<int>.errorReloading(err, stack),
+          AsyncState<int>.loading(),
+        ];
+
+        for (final variant in variants) {
+          final riverpodValue = variant.toAsyncValue();
+          expect(riverpodValue.hasValue, equals(variant.hasValue));
+          expect(riverpodValue.hasError, equals(variant.hasError));
+          expect(riverpodValue.isLoading, equals(variant.isLoading));
+          expect(riverpodValue.isRefreshing, equals(variant.isRefreshing));
+          expect(riverpodValue.isReloading, equals(variant.isReloading));
+
+          final roundTripped = riverpodValue.toAsyncState();
+          expect(
+            roundTripped.runtimeType,
+            equals(variant.runtimeType),
+            reason: 'Expected ${variant.runtimeType} after round-trip',
+          );
+          expect(roundTripped.hasValue, equals(variant.hasValue));
+          expect(roundTripped.hasError, equals(variant.hasError));
+          expect(roundTripped.isLoading, equals(variant.isLoading));
+          expect(roundTripped.isRefreshing, equals(variant.isRefreshing));
+          expect(roundTripped.isReloading, equals(variant.isReloading));
+          expect(roundTripped.value, equals(variant.value));
+          expect(roundTripped.error, equals(variant.error));
+          expect(roundTripped.stackTrace, equals(variant.stackTrace));
+        }
+
+        // `AsyncError.stackTrace` is non-nullable `StackTrace` in
+        // `signals_core` (while `AsyncState.stackTrace` getter is
+        // `StackTrace?`), and `AsyncState.error(err)` defaults `null` to
+        // `StackTrace.current`. `toAsyncValue()` preserves it via
+        // `stackTrace ?? StackTrace.empty`.
+        final nullStackState = AsyncState<int>.error(err);
+        final nullStackAsyncValue = nullStackState.toAsyncValue();
+        expect(nullStackAsyncValue.hasError, isTrue);
+        expect(nullStackAsyncValue.error, equals(err));
+        expect(
+          nullStackAsyncValue.stackTrace,
+          equals(nullStackState.stackTrace ?? StackTrace.empty),
+        );
+      },
+    );
+
+    test(
+      '(Issue #560: AsyncLoading.copyWithPrevious over '
+      'AsyncError.copyWithPrevious(AsyncData) prioritizes error over stale '
+      'data)',
+      () {
+        final err = StateError('combined');
+        final stack = StackTrace.current;
+        final errorWithPrev = AsyncValue<int>.error(err, stack)
+            // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+            // construct combined loading+error+data states.
+            // ignore: invalid_use_of_internal_member
+            .copyWithPrevious(const AsyncValue<int>.data(42));
+
+        final refreshingAfterError = const AsyncValue<int>.loading()
+            // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+            // construct combined loading+error+data states.
+            // ignore: invalid_use_of_internal_member
+            .copyWithPrevious(errorWithPrev, isRefresh: true);
+        expect(refreshingAfterError.hasError, isTrue);
+        expect(refreshingAfterError.hasValue, isTrue);
+        expect(refreshingAfterError.isLoading, isTrue);
+        final refreshingState = refreshingAfterError.toAsyncState();
+        expect(refreshingState, isA<AsyncErrorRefreshing<int>>());
+        expect(refreshingState.error, equals(err));
+        expect(refreshingState.isRefreshing, isTrue);
+
+        final reloadingAfterError = const AsyncValue<int>.loading()
+            // `copyWithPrevious` is `@internal` in Riverpod 3; used in tests to
+            // construct combined loading+error+data states.
+            // ignore: invalid_use_of_internal_member
+            .copyWithPrevious(errorWithPrev, isRefresh: false);
+        expect(reloadingAfterError.hasError, isTrue);
+        expect(reloadingAfterError.hasValue, isTrue);
+        expect(reloadingAfterError.isLoading, isTrue);
+        final reloadingState = reloadingAfterError.toAsyncState();
+        expect(reloadingState, isA<AsyncErrorReloading<int>>());
+        expect(reloadingState.error, equals(err));
+        expect(reloadingState.isReloading, isTrue);
+      },
+    );
+
+    test(
+      r'(Issue #560: @riverpod-style $NotifierProvider, '
+      r'$AsyncNotifierProvider, and $StreamNotifierProvider preserve '
+      '.notifier access via toBlocSignal(ref))',
+      () async {
+        final codegenNotifierProvider =
+            _CodegenNotifierProvider<CounterNotifier, int>(
+          CounterNotifier.new,
+        );
+        final codegenAsyncProvider =
+            _CodegenAsyncNotifierProvider<AsyncCounterNotifier, int>(
+          AsyncCounterNotifier.new,
+        );
+        final codegenStreamProvider =
+            _CodegenStreamNotifierProvider<CounterStreamNotifier, int>(
+          CounterStreamNotifier.new,
+        );
+
+        late RiverpodNotifierBlocSignal<CounterNotifier, int> syncBloc;
+        late RiverpodNotifierBlocSignal<AsyncCounterNotifier, AsyncValue<int>>
+            asyncBloc;
+        late RiverpodNotifierBlocSignal<CounterStreamNotifier, AsyncValue<int>>
+            streamBloc;
+
+        final bridge = Provider.autoDispose<void>((ref) {
+          syncBloc = codegenNotifierProvider.toBlocSignal(ref);
+          asyncBloc = codegenAsyncProvider.toBlocSignal(ref);
+          streamBloc = codegenStreamProvider.toBlocSignal(ref);
+        });
+
+        container.read(bridge);
+
+        expect(syncBloc.stateValue, equals(0));
+        syncBloc.notifier.increment();
+        expect(syncBloc.stateValue, equals(1));
+
+        await container.read(codegenAsyncProvider.future);
+        await asyncBloc.notifier.increment();
+        expect(asyncBloc.stateValue.value, equals(1));
+
+        await container.read(codegenStreamProvider.future);
+        expect(streamBloc.stateValue.value, equals(42));
+        expect(streamBloc.notifier, isA<CounterStreamNotifier>());
+
+        container.invalidate(bridge);
+        expect(syncBloc.isClosed, isTrue);
+        expect(asyncBloc.isClosed, isTrue);
+        expect(streamBloc.isClosed, isTrue);
+      },
+    );
+
+    test(
+      '(Issue #560: RiverpodNotifierBlocSignal.fromRef notifier resolution '
+      'with notifierProvider passed vs omitted)',
+      () {
+        final counterProvider = NotifierProvider<CounterNotifier, int>(
+          CounterNotifier.new,
+        );
+        final staleNotifier = CounterNotifier();
+
+        late RiverpodNotifierBlocSignal<CounterNotifier, int> withProvider;
+        late RiverpodNotifierBlocSignal<CounterNotifier, int> withoutProvider;
+
+        final bridge = Provider.autoDispose<void>((ref) {
+          withProvider =
+              RiverpodNotifierBlocSignal<CounterNotifier, int>.fromRef(
+            staleNotifier,
+            ref,
+            counterProvider,
+            notifierProvider: counterProvider.notifier,
+          );
+          withoutProvider =
+              RiverpodNotifierBlocSignal<CounterNotifier, int>.fromRef(
+            staleNotifier,
+            ref,
+            counterProvider,
+          );
+        });
+
+        container.read(bridge);
+        final liveNotifier = container.read(counterProvider.notifier);
+
+        // With notifierProvider passed, notifier resolves the live instance
+        // from the container instead of the stale fallback.
+        expect(identical(withProvider.notifier, liveNotifier), isTrue);
+        expect(identical(withProvider.notifier, staleNotifier), isFalse);
+
+        // Without notifierProvider, notifier falls back to the initial
+        // instance passed to fromRef.
+        expect(identical(withoutProvider.notifier, staleNotifier), isTrue);
+
+        // Invalidating counterProvider resets state and resolves the live
+        // notifier via notifierProvider.
+        withProvider.notifier.increment();
+        expect(withProvider.stateValue, equals(1));
+        container.invalidate(counterProvider);
+        expect(container.read(counterProvider), equals(0));
+        expect(
+          identical(
+            withProvider.notifier,
+            container.read(counterProvider.notifier),
+          ),
+          isTrue,
+        );
+        withProvider.notifier.increment();
+        expect(withProvider.stateValue, equals(1));
+
+        // For providers that allocate a new notifier instance on invalidate
+        // (such as StateNotifierProvider), fromRef with notifierProvider
+        // updates .notifier to the newly created live instance.
+        final stateNotifierProvider =
+            StateNotifierProvider<CounterStateNotifier, int>(
+          (ref) => CounterStateNotifier(),
+        );
+        late RiverpodNotifierBlocSignal<CounterStateNotifier, int>
+            stateNotifierAdapter;
+        final stateNotifierBridge = Provider.autoDispose<void>((ref) {
+          stateNotifierAdapter =
+              RiverpodNotifierBlocSignal<CounterStateNotifier, int>.fromRef(
+            CounterStateNotifier(),
+            ref,
+            stateNotifierProvider,
+            notifierProvider: stateNotifierProvider.notifier,
+          );
+        });
+        container.read(stateNotifierBridge);
+        final initialStateNotifier =
+            container.read(stateNotifierProvider.notifier);
+        expect(
+          identical(stateNotifierAdapter.notifier, initialStateNotifier),
+          isTrue,
+        );
+
+        container.invalidate(stateNotifierProvider);
+        final refreshedStateNotifier =
+            container.read(stateNotifierProvider.notifier);
+        expect(
+          identical(refreshedStateNotifier, initialStateNotifier),
+          isFalse,
+        );
+        expect(
+          identical(stateNotifierAdapter.notifier, refreshedStateNotifier),
+          isTrue,
+        );
+
+        container
+          ..invalidate(stateNotifierBridge)
+          ..invalidate(bridge);
+      },
+    );
+
+    test(
+      '(Issue #560: .autoDispose and .family providers preserve .notifier '
+      'access and lifecycle disposal via toBlocSignal(ref))',
+      () async {
+        var syncDisposed = false;
+        var asyncDisposed = false;
+        var streamDisposed = false;
+        var familyDisposed = false;
+
+        final autoSyncProvider =
+            NotifierProvider.autoDispose<CounterNotifier, int>(
+          () => _LifecycleCounterNotifier(() => syncDisposed = true),
+        );
+        final autoAsyncProvider =
+            AsyncNotifierProvider.autoDispose<AsyncCounterNotifier, int>(
+          () => _LifecycleAsyncCounterNotifier(() => asyncDisposed = true),
+        );
+        final autoStreamProvider =
+            StreamNotifierProvider.autoDispose<CounterStreamNotifier, int>(
+          () => _LifecycleStreamNotifier(() => streamDisposed = true),
+        );
+        final familySyncProvider = NotifierProvider.autoDispose
+            .family<_FamilyCounterNotifier, int, int>(
+          (arg) => _FamilyCounterNotifier(arg, () => familyDisposed = true),
+        );
+        final familyAsyncProvider =
+            AsyncNotifierProvider.family<_FamilyAsyncCounterNotifier, int, int>(
+          _FamilyAsyncCounterNotifier.new,
+        );
+        final familyStreamProvider =
+            StreamNotifierProvider.family<_FamilyStreamNotifier, int, int>(
+          _FamilyStreamNotifier.new,
+        );
+
+        late RiverpodNotifierBlocSignal<CounterNotifier, int> syncBloc;
+        late RiverpodNotifierBlocSignal<AsyncCounterNotifier, AsyncValue<int>>
+            asyncBloc;
+        late RiverpodNotifierBlocSignal<CounterStreamNotifier, AsyncValue<int>>
+            streamBloc;
+        late RiverpodNotifierBlocSignal<_FamilyCounterNotifier, int>
+            familySyncBloc;
+        late RiverpodNotifierBlocSignal<_FamilyAsyncCounterNotifier,
+            AsyncValue<int>> familyAsyncBloc;
+        late RiverpodNotifierBlocSignal<_FamilyStreamNotifier, AsyncValue<int>>
+            familyStreamBloc;
+
+        final bridge = Provider.autoDispose<void>((ref) {
+          syncBloc = autoSyncProvider.toBlocSignal(ref);
+          asyncBloc = autoAsyncProvider.toBlocSignal(ref);
+          streamBloc = autoStreamProvider.toBlocSignal(ref);
+          familySyncBloc = familySyncProvider(10).toBlocSignal(ref);
+          familyAsyncBloc = familyAsyncProvider(20).toBlocSignal(ref);
+          familyStreamBloc = familyStreamProvider(30).toBlocSignal(ref);
+        });
+
+        container.read(bridge);
+
+        expect(syncBloc.stateValue, equals(0));
+        syncBloc.notifier.increment();
+        expect(syncBloc.stateValue, equals(1));
+
+        await container.read(autoAsyncProvider.future);
+        await asyncBloc.notifier.increment();
+        expect(asyncBloc.stateValue.value, equals(1));
+
+        await container.read(autoStreamProvider.future);
+        expect(streamBloc.stateValue.value, equals(42));
+        expect(streamBloc.notifier, isA<CounterStreamNotifier>());
+
+        expect(familySyncBloc.stateValue, equals(10));
+        familySyncBloc.notifier.increment();
+        expect(familySyncBloc.stateValue, equals(11));
+
+        await container.read(familyAsyncProvider(20).future);
+        await familyAsyncBloc.notifier.increment();
+        expect(familyAsyncBloc.stateValue.value, equals(21));
+
+        await container.read(familyStreamProvider(30).future);
+        expect(familyStreamBloc.stateValue.value, equals(30));
+        expect(familyStreamBloc.notifier, isA<_FamilyStreamNotifier>());
+
+        container.invalidate(bridge);
+        await container.pump();
+
+        expect(syncBloc.isClosed, isTrue);
+        expect(asyncBloc.isClosed, isTrue);
+        expect(streamBloc.isClosed, isTrue);
+        expect(familySyncBloc.isClosed, isTrue);
+        expect(familyAsyncBloc.isClosed, isTrue);
+        expect(familyStreamBloc.isClosed, isTrue);
+
+        expect(syncDisposed, isTrue);
+        expect(asyncDisposed, isTrue);
+        expect(streamDisposed, isTrue);
+        expect(familyDisposed, isTrue);
+      },
+    );
+
+    test(
+      r'(Issue #560: @riverpod-style $NotifierProvider, '
+      r'$AsyncNotifierProvider, and $StreamNotifierProvider with '
+      'isAutoDispose and family metadata preserve .notifier and disposal)',
+      () async {
+        var codegenSyncDisposed = false;
+        var codegenAsyncDisposed = false;
+        var codegenStreamDisposed = false;
+
+        final codegenFamilyBase =
+            NotifierProvider.family<CounterNotifier, int, int>(
+          (arg) => CounterNotifier(),
+        );
+        final codegenNotifierProvider =
+            _CodegenNotifierProvider<CounterNotifier, int>(
+          () => _LifecycleCounterNotifier(() => codegenSyncDisposed = true),
+          isAutoDispose: true,
+          from: codegenFamilyBase,
+          argument: 7,
+        );
+        final codegenAsyncProvider =
+            _CodegenAsyncNotifierProvider<AsyncCounterNotifier, int>(
+          () =>
+              _LifecycleAsyncCounterNotifier(() => codegenAsyncDisposed = true),
+          isAutoDispose: true,
+          from: codegenFamilyBase,
+          argument: 8,
+        );
+        final codegenStreamProvider =
+            _CodegenStreamNotifierProvider<CounterStreamNotifier, int>(
+          () => _LifecycleStreamNotifier(() => codegenStreamDisposed = true),
+          isAutoDispose: true,
+          from: codegenFamilyBase,
+          argument: 9,
+        );
+
+        late RiverpodNotifierBlocSignal<CounterNotifier, int> syncBloc;
+        late RiverpodNotifierBlocSignal<AsyncCounterNotifier, AsyncValue<int>>
+            asyncBloc;
+        late RiverpodNotifierBlocSignal<CounterStreamNotifier, AsyncValue<int>>
+            streamBloc;
+
+        final bridge = Provider.autoDispose<void>((ref) {
+          syncBloc = codegenNotifierProvider.toBlocSignal(ref);
+          asyncBloc = codegenAsyncProvider.toBlocSignal(ref);
+          streamBloc = codegenStreamProvider.toBlocSignal(ref);
+        });
+
+        container.read(bridge);
+
+        expect(syncBloc.stateValue, equals(0));
+        syncBloc.notifier.increment();
+        expect(syncBloc.stateValue, equals(1));
+
+        await container.read(codegenAsyncProvider.future);
+        await asyncBloc.notifier.increment();
+        expect(asyncBloc.stateValue.value, equals(1));
+
+        await container.read(codegenStreamProvider.future);
+        expect(streamBloc.stateValue.value, equals(42));
+        expect(streamBloc.notifier, isA<CounterStreamNotifier>());
+
+        container.invalidate(bridge);
+        await container.pump();
+
+        expect(syncBloc.isClosed, isTrue);
+        expect(asyncBloc.isClosed, isTrue);
+        expect(streamBloc.isClosed, isTrue);
+        expect(codegenSyncDisposed, isTrue);
+        expect(codegenAsyncDisposed, isTrue);
+        expect(codegenStreamDisposed, isTrue);
+      },
+    );
+
+    test(
+      '(Issue #560: _resolveContainer ArgumentError includes WidgetRef '
+      'diagnostic guidance)',
+      () {
+        final counterProvider = NotifierProvider<CounterNotifier, int>(
+          CounterNotifier.new,
+        );
+        final fakeWidgetRef = _FakeWidgetRef();
+
+        expect(
+          () => counterProvider.toBlocSignal(fakeWidgetRef),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.message,
+              'message',
+              allOf(
+                contains('refOrContainer must be a Ref or ProviderContainer'),
+                contains('WidgetRef'),
+                contains('ProviderScope.containerOf'),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  });
+}
+
+class _FakeWidgetRef {}
+
+final class _CodegenNotifierProvider<NotifierT extends $Notifier<T>, T>
+    extends $NotifierProvider<NotifierT, T> {
+  _CodegenNotifierProvider(
+    this._create, {
+    super.from,
+    super.argument,
+    super.isAutoDispose = false,
+  }) : super(
+          name: null,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+          retry: null,
+        );
+
+  final NotifierT Function() _create;
+  final Object _nonConstToken = Object();
+
+  @override
+  NotifierT create() => _create();
+
+  @override
+  String? debugGetCreateSourceHash() => '$_nonConstToken';
+}
+
+final class _CodegenAsyncNotifierProvider<NotifierT extends $AsyncNotifier<T>,
+    T> extends $AsyncNotifierProvider<NotifierT, T> {
+  _CodegenAsyncNotifierProvider(
+    this._create, {
+    super.from,
+    super.argument,
+    super.isAutoDispose = false,
+  }) : super(
+          name: null,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+          retry: null,
+        );
+
+  final NotifierT Function() _create;
+  final Object _nonConstToken = Object();
+
+  @override
+  NotifierT create() => _create();
+
+  @override
+  String? debugGetCreateSourceHash() => '$_nonConstToken';
+}
+
+final class _CodegenStreamNotifierProvider<NotifierT extends $StreamNotifier<T>,
+    T> extends $StreamNotifierProvider<NotifierT, T> {
+  _CodegenStreamNotifierProvider(
+    this._create, {
+    super.from,
+    super.argument,
+    super.isAutoDispose = false,
+  }) : super(
+          name: null,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+          retry: null,
+        );
+
+  final NotifierT Function() _create;
+  final Object _nonConstToken = Object();
+
+  @override
+  NotifierT create() => _create();
+
+  @override
+  String? debugGetCreateSourceHash() => '$_nonConstToken';
+}
+
+class _LifecycleCounterNotifier extends CounterNotifier {
+  _LifecycleCounterNotifier(this._onDispose);
+
+  final void Function() _onDispose;
+
+  @override
+  int build() {
+    ref.onDispose(_onDispose);
+    return super.build();
+  }
+}
+
+class _LifecycleAsyncCounterNotifier extends AsyncCounterNotifier {
+  _LifecycleAsyncCounterNotifier(this._onDispose);
+
+  final void Function() _onDispose;
+
+  @override
+  Future<int> build() {
+    ref.onDispose(_onDispose);
+    return super.build();
+  }
+}
+
+class _LifecycleStreamNotifier extends CounterStreamNotifier {
+  _LifecycleStreamNotifier(this._onDispose);
+
+  final void Function() _onDispose;
+
+  @override
+  Stream<int> build() {
+    ref.onDispose(_onDispose);
+    return super.build();
+  }
+}
+
+class _FamilyCounterNotifier extends Notifier<int> {
+  _FamilyCounterNotifier(this.arg, this._onDispose);
+
+  final int arg;
+  final void Function() _onDispose;
+
+  @override
+  int build() {
+    ref.onDispose(_onDispose);
+    return arg;
+  }
+
+  void increment() => state++;
+}
+
+class _FamilyAsyncCounterNotifier extends AsyncNotifier<int> {
+  _FamilyAsyncCounterNotifier(this.arg);
+
+  final int arg;
+
+  @override
+  Future<int> build() async => arg;
+
+  Future<void> increment() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() async => (state.value ?? 0) + 1);
+  }
+}
+
+class _FamilyStreamNotifier extends StreamNotifier<int> {
+  _FamilyStreamNotifier(this.arg);
+
+  final int arg;
+
+  @override
+  Stream<int> build() => Stream.value(arg);
 }
 
 class _ErrorRecordingRiverpodBlocSignal extends RiverpodBlocSignal<int> {

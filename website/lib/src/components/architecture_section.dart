@@ -104,7 +104,7 @@ final userBlocProvider = Provider((ref) => UserBloc().toBlocSignal(ref));
 class HydratedCounter extends HydratedCubitSignal<int> { ... }''',
     benefits: [
       '100% component parity between Flutter and Jaspr web bindings',
-      'Bidirectional Riverpod 2 & 3 interop (toBlocSignal / toProvider)',
+      'Bidirectional Riverpod 3 interop (toBlocSignal / toProvider)',
       'Out-of-the-box OpenTelemetry tracing and DevTools inspection',
     ],
   ),

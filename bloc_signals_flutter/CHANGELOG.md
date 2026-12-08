@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Fix (flutter)**: Restrict `BlocSignalProvider` retention pool reclamation to providers with a positive `retentionPeriod` and document parameterized `key:` isolation (#553).
 - **Fix (flutter)**: Wrap `equals`, `listenWhen`, `takeWhile`, and listener/rebuild dispatch in `untracked()` across `BlocSignalListener`, `BlocSignalSelector`, and `context.select`, and add `deactivate()` / `activate()` reparenting guards to `BlocSignalListener` and `BlocSignalSelector` (#552).
 - **Fix (flutter)**: Scope `context.select` subscription state and generation tracking per `(Element, Provider)` to prevent multi-provider wipeouts on provider swap, and update `context.value` to use a canonical top-level selector with `bloc.equals` (#551).
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).

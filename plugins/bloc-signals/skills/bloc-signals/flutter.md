@@ -68,10 +68,13 @@ BlocSignalProvider<CounterBloc>(
 )
 ```
 
-- **Pool keying**: Retained instances are keyed by `(T, widget.key)`. A remounting
-  `BlocSignalProvider<T>` with the same `key` within `retentionPeriod` cancels the pending
-  disposal timer and reclaims the live instance with its state intact (for both `lazy: true` and
-  `lazy: false`) without re-invoking `create`.
+- **Pool keying & opt-in reclamation**: Retained instances are keyed by `(T, widget.key)`. Only a
+  remounting `BlocSignalProvider<T>` with the same `key` and a positive `retentionPeriod` reclaims
+  the live instance (cancelling the pending disposal timer and preserving state for both
+  `lazy: true` and `lazy: false` without re-invoking `create`). Providers with `retentionPeriod: null`
+  or `Duration.zero` never reclaim parked instances from the pool and leave existing parked timers
+  intact. For parameterized pages or items, pass a distinct `key:` (for example `ValueKey(itemId)`)
+  so retained instances remain isolated per parameter.
 - **Timer expiration & external close**: When `retentionPeriod` expires, `bloc.close()` is called
   and the pool entry is removed. If the bloc was closed externally while retained, it is not
   reclaimed.

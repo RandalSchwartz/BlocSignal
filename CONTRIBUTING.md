@@ -29,7 +29,7 @@ All contributions should preserve this architectural rigor:
 * `bloc_signals`: Core pure Dart reactive state primitives bridging BLoC and Signals.
 * `bloc_signals_flutter`: Flutter UI bindings, providers, builders, listeners, and selectors.
 * `bloc_signals_jaspr`: Jaspr web component bindings and state integrations.
-* `bloc_signals_riverpod`: Bidirectional Riverpod 2/3 interop adapters and provider extensions.
+* `bloc_signals_riverpod`: Bidirectional Riverpod 3 interop adapters and provider extensions.
 * `bloc_signals_hydrate`: Automated synchronous local state persistence and hydration.
 * `bloc_signals_replay`: Undo and redo state history tracking for CubitSignal and BlocSignal.
 * `bloc_signals_otel`: OpenTelemetry tracing and span generation for state transitions.

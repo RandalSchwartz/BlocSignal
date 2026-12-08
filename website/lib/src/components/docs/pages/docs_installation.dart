@@ -217,7 +217,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                 td([Component.text('^1.1.4')]),
                 td([
                   Component.text(
-                    'Bidirectional read-and-mutate Riverpod 2 & 3 interoperability adapters.',
+                    'Bidirectional read-and-mutate Riverpod 3 interoperability adapters.',
                   ),
                 ]),
                 td([Component.text('Dart / Flutter')]),

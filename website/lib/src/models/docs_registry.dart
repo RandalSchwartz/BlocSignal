@@ -278,8 +278,7 @@ class const DocsRegistry() {
           title: 'bloc_signals_riverpod',
           path: '/docs/pkg-riverpod',
           category: 'Satellite Packages',
-          description:
-              'Bidirectional Riverpod 2 & 3 interoperability adapters.',
+          description: 'Bidirectional Riverpod 3 interoperability adapters.',
           builder: DocsPkgRiverpodPage.new,
           headings: DocsPkgRiverpodPage.headings,
           sourcePath:

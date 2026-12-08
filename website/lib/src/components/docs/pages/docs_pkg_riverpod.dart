@@ -17,7 +17,7 @@ class const DocsPkgRiverpodPage({super.key}) extends StatelessComponent {
       anchor: 'lifecycle-disposal',
     ),
     TocHeading(
-      title: 'Riverpod 2 & 3 Compatibility',
+      title: 'Riverpod 3 Compatibility',
       anchor: 'version-compatibility',
     ),
   ];
@@ -68,7 +68,7 @@ class const DocsPkgRiverpodPage({super.key}) extends StatelessComponent {
             label: '.toBlocSignal(ref)',
           ),
           Component.text(
-            ' extension. When adapting NotifierProvider, AsyncNotifierProvider, StateNotifierProvider, or StateProvider, ',
+            ' extension. When adapting NotifierProvider, AsyncNotifierProvider, StreamNotifierProvider, StateNotifierProvider, StateProvider, or @riverpod generated providers, ',
           ),
           Component.text('the returned '),
           apiLink(DocSymbol.riverpodNotifierBlocSignal),
@@ -97,13 +97,18 @@ class CounterNotifier extends Notifier<int> {
   void increment() => state++;
 }
 
+// 1. Adapt Riverpod provider inside a provider using Ref (binds ref.onDispose):
+final counterBlocProvider =
+    Provider.autoDispose<RiverpodNotifierBlocSignal<CounterNotifier, int>>(
+  (ref) => counterProvider.toBlocSignal(ref),
+);
+
 class CounterWidget extends ConsumerWidget {
   const CounterWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. Adapt Riverpod provider to RiverpodNotifierBlocSignal<CounterNotifier, int>
-    final counterBloc = counterProvider.toBlocSignal(ref);
+    final counterBloc = ref.watch(counterBlocProvider);
 
     return Column(
       children: [
@@ -194,20 +199,20 @@ class CounterView extends ConsumerWidget {
             p([
               Component.text(
                 'Never subscribe to signals inside standard auto-invalidating Provider((ref) => ...) closures if ref.invalidateSelf() is called. '
-                'Instead, use Riverpod 2/3 Notifiers where the container lifecycle is stable.',
+                'Instead, use Riverpod 3 Notifiers where the container lifecycle is stable.',
               ),
             ]),
           ],
         ),
       ]),
 
-      // 5. Riverpod 2 & 3 Compatibility
+      // 5. Riverpod 3 Compatibility
       section(id: 'version-compatibility', classes: 'docs-section', [
-        h2([Component.text('Riverpod 2 & 3 Cross-Version Compatibility')]),
+        h2([Component.text('Riverpod 3 Compatibility')]),
         p([
           Component.text(
-            'The adapter leverages package:riverpod/src/internals.dart to maintain unified binary and source compatibility '
-            'across both Riverpod 2.x and Riverpod 3.x installations. You can upgrade Riverpod versions without requiring adapter rewrites.',
+            'The adapter targets riverpod: ^3.0.0 and integrates with Riverpod 3.x providers and @riverpod codegen '
+            '(via package:riverpod/src/internals.dart for ProviderListenable and legacy provider compatibility).',
           ),
         ]),
       ]),

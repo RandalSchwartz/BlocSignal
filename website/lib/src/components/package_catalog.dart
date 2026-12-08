@@ -54,7 +54,7 @@ const List<PackageItem> _allPackages = [
   PackageItem(
     name: 'bloc_signals_riverpod',
     version: '1.1.4',
-    desc: 'Bidirectional read-and-mutate Riverpod 2 & 3 interop adapters (toBlocSignal / toProvider / typed Notifier access).',
+    desc: 'Bidirectional read-and-mutate Riverpod 3 interop adapters (toBlocSignal / toProvider / typed Notifier access).',
     icon: '🌊',
     category: 'State & Interop',
     pubUrl: 'https://pub.dev/packages/bloc_signals_riverpod',

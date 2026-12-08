@@ -73,7 +73,8 @@ class RiverpodNotifierBlocSignal<NotifierT, T> extends RiverpodBlocSignal<T> {
   ///
   /// When [notifierProvider] is supplied, [notifier] resolves the live notifier
   /// dynamically from [container] so `container.invalidate` never leaves a
-  /// stale reference.
+  /// stale reference. When [notifierProvider] is omitted, [notifier] falls back
+  /// to the initial [notifier] instance passed to this constructor.
   RiverpodNotifierBlocSignal(
     NotifierT notifier,
     super.container,
@@ -88,6 +89,11 @@ class RiverpodNotifierBlocSignal<NotifierT, T> extends RiverpodBlocSignal<T> {
   ///
   /// Automatically registers `ref.onDispose` to close this
   /// [RiverpodNotifierBlocSignal] when the [ref]'s scope is disposed.
+  ///
+  /// When [notifierProvider] is supplied, [notifier] resolves the live notifier
+  /// dynamically from `ref.container` so `container.invalidate` never leaves a
+  /// stale reference. When [notifierProvider] is omitted, [notifier] falls back
+  /// to the initial [notifier] instance passed to this constructor.
   factory RiverpodNotifierBlocSignal.fromRef(
     NotifierT notifier,
     Ref ref,
@@ -125,7 +131,11 @@ ProviderContainer _resolveContainer(Object refOrContainer) {
   } else {
     throw ArgumentError(
       'refOrContainer must be a Ref or ProviderContainer, '
-      'but was ${refOrContainer.runtimeType}.',
+      'but was ${refOrContainer.runtimeType}. '
+      'If you are in a Flutter widget (WidgetRef), WidgetRef is not supported '
+      'directly because it has no onDispose hook; pass '
+      'ProviderScope.containerOf(context, listen: false) instead, or call '
+      'toBlocSignal(ref) inside a provider.',
     );
   }
 }
@@ -136,10 +146,11 @@ void _bindDispose(Object refOrContainer, void Function() dispose) {
   }
 }
 
-/// Extension methods on [NotifierProvider] for typed notifier access.
-extension NotifierProviderBlocSignalX<NotifierT extends Notifier<T>, T>
-    on NotifierProvider<NotifierT, T> {
-  /// Adapts this [NotifierProvider] into a [RiverpodNotifierBlocSignal]
+/// Extension methods on [$NotifierProvider] (including [NotifierProvider] and
+/// `@riverpod` generated providers) for typed notifier access.
+extension NotifierProviderBlocSignalX<NotifierT extends $Notifier<T>, T>
+    on $NotifierProvider<NotifierT, T> {
+  /// Adapts this [$NotifierProvider] into a [RiverpodNotifierBlocSignal]
   /// providing both reactive signal state consumption and typed access to
   /// [notifier].
   RiverpodNotifierBlocSignal<NotifierT, T> toBlocSignal(
@@ -162,10 +173,12 @@ extension NotifierProviderBlocSignalX<NotifierT extends Notifier<T>, T>
   }
 }
 
-/// Extension methods on [AsyncNotifierProvider] for typed notifier access.
-extension AsyncNotifierProviderBlocSignalX<NotifierT extends AsyncNotifier<T>,
-    T> on AsyncNotifierProvider<NotifierT, T> {
-  /// Adapts this [AsyncNotifierProvider] into a [RiverpodNotifierBlocSignal]
+/// Extension methods on [$AsyncNotifierProvider] (including
+/// [AsyncNotifierProvider] and `@riverpod` generated providers) for typed
+/// notifier access.
+extension AsyncNotifierProviderBlocSignalX<NotifierT extends $AsyncNotifier<T>,
+    T> on $AsyncNotifierProvider<NotifierT, T> {
+  /// Adapts this [$AsyncNotifierProvider] into a [RiverpodNotifierBlocSignal]
   /// providing both reactive signal state consumption and typed access to
   /// [notifier].
   RiverpodNotifierBlocSignal<NotifierT, AsyncValue<T>> toBlocSignal(
@@ -239,10 +252,13 @@ extension StateProviderBlocSignalX<T> on StateProvider<T> {
   }
 }
 
-/// Extension methods on [StreamNotifierProvider] for typed notifier access.
-extension StreamNotifierProviderBlocSignalX<NotifierT extends StreamNotifier<T>,
-    T> on StreamNotifierProvider<NotifierT, T> {
-  /// Adapts this [StreamNotifierProvider] into a [RiverpodNotifierBlocSignal]
+/// Extension methods on [$StreamNotifierProvider] (including
+/// [StreamNotifierProvider] and `@riverpod` generated providers) for typed
+/// notifier access.
+extension StreamNotifierProviderBlocSignalX<
+    NotifierT extends $StreamNotifier<T>,
+    T> on $StreamNotifierProvider<NotifierT, T> {
+  /// Adapts this [$StreamNotifierProvider] into a [RiverpodNotifierBlocSignal]
   /// providing both reactive signal state consumption and typed access to
   /// [notifier].
   RiverpodNotifierBlocSignal<NotifierT, AsyncValue<T>> toBlocSignal(
@@ -378,10 +394,22 @@ extension BlocSignalRiverpodX<B extends BlocSignalBase<T>, T> on B {
 extension AsyncValueToAsyncStateX<T> on AsyncValue<T> {
   /// Converts this Riverpod [AsyncValue] into a Signals [AsyncState].
   AsyncState<T> toAsyncState() {
-    if (hasValue) {
-      return AsyncState<T>.data(requireValue);
-    } else if (hasError) {
-      return AsyncState<T>.error(error!, stackTrace);
+    if (hasError) {
+      if (isRefreshing) {
+        return AsyncState<T>.errorRefreshing(error!, stackTrace);
+      } else if (isReloading) {
+        return AsyncState<T>.errorReloading(error!, stackTrace);
+      } else {
+        return AsyncState<T>.error(error!, stackTrace);
+      }
+    } else if (hasValue) {
+      if (isRefreshing) {
+        return AsyncState<T>.dataRefreshing(requireValue);
+      } else if (isReloading) {
+        return AsyncState<T>.dataReloading(requireValue);
+      } else {
+        return AsyncState<T>.data(requireValue);
+      }
     } else {
       return AsyncState<T>.loading();
     }
@@ -393,10 +421,33 @@ extension AsyncValueToAsyncStateX<T> on AsyncValue<T> {
 extension AsyncStateToAsyncValueX<T> on AsyncState<T> {
   /// Converts this Signals [AsyncState] into a Riverpod [AsyncValue].
   AsyncValue<T> toAsyncValue() {
-    if (hasValue) {
-      return AsyncValue<T>.data(value as T);
-    } else if (hasError) {
-      return AsyncValue<T>.error(error!, stackTrace ?? StackTrace.empty);
+    if (hasError) {
+      final baseError = AsyncValue<T>.error(
+        error!,
+        stackTrace ?? StackTrace.empty,
+      );
+      if (isLoading) {
+        // `copyWithPrevious` is marked `@internal` in Riverpod 3 but is the
+        // canonical way to preserve refreshing/reloading flags with prior state.
+        // ignore: invalid_use_of_internal_member
+        return AsyncValue<T>.loading().copyWithPrevious(
+          baseError,
+          isRefresh: isRefreshing,
+        );
+      }
+      return baseError;
+    } else if (hasValue) {
+      final baseData = AsyncValue<T>.data(value as T);
+      if (isLoading) {
+        // `copyWithPrevious` is `@internal` in Riverpod 3; used here to
+        // preserve refreshing/reloading flags when converting from `AsyncState`.
+        // ignore: invalid_use_of_internal_member
+        return AsyncValue<T>.loading().copyWithPrevious(
+          baseData,
+          isRefresh: isRefreshing,
+        );
+      }
+      return baseData;
     } else {
       return AsyncValue<T>.loading();
     }

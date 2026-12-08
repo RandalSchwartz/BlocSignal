@@ -330,7 +330,7 @@ Widget build(BuildContext context, WidgetRef ref) {
 ```
 
 ### 3. Container Lifecycle & State Equality Invariants
-- **Ref & WidgetRef Resolution**: `.toBlocSignal(ref)` transparently extracts the underlying `ProviderContainer` whether passed a `Ref`, `WidgetRef`, or raw `ProviderContainer`, binding lifecycle teardown directly to container disposal.
+- **Ref & ProviderContainer Resolution**: `.toBlocSignal(refOrContainer)` accepts a Riverpod `Ref` (automatically binding teardown to `ref.onDispose`) or a raw `ProviderContainer`. `WidgetRef` is not supported directly because it lacks an `onDispose` hook; in Flutter widgets, pass `ProviderScope.containerOf(context, listen: false)` instead or call `.toBlocSignal(ref)` inside a provider.
 - **Custom Equality Delegation**: `BlocSignalNotifier` overrides `updateShouldNotify` to delegate directly to `bloc.equals` (or `operator ==`), ensuring custom equality strategies on state classes are consistently respected within Riverpod widget trees.
 
 ## Reference Benchmark Ports (from rrousselGit/riverpod)

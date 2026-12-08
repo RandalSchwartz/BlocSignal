@@ -157,7 +157,7 @@ final Stream<int> stream = myBlocSignal.toStream();
 
 ## 4. Riverpod Interoperability (`package:bloc_signals_riverpod`)
 
-Bridge Riverpod providers, Notifiers, `ProviderContainer`, and `WidgetRef` instances with full bidirectional read-and-mutate support:
+Bridge Riverpod providers, Notifiers, `Ref`, and `ProviderContainer` instances with full bidirectional read-and-mutate support:
 
 ### Riverpod Provider ➔ `BlocSignal` (Read & Mutate)
 ```dart

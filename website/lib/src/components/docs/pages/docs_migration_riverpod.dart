@@ -227,11 +227,18 @@ import 'package:bloc_signals_riverpod/bloc_signals_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// 1. Consume and mutate Riverpod notifiers inside BlocSignal features
-void consumeRiverpodInsideBloc(WidgetRef ref) {
-  final counterBloc = counterProvider.toBlocSignal(ref);
+// 1. Consume and mutate Riverpod notifiers inside a provider using Ref
+//    (or pass a ProviderContainer outside Widget.build):
+final counterBlocProvider =
+    Provider.autoDispose<RiverpodNotifierBlocSignal<CounterNotifier, int>>(
+  (ref) => counterProvider.toBlocSignal(ref),
+);
+
+Future<void> consumeRiverpodInsideBloc(ProviderContainer container) async {
+  final counterBloc = counterProvider.toBlocSignal(container);
   print(counterBloc.stateValue); // Read state synchronously
   counterBloc.notifier.increment(); // Mutate Riverpod notifier directly!
+  await counterBloc.close();
 }
 
 // 2. Expose and mutate BlocSignal containers inside Riverpod ConsumerWidgets

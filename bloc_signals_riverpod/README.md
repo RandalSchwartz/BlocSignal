@@ -14,7 +14,7 @@
   </tr>
 </table>
 
-Supports both **Riverpod 2.x** and **Riverpod 3.x** out of the box.
+Supports **Riverpod 3.x** (`riverpod: ^3.0.0`) out of the box.
 
 ---
 
@@ -28,7 +28,7 @@ The `BlocSignal` monorepo consists of 14 modular packages:
 | **`bloc_signals_flutter`**       | [![pub](https://img.shields.io/pub/v/bloc_signals_flutter.svg)](https://pub.dev/packages/bloc_signals_flutter)                 | [![pub points](https://img.shields.io/pub/points/bloc_signals_flutter?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_flutter/score) | Flutter UI bindings, providers, builders, listeners & selectors          |
 | **`bloc_signals_bloc`**          | [![pub](https://img.shields.io/pub/v/bloc_signals_bloc.svg)](https://pub.dev/packages/bloc_signals_bloc)                       | [![pub points](https://img.shields.io/pub/points/bloc_signals_bloc?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_bloc/score)       | Classic BLoC 8/9 interop adapters & bidirectional event bridges          |
 | **`bloc_signals_jaspr`**         | [![pub](https://img.shields.io/pub/v/bloc_signals_jaspr.svg)](https://pub.dev/packages/bloc_signals_jaspr)                     | [![pub points](https://img.shields.io/pub/points/bloc_signals_jaspr?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_jaspr/score)     | Jaspr web component integration and state binding for BlocSignal         |
-| **`bloc_signals_riverpod`**      | [![pub](https://img.shields.io/pub/v/bloc_signals_riverpod.svg)](https://pub.dev/packages/bloc_signals_riverpod)               | [![pub points](https://img.shields.io/pub/points/bloc_signals_riverpod?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_riverpod/score) | Bidirectional Riverpod 2/3 interop adapters & provider extensions        |
+| **`bloc_signals_riverpod`**      | [![pub](https://img.shields.io/pub/v/bloc_signals_riverpod.svg)](https://pub.dev/packages/bloc_signals_riverpod)               | [![pub points](https://img.shields.io/pub/points/bloc_signals_riverpod?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_riverpod/score) | Bidirectional Riverpod 3 interop adapters & provider extensions          |
 | **`bloc_signals_hydrate`**       | [![pub](https://img.shields.io/pub/v/bloc_signals_hydrate.svg)](https://pub.dev/packages/bloc_signals_hydrate)                 | [![pub points](https://img.shields.io/pub/points/bloc_signals_hydrate?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_hydrate/score) | Automated synchronous local state persistence & hydration                |
 | **`bloc_signals_replay`**        | [![pub](https://img.shields.io/pub/v/bloc_signals_replay.svg)](https://pub.dev/packages/bloc_signals_replay)                   | [![pub points](https://img.shields.io/pub/points/bloc_signals_replay?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_replay/score)   | Undo & redo state history tracking for CubitSignal and BlocSignal        |
 | **`bloc_signals_otel`**          | [![pub](https://img.shields.io/pub/v/bloc_signals_otel.svg)](https://pub.dev/packages/bloc_signals_otel)                       | [![pub points](https://img.shields.io/pub/points/bloc_signals_otel?color=2E8B57&label=pub%20points)](https://pub.dev/packages/bloc_signals_otel/score)       | OpenTelemetry tracing and span generation for state transitions          |
@@ -43,10 +43,10 @@ The `BlocSignal` monorepo consists of 14 modular packages:
 
 ## ⚡ Key Features
 
-- 🔄 **Bidirectional `toBlocSignal(refOrContainer)`**: Convert any Riverpod `NotifierProvider`, `AsyncNotifierProvider`, `StateNotifierProvider`, `StateProvider`, or `StreamNotifierProvider` into a `RiverpodNotifierBlocSignal` exposing the typed `.notifier` to trigger mutations directly from BlocSignal consumers.
+- 🔄 **Bidirectional `toBlocSignal(refOrContainer)`**: Convert any Riverpod `NotifierProvider`, `AsyncNotifierProvider`, `StateNotifierProvider`, `StateProvider`, `StreamNotifierProvider`, or `@riverpod` generated provider into a `RiverpodNotifierBlocSignal` exposing the typed `.notifier` to trigger mutations directly from BlocSignal consumers.
 - 🔀 **Bidirectional `BlocSignalBase.toProvider()`**: Expose any `BlocSignal` or `CubitSignal` as a cached Riverpod `NotifierProvider`, giving Riverpod widgets direct read access and typed `.notifier.cubit` / `.notifier.bloc` mutation handles with optional `autoClose` lifecycle management.
 - 🔒 **Automatic `ref.onDispose` Registration**: Passing `ref` into `toBlocSignal(ref)` inside Riverpod providers automatically binds `ref.onDispose(bloc.close)` for zero-boilerplate lifecycle management.
-- ⚡ **Universal Riverpod Support**: Built for `riverpod: ">=2.5.0 <4.0.0"`, supporting Riverpod 2.x and Riverpod 3.x seamlessly.
+- ⚡ **Riverpod 3 Support**: Built for `riverpod: ^3.0.0`, supporting Riverpod 3.x providers and `@riverpod` codegen seamlessly.
 
 ---
 
@@ -56,7 +56,7 @@ Add `bloc_signals_riverpod` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  riverpod: ^2.5.0 # or ^3.0.0
+  riverpod: ^3.0.0
   bloc_signals: ^1.10.0
   bloc_signals_riverpod: ^1.1.4
 ```
@@ -145,7 +145,7 @@ ref.read(counterProvider.notifier).cubit.increment();
 
 ## 🤖 AI Coding Assistant Skill
 
-This package is supported by an official pre-packaged [AI Coding Skill](https://github.com/RandalSchwartz/BlocSignal/tree/main/plugins/bloc-signals/skills/bloc-signals) representing architectural best practices, Riverpod 2/3 migration patterns, and bidirectional state bridge rules for `BlocSignal`.
+This package is supported by an official pre-packaged [AI Coding Skill](https://github.com/RandalSchwartz/BlocSignal/tree/main/plugins/bloc-signals/skills/bloc-signals) representing architectural best practices, Riverpod 3 migration patterns, and bidirectional state bridge rules for `BlocSignal`.
 
 If you develop with AI coding assistants (such as Claude Code, Antigravity, Gemini, Cursor, or Codex), you can load the [`bloc-signals`](https://github.com/RandalSchwartz/BlocSignal/tree/main/plugins/bloc-signals/skills/bloc-signals) skill bundle to guide your assistant's code generation and analysis.
 

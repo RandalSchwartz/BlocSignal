@@ -3,7 +3,9 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:bloc_signals_lint/src/utils/bloc_container_utils.dart';
 import 'package:bloc_signals_lint/src/utils/type_checker.dart';
 
 /// A lint rule that prevents external code from invoking protected state
@@ -116,35 +118,53 @@ class _Visitor extends SimpleAstVisitor<void> {
   void visitMethodInvocation(MethodInvocation node) {
     if (node.methodName.name != 'emit') return;
 
-    final target = node.target;
-    if (target == null) return;
+    final realTarget = node.realTarget;
+    String? targetDisplay;
 
-    final targetType = target.staticType;
-    if (targetType == null) return;
-
-    if (AvoidDirectSignalMutationOutsideBloc._blocSignalBaseChecker
-        .isAssignableFromType(targetType)) {
-      final enclosingDeclaration = node.thisOrAncestorMatching(
-        (n) => n is ClassDeclaration || n is MixinDeclaration,
-      );
-      final enclosingClass = enclosingDeclaration is ClassDeclaration
-          ? enclosingDeclaration
-          : null;
-      final enclosingMixin = enclosingDeclaration is MixinDeclaration
-          ? enclosingDeclaration
-          : null;
-
-      if (AvoidDirectSignalMutationOutsideBloc.isAllowedEmission(
-        enclosingClass: enclosingClass,
-        enclosingMixin: enclosingMixin,
-      )) {
-        return;
-      }
-
-      rule.reportAtNode(
-        node.methodName,
-        arguments: [targetType.getDisplayString()],
-      );
+    if (realTarget != null) {
+      final targetType = realTarget.staticType;
+      if (targetType == null) return;
+      final isBlocTarget =
+          BlocContainerUtils.blocSignalBaseChecker.isAssignableFromType(
+            targetType,
+          ) ||
+          BlocContainerUtils.cubitSignalMixinChecker.isAssignableFromType(
+            targetType,
+          );
+      if (!isBlocTarget) return;
+      targetDisplay = targetType.getDisplayString();
+    } else {
+      final enclosingElement = node.methodName.element?.enclosingElement;
+      if (enclosingElement is! InterfaceElement) return;
+      final isBlocMethod =
+          BlocContainerUtils.blocSignalBaseChecker.isSuperOf(
+            enclosingElement,
+          ) ||
+          BlocContainerUtils.cubitSignalMixinChecker.isSuperOf(
+            enclosingElement,
+          );
+      if (!isBlocMethod) return;
+      targetDisplay = enclosingElement.name ?? 'BlocSignalBase';
     }
+
+    final enclosingDeclaration = BlocContainerUtils.nearestContainerDeclaration(
+      node,
+    );
+    final enclosingClass = enclosingDeclaration is ClassDeclaration
+        ? enclosingDeclaration
+        : null;
+    final enclosingMixin = enclosingDeclaration is MixinDeclaration
+        ? enclosingDeclaration
+        : null;
+
+    if (BlocContainerUtils.isSelfOrSuperTarget(realTarget) &&
+        AvoidDirectSignalMutationOutsideBloc.isAllowedEmission(
+          enclosingClass: enclosingClass,
+          enclosingMixin: enclosingMixin,
+        )) {
+      return;
+    }
+
+    rule.reportAtNode(node.methodName, arguments: [targetDisplay]);
   }
 }

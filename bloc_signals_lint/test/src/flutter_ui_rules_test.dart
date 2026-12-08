@@ -778,4 +778,419 @@ class MyJasprComp extends StatelessComponent {
       );
     });
   });
+
+  group('(Issue #555) Hybrid-App Scope and BlocSignalProvider Create '
+      'Ownership', () {
+    test(
+      '(Issue #555) AvoidInvalidContextSelectGenerics ignores provider and '
+      'flutter_bloc context.select while flagging invalid bloc_signals select',
+      () async {
+        const providerCode = r'''
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+
+class MyChangeNotifier extends ChangeNotifier {
+  int count = 0;
+}
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final c = context.select<MyChangeNotifier, int>((n) => n.count);
+    return Text('$c');
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidInvalidContextSelectGenerics(), providerCode),
+          isEmpty,
+        );
+
+        const flutterBlocCode = r'''
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class LegacyBloc extends Cubit<int> {
+  LegacyBloc() : super(0);
+}
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final c = context.select((LegacyBloc b) => b.state);
+    return Text('$c');
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidInvalidContextSelectGenerics(),
+            flutterBlocCode,
+          ),
+          isEmpty,
+        );
+
+        const blocSignalsCode = r'''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+
+class NotABloc {}
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final c = context.select<NotABloc, int>((b) => 0);
+    return Text('$c');
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidInvalidContextSelectGenerics(),
+            blocSignalsCode,
+          ),
+          hasLength(1),
+        );
+      },
+    );
+
+    test('(Issue #555) AvoidContextWatchForBlocState ignores flutter_bloc '
+        'context.watch and non-BuildContext mycontext.watch while flagging '
+        'bloc_signals context.watch', () async {
+      const hybridCode = '''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class LegacyAuthBloc extends Cubit<int> {
+  LegacyAuthBloc() : super(0);
+}
+
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+}
+
+class FakeContext {
+  T watch<T>() => throw UnimplementedError();
+}
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final auth = context.watch<LegacyAuthBloc>();
+    final mycontext = FakeContext();
+    final fake = mycontext.watch<CounterCubit>();
+    final flagged = context.watch<CounterCubit>();
+    return Container();
+  }
+}
+''';
+      final lints = await runLintRule(
+        AvoidContextWatchForBlocState(),
+        hybridCode,
+      );
+      expect(lints, hasLength(1));
+      expect(lints.first.lexeme, equals('watch'));
+      expect(lints.first.arguments, equals(['CounterCubit']));
+    });
+
+    test('(Issue #555) AvoidProvidingExistingInstanceWithCreate ignores '
+        'flutter_bloc BlocProvider and fresh local variables in create:, while '
+        'flagging aliased, reassigned, parenthesized, cascaded, and '
+        'conditional existing instances', () async {
+      const goodCode = '''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart' as fb;
+
+class LegacyBloc extends fb.Cubit<int> {
+  LegacyBloc() : super(0);
+}
+
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+  void add(int x) {}
+}
+
+final existingLegacy = LegacyBloc();
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return fb.BlocProvider(
+      create: (_) => existingLegacy,
+      child: BlocSignalProvider(
+        create: (_) {
+          final bloc = CounterCubit()..add(1);
+          return bloc;
+        },
+        child: Container(),
+      ),
+    );
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidProvidingExistingInstanceWithCreate(), goodCode),
+        isEmpty,
+      );
+
+      const badCode = '''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+  void increment() {}
+}
+
+final existingBloc = CounterCubit();
+
+class MyWidget extends StatelessWidget {
+  final bool flag = false;
+
+  Widget build(BuildContext context) {
+    return MultiBlocSignalProvider(
+      providers: [
+        BlocSignalProvider(
+          create: (_) {
+            var b = existingBloc;
+            return b;
+          },
+        ),
+        BlocSignalProvider(
+          create: (_) {
+            var b = CounterCubit();
+            b = existingBloc;
+            return b;
+          },
+        ),
+        BlocSignalProvider(
+          create: (_) => (existingBloc),
+        ),
+        BlocSignalProvider(
+          create: (_) => existingBloc..increment(),
+        ),
+        BlocSignalProvider(
+          create: (_) {
+            if (flag) return existingBloc;
+            return CounterCubit();
+          },
+        ),
+      ],
+      child: Container(),
+    );
+  }
+}
+''';
+      final lints = await runLintRule(
+        AvoidProvidingExistingInstanceWithCreate(),
+        badCode,
+      );
+      expect(lints, hasLength(5));
+    });
+
+    test('(Issue #555: BLOCKER-1) AvoidProvidingExistingInstanceWithCreate '
+        'allows DAG diamond reuse of a fresh local variable', () async {
+      const diamondCode = '''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+  void increment() {}
+}
+
+class MyWidget extends StatelessWidget {
+  final bool flag = false;
+
+  Widget build(BuildContext context) {
+    return BlocSignalProvider(
+      create: (_) {
+        final primary = CounterCubit();
+        var selected = primary;
+        if (flag) selected = primary..increment();
+        return selected;
+      },
+      child: Container(),
+    );
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidProvidingExistingInstanceWithCreate(),
+          diamondCode,
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      '(Issue #555: BLOCKER-2) AvoidContextWatchForBlocState ignores '
+      'unambiguously resolved provider and flutter_bloc watch calls',
+      () async {
+        const providerWatchCode = '''
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+
+class MyChangeNotifier extends ChangeNotifier {}
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final model = context.watch<MyChangeNotifier>();
+    return Container();
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidContextWatchForBlocState(), providerWatchCode),
+          isEmpty,
+        );
+
+        const flutterBlocWatchCode = '''
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class LegacyAuthBloc extends Cubit<int> {
+  LegacyAuthBloc() : super(0);
+}
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final auth = context.watch<LegacyAuthBloc>();
+    return Container();
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidContextWatchForBlocState(),
+            flutterBlocWatchCode,
+          ),
+          isEmpty,
+        );
+
+        const hiddenExtensionCode = '''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart'
+    hide BlocSignalBuildContextX;
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class LegacyAuthBloc extends Cubit<int> {
+  LegacyAuthBloc() : super(0);
+}
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final auth = context.watch<LegacyAuthBloc>();
+    return Container();
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidContextWatchForBlocState(),
+            hiddenExtensionCode,
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      '(Issue #555: BLOCKER-3) AvoidProvidingExistingInstanceWithCreate '
+      'covers build-local vars, PrefixedIdentifier/PropertyAccess, cyclic '
+      'local refs, factory MethodInvocation, and unresolved fallback',
+      () async {
+        const edgeBadCode = '''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+}
+
+class Holder {
+  Holder(this.existingBloc);
+  final CounterCubit existingBloc;
+}
+
+class MyWidget extends StatelessWidget {
+  MyWidget(this.existingBloc, this.holder);
+  final CounterCubit existingBloc;
+  final Holder holder;
+
+  Widget build(BuildContext context) {
+    final buildLocal = CounterCubit();
+    return MultiBlocSignalProvider(
+      providers: [
+        BlocSignalProvider(create: (_) => buildLocal),
+        BlocSignalProvider(create: (_) => holder.existingBloc),
+        BlocSignalProvider(create: (_) => this.existingBloc),
+        BlocSignalProvider(
+          create: (_) {
+            late CounterCubit a;
+            var b = a;
+            a = b;
+            return b;
+          },
+        ),
+      ],
+      child: Container(),
+    );
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidProvidingExistingInstanceWithCreate(),
+            edgeBadCode,
+          ),
+          hasLength(4),
+        );
+
+        const factoryGoodCode = '''
+import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+}
+
+CounterCubit createBloc() => CounterCubit();
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return BlocSignalProvider(
+      create: (_) => createBloc(),
+      child: Container(),
+    );
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidProvidingExistingInstanceWithCreate(),
+            factoryGoodCode,
+          ),
+          isEmpty,
+        );
+
+        const unresolvedFallbackCode = '''
+import 'package:bloc_signals/bloc_signals.dart';
+import 'package:flutter/widgets.dart';
+
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+}
+
+final existing = CounterCubit();
+
+class MyWidget extends StatelessWidget {
+  Widget build(BuildContext context) {
+    return new BlocSignalProvider(
+      create: (_) => existing,
+      child: Container(),
+    );
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidProvidingExistingInstanceWithCreate(),
+            unresolvedFallbackCode,
+          ),
+          hasLength(1),
+        );
+      },
+    );
+  });
 }

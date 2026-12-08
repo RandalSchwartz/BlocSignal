@@ -76,7 +76,7 @@ class _SelectorSlot<V> {
   bool operator ==(Object other) =>
       other is _SelectorSlot<V> &&
       (customEquals != null
-          ? customEquals!(value, other.value)
+          ? untracked(() => customEquals!(value, other.value))
           : value == other.value);
 
   @override
@@ -88,10 +88,24 @@ class _BlocSignalSelectorState<T extends BlocSignalBase<S>, S, V>
   T? _bloc;
   late Computed<_SelectorSlot<V>> _computed;
   void Function()? _cleanup;
+  late _SelectorSlot<V> _currentSlot;
   late V _selectedValue;
+  bool _isActive = true;
+  bool _hasPendingUpdate = false;
+
+  void _reconcileSlot(_SelectorSlot<V> nextSlot, {required bool notify}) {
+    if (_currentSlot != nextSlot) {
+      _currentSlot = nextSlot;
+      _selectedValue = nextSlot.value;
+      if (notify) {
+        setState(() {});
+      }
+    }
+  }
 
   void _initComputed() {
     _cleanup?.call();
+    _hasPendingUpdate = false;
     final options = component.options;
     final signalEquality =
         options is SignalOptions<V> ? options.equalityCheck : null;
@@ -132,8 +146,8 @@ class _BlocSignalSelectorState<T extends BlocSignalBase<S>, S, V>
         unwatched: unwatched,
       ),
     );
-    var currentSlot = _computed.value;
-    _selectedValue = currentSlot.value;
+    _currentSlot = _computed.value;
+    _selectedValue = _currentSlot.value;
     var isInitial = true;
 
     _cleanup = effect(
@@ -143,17 +157,37 @@ class _BlocSignalSelectorState<T extends BlocSignalBase<S>, S, V>
           isInitial = false;
           return;
         }
-        if (!mounted) return;
-        if (currentSlot != nextSlot) {
-          currentSlot = nextSlot;
-          _selectedValue = nextSlot.value;
-          setState(() {});
-        }
+        untracked(() {
+          if (!mounted) return;
+          if (!_isActive) {
+            _hasPendingUpdate = true;
+            return;
+          }
+          _reconcileSlot(nextSlot, notify: true);
+        });
       },
       options: EffectOptions(
         name: 'BlocSignalSelector<$T, $S, $V>.effect',
       ),
     );
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isActive = true;
+    if (_hasPendingUpdate) {
+      _hasPendingUpdate = false;
+      untracked(() {
+        _reconcileSlot(_computed.value, notify: false);
+      });
+    }
+  }
+
+  @override
+  void deactivate() {
+    _isActive = false;
+    super.deactivate();
   }
 
   @override
@@ -183,6 +217,7 @@ class _BlocSignalSelectorState<T extends BlocSignalBase<S>, S, V>
 
   @override
   void dispose() {
+    _hasPendingUpdate = false;
     _cleanup?.call();
     super.dispose();
   }

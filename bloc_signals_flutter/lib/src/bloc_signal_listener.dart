@@ -265,6 +265,8 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
   int _invocationCount = 0;
   bool _isDetached = false;
   bool _detachedByTakeWhile = false;
+  bool _isActive = true;
+  bool _hasPendingUpdate = false;
 
   void _validateDurations() {
     if (widget.debounce != null && widget.debounce!.isNegative) {
@@ -335,6 +337,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
   void _subscribe() {
     _cleanup?.call();
     _cleanup = null;
+    _hasPendingUpdate = false;
     if (_isDetached ||
         (widget.take != null && _invocationCount >= widget.take!)) {
       _isDetached = true;
@@ -350,52 +353,83 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
           isInitial = false;
           return;
         }
-        if (!mounted || _isDetached) return;
-        final previous = _previousState as S;
-
-        if (!_bloc!.equals(previous, currentState)) {
-          _previousState = currentState;
-
-          if (widget.listenWhen == null ||
-              widget.listenWhen!(previous, currentState)) {
-            final debounceDuration = widget.debounce;
-            if (debounceDuration != null) {
-              _rateLimitTimer?.cancel();
-              if (!_hasPendingTrailing) {
-                _pendingPrevious = previous;
-                _hasPendingTrailing = true;
-              }
-              _pendingCurrent = currentState;
-              _rateLimitTimer = Timer(debounceDuration, () {
-                _rateLimitTimer = null;
-                if (!mounted || _isDetached || !_hasPendingTrailing) return;
-                final pendingPrev = _pendingPrevious as S;
-                final pendingCurr = _pendingCurrent as S;
-                _hasPendingTrailing = false;
-                _pendingPrevious = null;
-                _pendingCurrent = null;
-                _dispatch(pendingPrev, pendingCurr);
-              });
-              return;
-            }
-
-            final throttleDuration = widget.throttle;
-            if (throttleDuration != null) {
-              if (_rateLimitTimer?.isActive ?? false) return;
-              _dispatch(
-                previous,
-                currentState,
-                throttleDuration: throttleDuration,
-              );
-              return;
-            }
-
-            _dispatch(previous, currentState);
+        untracked(() {
+          if (!mounted || _isDetached) return;
+          if (!_isActive) {
+            _hasPendingUpdate = true;
+            return;
           }
-        }
+          final previous = _previousState as S;
+
+          if (!_bloc!.equals(previous, currentState)) {
+            _previousState = currentState;
+
+            if (widget.listenWhen == null ||
+                widget.listenWhen!(previous, currentState)) {
+              final debounceDuration = widget.debounce;
+              if (debounceDuration != null) {
+                _rateLimitTimer?.cancel();
+                if (!_hasPendingTrailing) {
+                  _pendingPrevious = previous;
+                  _hasPendingTrailing = true;
+                }
+                _pendingCurrent = currentState;
+                _rateLimitTimer = Timer(debounceDuration, () {
+                  _rateLimitTimer = null;
+                  if (!mounted ||
+                      !_isActive ||
+                      _isDetached ||
+                      !_hasPendingTrailing) {
+                    return;
+                  }
+                  final pendingPrev = _pendingPrevious as S;
+                  final pendingCurr = _pendingCurrent as S;
+                  _hasPendingTrailing = false;
+                  _pendingPrevious = null;
+                  _pendingCurrent = null;
+                  _dispatch(pendingPrev, pendingCurr);
+                });
+                return;
+              }
+
+              final throttleDuration = widget.throttle;
+              if (throttleDuration != null) {
+                if (_rateLimitTimer?.isActive ?? false) return;
+                _dispatch(
+                  previous,
+                  currentState,
+                  throttleDuration: throttleDuration,
+                );
+                return;
+              }
+
+              _dispatch(previous, currentState);
+            }
+          }
+        });
       },
       options: EffectOptions(name: 'BlocSignalListener<$T, $S>.effect'),
     );
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isActive = true;
+    if (_hasPendingUpdate) {
+      _hasPendingUpdate = false;
+      if (!_isDetached && _bloc != null) {
+        untracked(() {
+          _previousState = _bloc!.state.value;
+        });
+      }
+    }
+  }
+
+  @override
+  void deactivate() {
+    _isActive = false;
+    super.deactivate();
   }
 
   @override
@@ -455,6 +489,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
 
   @override
   void dispose() {
+    _hasPendingUpdate = false;
     _detach();
     super.dispose();
   }

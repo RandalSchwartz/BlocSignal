@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fix (jaspr)**: Wrap `equals`, `buildWhen`, `listenWhen`, `takeWhile`, and listener/rebuild dispatch in `untracked()` across `BlocSignalBuilder`, `BlocSignalListener`, `BlocSignalSelector`, and `context.select`, and add `deactivate()` / `activate()` reparenting guards to `BlocSignalBuilder`, `BlocSignalListener`, and `BlocSignalSelector` (#552).
 - **Fix (jaspr)**: Scope `context.select` subscription state per `(Element, Provider)` to prevent multi-provider wipeouts, and update `context.value` to use a canonical top-level selector with `bloc.equals` (#551).
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
 

@@ -2053,6 +2053,278 @@ void main() {
         expect(listenedAfterWhile, equals([1]));
       },
     );
+
+    group('(Issue #552) Untracked callback isolation & reparenting guards', () {
+      testComponents(
+        '(Issue #552) BlocSignalBuilder isolates external signal reads in '
+        'buildWhen and equals',
+        (tester) async {
+          final externalSignal = signal<int>(0);
+          var equalsCalls = 0;
+          var buildWhenCalls = 0;
+          var builderCalls = 0;
+
+          final cubit = _Issue552JasprEqualityCubit(
+            equals: (prev, curr) {
+              equalsCalls++;
+              externalSignal.value;
+              return prev == curr;
+            },
+          );
+
+          tester.pumpComponent(
+            BlocSignalBuilder<_Issue552JasprEqualityCubit, int>(
+              bloc: cubit,
+              buildWhen: (prev, curr) {
+                buildWhenCalls++;
+                externalSignal.value;
+                return true;
+              },
+              builder: (context, state) {
+                builderCalls++;
+                return div([Component.text('Builder:$state')]);
+              },
+            ),
+          );
+
+          cubit.emitState(1);
+          await tester.pump();
+
+          final baselineEquals = equalsCalls;
+          final baselineBuildWhen = buildWhenCalls;
+          final baselineBuilds = builderCalls;
+
+          expect(baselineEquals, greaterThan(0));
+          expect(baselineBuildWhen, equals(1));
+          expect(find.text('Builder:1'), findsOneComponent);
+
+          externalSignal
+            ..value = 1
+            ..value = 2;
+          await tester.pump();
+
+          expect(equalsCalls, equals(baselineEquals));
+          expect(buildWhenCalls, equals(baselineBuildWhen));
+          expect(builderCalls, equals(baselineBuilds));
+        },
+      );
+
+      testComponents(
+        '(Issue #552) BlocSignalListener isolates external signal reads in '
+        'equals, listenWhen, takeWhile, listener, and transitionListener',
+        (tester) async {
+          final externalSignal = signal<int>(0);
+          var equalsCalls = 0;
+          var listenWhenCalls = 0;
+          var takeWhileCalls = 0;
+          var listenerCalls = 0;
+          var transitionListenerCalls = 0;
+
+          final cubit = _Issue552JasprEqualityCubit(
+            equals: (prev, curr) {
+              equalsCalls++;
+              externalSignal.value;
+              return prev == curr;
+            },
+          );
+
+          tester.pumpComponent(
+            div([
+              BlocSignalListener<_Issue552JasprEqualityCubit, int>(
+                bloc: cubit,
+                listenWhen: (prev, curr) {
+                  listenWhenCalls++;
+                  externalSignal.value;
+                  return true;
+                },
+                takeWhile: (state) {
+                  takeWhileCalls++;
+                  externalSignal.value;
+                  return true;
+                },
+                listener: (context, state) {
+                  listenerCalls++;
+                  externalSignal.value;
+                },
+              ),
+              BlocSignalListener<_Issue552JasprEqualityCubit, int>.transition(
+                bloc: cubit,
+                listener: (context, prev, curr) {
+                  transitionListenerCalls++;
+                  externalSignal.value;
+                },
+              ),
+            ]),
+          );
+
+          cubit.emitState(1);
+          await tester.pump();
+
+          final baselineEquals = equalsCalls;
+          final baselineListenWhen = listenWhenCalls;
+          final baselineTakeWhile = takeWhileCalls;
+          final baselineListener = listenerCalls;
+          final baselineTransition = transitionListenerCalls;
+
+          expect(baselineEquals, greaterThan(0));
+          expect(baselineListenWhen, equals(1));
+          expect(baselineTakeWhile, equals(1));
+          expect(baselineListener, equals(1));
+          expect(baselineTransition, equals(1));
+
+          externalSignal
+            ..value = 1
+            ..value = 2;
+          await tester.pump();
+
+          expect(equalsCalls, equals(baselineEquals));
+          expect(listenWhenCalls, equals(baselineListenWhen));
+          expect(takeWhileCalls, equals(baselineTakeWhile));
+          expect(listenerCalls, equals(baselineListener));
+          expect(transitionListenerCalls, equals(baselineTransition));
+        },
+      );
+
+      testComponents(
+        '(Issue #552) BlocSignalSelector and context.select isolate external '
+        'signal reads in equals',
+        (tester) async {
+          final externalSignal = signal<int>(0);
+          final cubit = CounterCubit();
+
+          var selectorEqualsCalls = 0;
+          var selectorBuildCalls = 0;
+          var contextSelectEqualsCalls = 0;
+          var contextSelectBuildCalls = 0;
+
+          tester.pumpComponent(
+            BlocSignalProvider<CounterCubit>.value(
+              value: cubit,
+              child: div([
+                BlocSignalSelector<CounterCubit, int, int>(
+                  selector: (state) => state,
+                  equals: (prev, curr) {
+                    selectorEqualsCalls++;
+                    externalSignal.value;
+                    return prev == curr;
+                  },
+                  builder: (context, value) {
+                    selectorBuildCalls++;
+                    return div([Component.text('Selector:$value')]);
+                  },
+                ),
+                Builder(
+                  builder: (context) {
+                    contextSelectBuildCalls++;
+                    final value = context.select<CounterCubit, int>(
+                      (c) => c.stateValue,
+                      equals: (prev, curr) {
+                        contextSelectEqualsCalls++;
+                        externalSignal.value;
+                        return prev == curr;
+                      },
+                    );
+                    return div([Component.text('ContextSelect:$value')]);
+                  },
+                ),
+              ]),
+            ),
+          );
+
+          cubit.increment();
+          await tester.pump();
+
+          final baselineSelectorEquals = selectorEqualsCalls;
+          final baselineSelectorBuilds = selectorBuildCalls;
+          final baselineContextEquals = contextSelectEqualsCalls;
+          final baselineContextBuilds = contextSelectBuildCalls;
+
+          expect(baselineSelectorEquals, greaterThan(0));
+          expect(baselineContextEquals, greaterThan(0));
+
+          externalSignal
+            ..value = 1
+            ..value = 2;
+          await tester.pump();
+
+          expect(selectorEqualsCalls, equals(baselineSelectorEquals));
+          expect(selectorBuildCalls, equals(baselineSelectorBuilds));
+          expect(contextSelectEqualsCalls, equals(baselineContextEquals));
+          expect(contextSelectBuildCalls, equals(baselineContextBuilds));
+        },
+      );
+
+      testComponents(
+        '(Issue #552) Jaspr BlocSignalBuilder, BlocSignalListener, and '
+        'BlocSignalSelector handle sibling deactivate and GlobalKey '
+        'reparenting safely',
+        (tester) async {
+          final cubit = CounterCubit();
+          final builderKey = GlobalKey();
+          final listenerKey = GlobalKey();
+          final selectorKey = GlobalKey();
+          final transitions = <(int, int)>[];
+
+          final builderComponent = BlocSignalBuilder<CounterCubit, int>(
+            key: builderKey,
+            bloc: cubit,
+            builder: (context, state) => div([Component.text('B:$state')]),
+          );
+          final listenerComponent =
+              BlocSignalListener<CounterCubit, int>.transition(
+            key: listenerKey,
+            bloc: cubit,
+            listener: (context, prev, curr) => transitions.add((prev, curr)),
+          );
+          final selectorComponent = BlocSignalSelector<CounterCubit, int, int>(
+            key: selectorKey,
+            bloc: cubit,
+            selector: (state) => state,
+            builder: (context, value) => div([Component.text('S:$value')]),
+          );
+
+          late void Function() reparent;
+          tester.pumpComponent(
+            _Issue552ReparentJasprHost(
+              onReady: (cb) => reparent = cb,
+              builder: (context, isReparented) => isReparented
+                  ? span([
+                      builderComponent,
+                      listenerComponent,
+                      selectorComponent,
+                    ])
+                  : div([
+                      builderComponent,
+                      listenerComponent,
+                      selectorComponent,
+                      _Issue552DeactivateMutatorJaspr(
+                        onDeactivate: cubit.increment,
+                      ),
+                    ]),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('B:0'), findsOneComponent);
+          expect(find.text('S:0'), findsOneComponent);
+          expect(transitions, isEmpty);
+
+          reparent();
+          await tester.pump();
+
+          expect(transitions, isEmpty);
+          expect(find.text('B:1'), findsOneComponent);
+          expect(find.text('S:1'), findsOneComponent);
+
+          cubit.increment();
+          await tester.pump();
+
+          expect(transitions, equals([(1, 2)]));
+          expect(find.text('B:2'), findsOneComponent);
+          expect(find.text('S:2'), findsOneComponent);
+        },
+      );
+    });
   });
 }
 
@@ -2948,4 +3220,65 @@ class _JasprEffectSpyObserver extends SignalsObserver {
 
   @override
   void onSignalUpdated<T>(Signal<T> instance, T value) {}
+}
+
+class _Issue552JasprEqualityCubit extends CubitSignal<int> {
+  _Issue552JasprEqualityCubit({required super.equals}) : super(initialState: 0);
+
+  void emitState(int next) => emit(next);
+}
+
+class _Issue552DeactivateMutatorJaspr extends StatefulComponent {
+  const _Issue552DeactivateMutatorJaspr({required this.onDeactivate});
+
+  final void Function() onDeactivate;
+
+  @override
+  State<_Issue552DeactivateMutatorJaspr> createState() =>
+      _Issue552DeactivateMutatorJasprState();
+}
+
+class _Issue552DeactivateMutatorJasprState
+    extends State<_Issue552DeactivateMutatorJaspr> {
+  @override
+  void deactivate() {
+    super.deactivate();
+    component.onDeactivate();
+  }
+
+  @override
+  Component build(BuildContext context) => const Component.empty();
+}
+
+class _Issue552ReparentJasprHost extends StatefulComponent {
+  const _Issue552ReparentJasprHost({
+    required this.onReady,
+    required this.builder,
+  });
+
+  final void Function(void Function()) onReady;
+  final Component Function(BuildContext context, bool isReparented) builder;
+
+  @override
+  State<_Issue552ReparentJasprHost> createState() =>
+      _Issue552ReparentJasprHostState();
+}
+
+class _Issue552ReparentJasprHostState
+    extends State<_Issue552ReparentJasprHost> {
+  bool _isReparented = false;
+
+  @override
+  void initState() {
+    super.initState();
+    component.onReady(() {
+      setState(() {
+        _isReparented = true;
+      });
+    });
+  }
+
+  @override
+  Component build(BuildContext context) =>
+      component.builder(context, _isReparented);
 }

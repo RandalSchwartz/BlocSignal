@@ -168,6 +168,8 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
   int _invocationCount = 0;
   bool _isDetached = false;
   bool _detachedByTakeWhile = false;
+  bool _isActive = true;
+  bool _hasPendingUpdate = false;
 
   void _detach() {
     _isDetached = true;
@@ -178,6 +180,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
   void _subscribe() {
     _cleanup?.call();
     _cleanup = null;
+    _hasPendingUpdate = false;
     if (_isDetached ||
         (component.take != null && _invocationCount >= component.take!)) {
       _isDetached = true;
@@ -193,35 +196,62 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
           isInitial = false;
           return;
         }
-        if (!mounted || _isDetached) return;
-        final previous = _previousState as S;
+        untracked(() {
+          if (!mounted || _isDetached) return;
+          if (!_isActive) {
+            _hasPendingUpdate = true;
+            return;
+          }
+          final previous = _previousState as S;
 
-        if (!_bloc!.equals(previous, currentState)) {
-          _previousState = currentState;
+          if (!_bloc!.equals(previous, currentState)) {
+            _previousState = currentState;
 
-          if (component.listenWhen == null ||
-              component.listenWhen!(previous, currentState)) {
-            if (component.takeWhile != null &&
-                !component.takeWhile!(currentState)) {
-              _detachedByTakeWhile = true;
-              _detach();
-              return;
-            }
-            _invocationCount++;
-            if (component.take != null && _invocationCount >= component.take!) {
-              _detach();
-            }
-            final transitionListener = component._transitionListener;
-            if (transitionListener != null) {
-              transitionListener(context, previous, currentState);
-            } else {
-              component._listener!(context, currentState);
+            if (component.listenWhen == null ||
+                component.listenWhen!(previous, currentState)) {
+              if (component.takeWhile != null &&
+                  !component.takeWhile!(currentState)) {
+                _detachedByTakeWhile = true;
+                _detach();
+                return;
+              }
+              _invocationCount++;
+              if (component.take != null &&
+                  _invocationCount >= component.take!) {
+                _detach();
+              }
+              final transitionListener = component._transitionListener;
+              if (transitionListener != null) {
+                transitionListener(context, previous, currentState);
+              } else {
+                component._listener!(context, currentState);
+              }
             }
           }
-        }
+        });
       },
       options: EffectOptions(name: 'BlocSignalListener<$T, $S>.effect'),
     );
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isActive = true;
+    if (_hasPendingUpdate) {
+      _hasPendingUpdate = false;
+      if (!_isDetached && _bloc != null) {
+        untracked(() {
+          _previousState = _bloc!.state.value;
+        });
+      }
+    }
+  }
+
+  @override
+  void deactivate() {
+    _isActive = false;
+    super.deactivate();
   }
 
   @override
@@ -273,6 +303,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
 
   @override
   void dispose() {
+    _hasPendingUpdate = false;
     _detach();
     super.dispose();
   }

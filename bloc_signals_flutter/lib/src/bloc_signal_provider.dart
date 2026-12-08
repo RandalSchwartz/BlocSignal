@@ -89,9 +89,11 @@ class BlocSignalProvider<T extends BlocSignalBase<dynamic>>
   /// When [retentionPeriod] is non-null and greater than [Duration.zero],
   /// unmounting this provider defers calling `close()` on the owned
   /// [BlocSignal] for [retentionPeriod] instead of closing it immediately.
-  /// If a matching `BlocSignalProvider<T>` with the same [key] remounts before
-  /// the timer expires, the retained instance and its state are reclaimed
-  /// without re-invoking [create].
+  /// Only providers that opt into a positive [retentionPeriod] reclaim from
+  /// the internal `(T, key)` retention pool; providers with `null` or
+  /// [Duration.zero] never reclaim a parked instance and always invoke
+  /// [create]. Supply a distinct [key] (for example `ValueKey(itemId)`) on
+  /// parameterized pages or items so retained instances stay isolated per key.
   const BlocSignalProvider({
     required T Function(BuildContext context) this.create,
     this.child = const SizedBox.shrink(),
@@ -125,10 +127,13 @@ class BlocSignalProvider<T extends BlocSignalBase<dynamic>>
   /// provider unmounts.
   ///
   /// When `null` or [Duration.zero], the owned [BlocSignal] is closed
-  /// immediately on `dispose`. When positive, the [BlocSignal] is stored in an
-  /// internal `(T, key)` retention pool for [retentionPeriod] and reclaimed if
-  /// a matching `BlocSignalProvider<T>` with the same [key] remounts before
-  /// the timer expires.
+  /// immediately on `dispose`, and mounting or updating this provider never
+  /// reclaims a parked instance from the retention pool. When positive, the
+  /// [BlocSignal] is stored in an internal `(T, key)` retention pool for
+  /// [retentionPeriod] and reclaimed only if a matching `BlocSignalProvider<T>`
+  /// with the same [key] and a positive [retentionPeriod] remounts before the
+  /// timer expires. For parameterized pages or items, supply a distinct [key]
+  /// (for example `ValueKey(itemId)`) to isolate retained instances per item.
   ///
   /// Ignored by [BlocSignalProvider.value], which never owns or retains its
   /// provided instance.
@@ -320,6 +325,10 @@ class _BlocSignalProviderState<T extends BlocSignalBase<dynamic>>
   }
 
   T? _reclaimFromPool() {
+    final retention = widget.retentionPeriod;
+    if (retention == null || retention <= Duration.zero) {
+      return null;
+    }
     final entry = _retentionPool.remove(_poolKey);
     if (entry == null) return null;
     entry.timer.cancel();

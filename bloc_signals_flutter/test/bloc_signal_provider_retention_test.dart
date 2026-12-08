@@ -1113,4 +1113,292 @@ void main() {
       },
     );
   });
+
+  group('(Issue #553) BlocSignalProvider retention opt-in & key isolation', () {
+    testWidgets(
+      '(Issue #553: null opt-out) retentionPeriod: null mount does not '
+      'reclaim a parked instance and leaves the parked timer intact',
+      (tester) async {
+        late _CounterCubit parkedCubit;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            retentionPeriod: const Duration(seconds: 5),
+            create: (_) => parkedCubit = _CounterCubit(1),
+          ),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(parkedCubit.isClosed, isFalse);
+
+        var createCount = 0;
+        late _CounterCubit freshCubit;
+        _CounterCubit? mountedCubit;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            create: (_) {
+              createCount++;
+              return freshCubit = _CounterCubit(2);
+            },
+            child: Builder(
+              builder: (context) {
+                mountedCubit = context.read<_CounterCubit>();
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(createCount, 1);
+        expect(identical(mountedCubit, freshCubit), isTrue);
+        expect(mountedCubit!.stateValue, 2);
+        expect(parkedCubit.isClosed, isFalse);
+
+        // Unmount the non-retaining provider; freshCubit closes immediately,
+        // while parkedCubit remains parked until its 5s timer expires.
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(freshCubit.isClosed, isTrue);
+        expect(parkedCubit.isClosed, isFalse);
+
+        await tester.pump(const Duration(seconds: 4));
+        expect(parkedCubit.isClosed, isFalse);
+
+        await tester.pump(const Duration(seconds: 1));
+        expect(parkedCubit.isClosed, isTrue);
+      },
+    );
+
+    testWidgets(
+      '(Issue #553: zero opt-out) retentionPeriod: Duration.zero mount does '
+      'not reclaim a parked instance',
+      (tester) async {
+        late _CounterCubit parkedCubit;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            retentionPeriod: const Duration(seconds: 5),
+            create: (_) => parkedCubit = _CounterCubit(10),
+          ),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(parkedCubit.isClosed, isFalse);
+
+        var createCount = 0;
+        late _CounterCubit freshCubit;
+        _CounterCubit? mountedCubit;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            retentionPeriod: Duration.zero,
+            create: (_) {
+              createCount++;
+              return freshCubit = _CounterCubit(20);
+            },
+            child: Builder(
+              builder: (context) {
+                mountedCubit = context.read<_CounterCubit>();
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(createCount, 1);
+        expect(identical(mountedCubit, freshCubit), isTrue);
+        expect(mountedCubit!.stateValue, 20);
+        expect(parkedCubit.isClosed, isFalse);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(freshCubit.isClosed, isTrue);
+        await BlocSignalProvider.clearRetained();
+        expect(parkedCubit.isClosed, isTrue);
+      },
+    );
+
+    testWidgets(
+      '(Issue #553: didUpdateWidget opt-out) .value -> create: and '
+      'lazy: true -> lazy: false with retentionPeriod: null do not reclaim '
+      'a parked instance',
+      (tester) async {
+        // 1. .value -> create: with retentionPeriod: null
+        late _CounterCubit parkedForValueTransition;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            retentionPeriod: const Duration(seconds: 5),
+            create: (_) => parkedForValueTransition = _CounterCubit(100),
+          ),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(parkedForValueTransition.isClosed, isFalse);
+
+        final externalCubit = _CounterCubit(1);
+        addTearDown(externalCubit.close);
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>.value(
+            value: externalCubit,
+          ),
+        );
+
+        var valueToCreateCount = 0;
+        late _CounterCubit freshFromValue;
+        _CounterCubit? resolvedFromValue;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            create: (_) {
+              valueToCreateCount++;
+              return freshFromValue = _CounterCubit(2);
+            },
+            child: Builder(
+              builder: (context) {
+                resolvedFromValue = context.read<_CounterCubit>();
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(valueToCreateCount, 1);
+        expect(identical(resolvedFromValue, freshFromValue), isTrue);
+        expect(resolvedFromValue!.stateValue, 2);
+        expect(parkedForValueTransition.isClosed, isFalse);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(freshFromValue.isClosed, isTrue);
+        await BlocSignalProvider.clearRetained();
+        expect(parkedForValueTransition.isClosed, isTrue);
+
+        // 2. lazy: true -> lazy: false with retentionPeriod: null
+        late _CounterCubit parkedForLazyTransition;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            retentionPeriod: const Duration(seconds: 5),
+            create: (_) => parkedForLazyTransition = _CounterCubit(200),
+          ),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(parkedForLazyTransition.isClosed, isFalse);
+
+        var lazyCreateCount = 0;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            create: (_) {
+              lazyCreateCount++;
+              return _CounterCubit(3);
+            },
+          ),
+        );
+        expect(lazyCreateCount, 0);
+        expect(parkedForLazyTransition.isClosed, isFalse);
+
+        late _CounterCubit freshFromLazy;
+        _CounterCubit? resolvedFromLazy;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            lazy: false,
+            create: (_) {
+              lazyCreateCount++;
+              return freshFromLazy = _CounterCubit(4);
+            },
+            child: Builder(
+              builder: (context) {
+                resolvedFromLazy = context.read<_CounterCubit>();
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(lazyCreateCount, 1);
+        expect(identical(resolvedFromLazy, freshFromLazy), isTrue);
+        expect(resolvedFromLazy!.stateValue, 4);
+        expect(parkedForLazyTransition.isClosed, isFalse);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(freshFromLazy.isClosed, isTrue);
+        await BlocSignalProvider.clearRetained();
+        expect(parkedForLazyTransition.isClosed, isTrue);
+      },
+    );
+
+    testWidgets(
+      '(Issue #553: parameterized key isolation) distinct ValueKey(itemId) '
+      'isolates parameterized providers that both opt into retentionPeriod',
+      (tester) async {
+        late _CounterCubit item1First;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            key: const ValueKey<int>(1),
+            lazy: false,
+            retentionPeriod: const Duration(seconds: 5),
+            create: (_) => item1First = _CounterCubit(101),
+          ),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(item1First.isClosed, isFalse);
+
+        // Mount item 2 with its own ValueKey(2); it must not reclaim item 1.
+        var item2CreateCount = 0;
+        late _CounterCubit item2Instance;
+        _CounterCubit? resolvedItem2;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            key: const ValueKey<int>(2),
+            lazy: false,
+            retentionPeriod: const Duration(seconds: 5),
+            create: (_) {
+              item2CreateCount++;
+              return item2Instance = _CounterCubit(202);
+            },
+            child: Builder(
+              builder: (context) {
+                resolvedItem2 = context.read<_CounterCubit>();
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(item2CreateCount, 1);
+        expect(identical(resolvedItem2, item2Instance), isTrue);
+        expect(resolvedItem2!.stateValue, 202);
+        expect(item1First.isClosed, isFalse);
+
+        // Unmount item 2 and remount item 1; item 1 reclaims its own instance.
+        await tester.pumpWidget(const SizedBox.shrink());
+        expect(item2Instance.isClosed, isFalse);
+
+        var item1RemountCreateCount = 0;
+        _CounterCubit? resolvedItem1;
+        await tester.pumpWidget(
+          BlocSignalProvider<_CounterCubit>(
+            key: const ValueKey<int>(1),
+            lazy: false,
+            retentionPeriod: const Duration(seconds: 5),
+            create: (_) {
+              item1RemountCreateCount++;
+              return _CounterCubit(999);
+            },
+            child: Builder(
+              builder: (context) {
+                resolvedItem1 = context.read<_CounterCubit>();
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(item1RemountCreateCount, 0);
+        expect(identical(resolvedItem1, item1First), isTrue);
+        expect(resolvedItem1!.stateValue, 101);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await BlocSignalProvider.clearRetained();
+        expect(item1First.isClosed, isTrue);
+        expect(item2Instance.isClosed, isTrue);
+      },
+    );
+  });
 }

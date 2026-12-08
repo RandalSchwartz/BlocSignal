@@ -48,7 +48,7 @@ class ReportedLint {
 
 const String _defaultPreamble =
     "import 'package:bloc_signals/bloc_signals.dart'; "
-    "import 'package:flutter/widgets.dart'; ";
+    "import 'package:bloc_signals_flutter/bloc_signals_flutter.dart'; ";
 
 Directory? _tempWorkspaceDir;
 AnalysisContextCollection? _contextCollection;
@@ -163,6 +163,18 @@ AnalysisContextCollection _getOrCreateCollection() {
     {
       "name": "flutter",
       "rootUri": "../flutter",
+      "packageUri": "lib/",
+      "languageVersion": "3.5"
+    },
+    {
+      "name": "provider",
+      "rootUri": "../provider",
+      "packageUri": "lib/",
+      "languageVersion": "3.5"
+    },
+    {
+      "name": "flutter_bloc",
+      "rootUri": "../flutter_bloc",
       "packageUri": "lib/",
       "languageVersion": "3.5"
     },
@@ -465,12 +477,7 @@ class HydratedBlocSignal<Event, State> extends BlocSignal<Event, State>
   File(_joinPath([jasprLibDir.path, 'jaspr.dart'])).writeAsStringSync('''
 class Component {}
 
-class BuildContext {
-  T read<T>() => throw UnimplementedError();
-  T watch<T>() => throw UnimplementedError();
-  R select<B, R>(R Function(B bloc) selector) => throw UnimplementedError();
-  S value<B, S>() => throw UnimplementedError();
-}
+class BuildContext {}
 
 abstract class StatelessComponent extends Component {
   Component build(BuildContext context);
@@ -496,6 +503,13 @@ import 'package:jaspr/jaspr.dart';
 
 export 'package:bloc_signals/bloc_signals.dart';
 export 'package:jaspr/jaspr.dart';
+
+extension BlocSignalJasprBuildContextX on BuildContext {
+  T read<T>() => throw UnimplementedError();
+  T watch<T>() => throw UnimplementedError();
+  R select<B, R>(R Function(B bloc) selector) => throw UnimplementedError();
+  S value<B, S>() => throw UnimplementedError();
+}
 
 class BlocSignalProvider<T> extends Component {
   BlocSignalProvider({
@@ -572,12 +586,7 @@ class ValueListenable<T> extends Listenable {
 class ValueNotifier<T> extends ValueListenable<T> {
   ValueNotifier(T value);
 }
-class BuildContext {
-  T read<T>() => throw UnimplementedError();
-  T watch<T>() => throw UnimplementedError();
-  R select<B, R>(R Function(B bloc) selector) => throw UnimplementedError();
-  S value<B, S>() => throw UnimplementedError();
-}
+class BuildContext {}
 
 class Widget {}
 class StatelessWidget extends Widget {}
@@ -598,36 +607,6 @@ class Button extends Widget {
 class ElevatedButton extends Widget {
   ElevatedButton({void Function()? onPressed, Widget? child});
 }
-class BlocSignalProvider<T> extends Widget {
-  BlocSignalProvider({
-    T Function(BuildContext context)? create,
-    Widget? child,
-  });
-  BlocSignalProvider.value({
-    T? value,
-    Widget? child,
-  });
-  static T of<T>(BuildContext context, {bool listen = false}) =>
-      throw UnimplementedError();
-}
-class BlocSignalListener<B, S> extends Widget {
-  BlocSignalListener({
-    void Function(BuildContext context, S state)? listener,
-    Widget? child,
-  });
-}
-class MultiBlocSignalProvider extends Widget {
-  MultiBlocSignalProvider({
-    required List<BlocSignalProvider<dynamic>> providers,
-    required Widget child,
-  });
-}
-class MultiBlocSignalListener extends Widget {
-  MultiBlocSignalListener({
-    required List<BlocSignalListener<dynamic, dynamic>> listeners,
-    required Widget child,
-  });
-}
 ''');
 
   final blocFlutterLibDir = Directory(
@@ -640,6 +619,47 @@ import 'package:flutter/widgets.dart';
 
 export 'package:bloc_signals/bloc_signals.dart';
 export 'package:flutter/widgets.dart';
+
+extension BlocSignalBuildContextX on BuildContext {
+  T read<T>() => throw UnimplementedError();
+  T watch<T>() => throw UnimplementedError();
+  R select<B, R>(R Function(B bloc) selector) => throw UnimplementedError();
+  S value<B, S>() => throw UnimplementedError();
+}
+
+class BlocSignalProvider<T> extends Widget {
+  BlocSignalProvider({
+    T Function(BuildContext context)? create,
+    Widget? child,
+  });
+  BlocSignalProvider.value({
+    T? value,
+    Widget? child,
+  });
+  static T of<T>(BuildContext context, {bool listen = false}) =>
+      throw UnimplementedError();
+}
+
+class BlocSignalListener<B, S> extends Widget {
+  BlocSignalListener({
+    void Function(BuildContext context, S state)? listener,
+    Widget? child,
+  });
+}
+
+class MultiBlocSignalProvider extends Widget {
+  MultiBlocSignalProvider({
+    required List<BlocSignalProvider<dynamic>> providers,
+    required Widget child,
+  });
+}
+
+class MultiBlocSignalListener extends Widget {
+  MultiBlocSignalListener({
+    required List<BlocSignalListener<dynamic, dynamic>> listeners,
+    required Widget child,
+  });
+}
 
 class ListenableBlocSignal<T> extends CubitSignal<T> {
   ListenableBlocSignal(
@@ -669,6 +689,91 @@ extension ValueListenableBlocSignalX<T> on ValueListenable<T> {
 extension BlocSignalValueListenableX<T> on BlocSignalBase<T> {
   ValueListenable<T> toValueListenable() =>
       ValueNotifier<T>(stateValue);
+}
+''');
+
+  final providerLibDir = Directory(_joinPath([rootPath, 'provider', 'lib']))
+    ..createSync(recursive: true);
+  File(_joinPath([providerLibDir.path, 'provider.dart'])).writeAsStringSync('''
+import 'package:flutter/widgets.dart';
+
+class ChangeNotifier extends Listenable {
+  void notifyListeners() {}
+}
+
+class Provider<T> extends Widget {
+  Provider({
+    T Function(BuildContext context)? create,
+    Widget? child,
+  });
+  Provider.value({
+    T? value,
+    Widget? child,
+  });
+}
+
+extension ProviderReadContext on BuildContext {
+  T read<T>() => throw UnimplementedError();
+}
+
+extension ProviderWatchContext on BuildContext {
+  T watch<T>() => throw UnimplementedError();
+}
+
+extension ProviderSelectContext on BuildContext {
+  R select<T, R>(R Function(T value) selector) => throw UnimplementedError();
+}
+''');
+
+  final flutterBlocLibDir = Directory(
+    _joinPath([rootPath, 'flutter_bloc', 'lib']),
+  )..createSync(recursive: true);
+  File(_joinPath([flutterBlocLibDir.path, 'flutter_bloc.dart']))
+      .writeAsStringSync('''
+import 'package:flutter/widgets.dart';
+
+abstract class BlocBase<State> {
+  BlocBase(State initialState);
+  State get state => throw UnimplementedError();
+  void emit(State state) {}
+  Future<void> close() async {}
+}
+
+abstract class Cubit<State> extends BlocBase<State> {
+  Cubit(super.initialState);
+}
+
+abstract class Bloc<Event, State> extends BlocBase<State> {
+  Bloc(super.initialState);
+  void add(Event event) {}
+}
+
+class BlocProvider<T extends BlocBase<Object?>> extends Widget {
+  BlocProvider({
+    T Function(BuildContext context)? create,
+    Widget? child,
+  });
+  BlocProvider.value({
+    required T value,
+    Widget? child,
+  });
+  static T of<T extends BlocBase<Object?>>(
+    BuildContext context, {
+    bool listen = false,
+  }) =>
+      throw UnimplementedError();
+}
+
+extension FlutterBlocReadContext on BuildContext {
+  T read<T>() => throw UnimplementedError();
+}
+
+extension FlutterBlocWatchContext on BuildContext {
+  T watch<T>() => throw UnimplementedError();
+}
+
+extension FlutterBlocSelectContext on BuildContext {
+  R select<T, R>(R Function(T value) selector) => throw UnimplementedError();
 }
 ''');
 
@@ -710,7 +815,9 @@ extension BlocSignalValueListenableX<T> on BlocSignalBase<T> {
 bool _hasPackageImport(String sourceCode) =>
     sourceCode.contains("import 'package:bloc_signals") ||
     sourceCode.contains("import 'package:signals_core/") ||
-    sourceCode.contains("import 'package:preact_signals/");
+    sourceCode.contains("import 'package:preact_signals/") ||
+    sourceCode.contains("import 'package:provider/") ||
+    sourceCode.contains("import 'package:flutter_bloc/");
 
 /// Runs [rule] against the semantically resolved AST of [sourceCode] and
 /// returns all diagnostics reported via [DiagnosticReporter].

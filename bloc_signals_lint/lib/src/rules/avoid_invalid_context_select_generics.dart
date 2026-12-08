@@ -57,6 +57,9 @@ class _Visitor extends SimpleAstVisitor<void> {
   void visitMethodInvocation(MethodInvocation node) {
     if (node.methodName.name != 'select') return;
     if (!BlocContainerUtils.isBuildContextReceiver(node.target)) return;
+    if (!BlocContainerUtils.isBlocSignalsUiElement(node.methodName.element)) {
+      return;
+    }
 
     final typeArguments = node.typeArguments;
     if (typeArguments == null || typeArguments.arguments.length != 2) {

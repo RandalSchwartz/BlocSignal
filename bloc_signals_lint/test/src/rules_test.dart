@@ -1043,9 +1043,9 @@ mixin CartPricing on CubitSignal<int> {
 sealed class CounterEvent {}
 
 mixin CounterMixin on BlocSignal<CounterEvent, int> {
-  void forceSet(CubitSignal<int> other) {
+  void forceSet() {
     emit(1);
-    other.emit(2);
+    this.emit(2);
   }
 }
 ''';
@@ -1737,7 +1737,9 @@ class W {
     return Object();
   }
 }
-class CounterBloc {}
+class CounterBloc extends CubitSignal<int> {
+  CounterBloc() : super(initialState: 0);
+}
 ''';
       expect(
         await runLintRule(
@@ -1840,4 +1842,120 @@ class FakeBloc implements HydratedBloc {
       );
     });
   });
+
+  group(
+    '(Issue #555) AvoidDirectSignalMutationOutsideBloc Receiver Ownership',
+    () {
+      test('(Issue #555) flags otherCubit.emit, otherCubit..emit, and '
+          'this.otherCubit.emit inside containers and mixins while allowing '
+          'emit, this.emit, this..emit, and super.emit', () async {
+        const badCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+}
+
+class HostCubit extends CubitSignal<int> {
+  HostCubit(this.otherCubit) : super(initialState: 0);
+  final CounterCubit otherCubit;
+
+  void mutateOther() {
+    otherCubit.emit(1);
+    otherCubit..emit(2);
+    this.otherCubit.emit(3);
+  }
+}
+
+sealed class HostEvent {}
+
+class HostBloc extends BlocSignal<HostEvent, int> {
+  HostBloc() : super(initialState: 0);
+
+  void mutateOther(CounterCubit other) {
+    other.emit(4);
+  }
+}
+
+mixin HostMixin on CubitSignal<int> {
+  void mutateOther(CounterCubit other) {
+    other.emit(5);
+  }
+}
+''';
+        final badLints = await runLintRule(
+          AvoidDirectSignalMutationOutsideBloc(),
+          badCode,
+        );
+        expect(badLints, hasLength(5));
+        expect(badLints.every((l) => l.lexeme == 'emit'), isTrue);
+
+        const goodCode = '''
+class BaseCubit extends CubitSignal<int> {
+  BaseCubit() : super(initialState: 0);
+}
+
+class ChildCubit extends BaseCubit {
+  void increment() {
+    emit(1);
+    this.emit(2);
+    this..emit(3);
+    super.emit(4);
+  }
+}
+
+mixin ChildMixin on CubitSignal<int> {
+  void increment() {
+    emit(1);
+    this.emit(2);
+    this..emit(3);
+    super.emit(4);
+  }
+}
+''';
+        final goodLints = await runLintRule(
+          AvoidDirectSignalMutationOutsideBloc(),
+          goodCode,
+        );
+        expect(goodLints, isEmpty);
+      });
+
+      test('(Issue #555: BLOCKER-4) ignores flutter_bloc Cubit.emit(), '
+          'unrelated custom class .emit(), top-level emit(), and non-bloc '
+          'class implicit emit()', () async {
+        const nonBlocEmitCode = '''
+import 'package:bloc_signals/bloc_signals.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class LegacyCubit extends Cubit<int> {
+  LegacyCubit() : super(0);
+  void inc() => emit(1);
+}
+
+class CustomEmitter {
+  void emit(int value) {}
+}
+
+class NonBlocWithImplicitEmit {
+  void emit(int value) {}
+  void trigger() => emit(1);
+}
+
+void emit(int value) {}
+
+void caller(LegacyCubit legacy, CustomEmitter custom) {
+  legacy.emit(1);
+  custom.emit(2);
+  emit(3);
+  NonBlocWithImplicitEmit().trigger();
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidDirectSignalMutationOutsideBloc(),
+            nonBlocEmitCode,
+          ),
+          isEmpty,
+        );
+      });
+    },
+  );
 }

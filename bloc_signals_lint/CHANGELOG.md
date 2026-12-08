@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fix (lint)**: Scope `select`, `watch`, and `BlocSignalProvider` rules by package URI, allow fresh local variables in `create:`, and enforce `emit()` receiver ownership (#555).
 - **Fix (lint)**: Detect `FunctionExpressionInvocation` (`on<E>((event, emit) { ... })`), deduplicate `_PathState` at control-flow join points, handle `await for` suspension boundaries and `SwitchExpression` arms, use `BlocContainerUtils.isBlocContainerDeclaration`, and migrate `avoid_multiple_synchronous_emits` tests to `runLintRule` (#554).
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
 

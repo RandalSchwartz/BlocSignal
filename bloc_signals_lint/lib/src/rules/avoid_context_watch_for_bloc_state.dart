@@ -3,8 +3,9 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:bloc_signals_lint/src/utils/type_checker.dart';
+import 'package:bloc_signals_lint/src/utils/bloc_container_utils.dart';
 
 /// A lint rule that flags calling `context.watch<T>()` where `T` is a
 /// `BlocSignalBase` container inside Flutter widget `build()` methods.
@@ -28,11 +29,6 @@ class AvoidContextWatchForBlocState extends AnalysisRule {
         '"BlocSignalBuilder" for reactive UI rebuilds.',
   );
 
-  static const _blocSignalBaseChecker = TypeChecker.fromName(
-    'BlocSignalBase',
-    packageName: 'bloc_signals',
-  );
-
   @override
   LintCode get diagnosticCode => code;
 
@@ -53,33 +49,32 @@ class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     if (node.methodName.name != 'watch') return;
-
-    final target = node.target;
-    if (target == null) return;
-    final targetSource = target.toSource();
-    final targetType = target.staticType;
-    final isContext =
-        targetSource == 'context' ||
-        targetSource.endsWith('context') ||
-        (targetType != null &&
-            targetType.getDisplayString().contains('BuildContext'));
-    if (!isContext) return;
+    if (!BlocContainerUtils.isBuildContextReceiver(node.target)) return;
+    if (!BlocContainerUtils.isBlocSignalsUiElement(node.methodName.element)) {
+      return;
+    }
 
     final typeArgs = node.typeArguments?.arguments;
     if (typeArgs == null || typeArgs.isEmpty) return;
 
     final typeArg = typeArgs.first;
     final typeName = typeArg.toSource();
-
     final staticType = typeArg.type;
-    final isBloc =
-        (staticType != null &&
-            AvoidContextWatchForBlocState._blocSignalBaseChecker
-                .isAssignableFromType(staticType)) ||
-        typeName.endsWith('Bloc') ||
-        typeName.endsWith('Cubit') ||
-        typeName.endsWith('BlocSignal') ||
-        typeName.endsWith('CubitSignal');
+
+    final bool isBloc;
+    if (staticType != null &&
+        staticType is! DynamicType &&
+        staticType is! InvalidType) {
+      isBloc = BlocContainerUtils.blocSignalBaseChecker.isAssignableFromType(
+        staticType,
+      );
+    } else {
+      isBloc =
+          typeName.endsWith('Bloc') ||
+          typeName.endsWith('Cubit') ||
+          typeName.endsWith('BlocSignal') ||
+          typeName.endsWith('CubitSignal');
+    }
 
     if (!isBloc) return;
 

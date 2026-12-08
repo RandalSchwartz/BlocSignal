@@ -1,4 +1,5 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:bloc_signals_lint/src/utils/type_checker.dart';
 
@@ -75,6 +76,18 @@ abstract final class BlocContainerUtils {
   static const jasprStateChecker = TypeChecker.fromName(
     'State',
     packageName: 'jaspr',
+  );
+
+  /// Matches `BlocSignalProvider` from `package:bloc_signals_flutter`.
+  static const flutterBlocSignalProviderChecker = TypeChecker.fromName(
+    'BlocSignalProvider',
+    packageName: 'bloc_signals_flutter',
+  );
+
+  /// Matches `BlocSignalProvider` from `package:bloc_signals_jaspr`.
+  static const jasprBlocSignalProviderChecker = TypeChecker.fromName(
+    'BlocSignalProvider',
+    packageName: 'bloc_signals_jaspr',
   );
 
   static const _blocHostNames = <String>{
@@ -187,6 +200,35 @@ abstract final class BlocContainerUtils {
   /// explicit `this` expression.
   static bool isSelfOrUnqualifiedTarget(Expression? realTarget) {
     return realTarget == null || realTarget is ThisExpression;
+  }
+
+  /// Returns `true` if [realTarget] is `null` (implicit `this`), an explicit
+  /// `this` expression, or a `super` expression.
+  static bool isSelfOrSuperTarget(Expression? realTarget) {
+    return realTarget == null ||
+        realTarget is ThisExpression ||
+        realTarget is SuperExpression;
+  }
+
+  /// Returns `true` if [element] is `null` (unresolved) or declared in
+  /// `package:bloc_signals_flutter` or `package:bloc_signals_jaspr`.
+  static bool isBlocSignalsUiElement(Element? element) {
+    if (element == null) return true;
+    final uri = element.library?.uri;
+    if (uri == null) return true;
+    if (!uri.isScheme('package') || uri.pathSegments.isEmpty) return false;
+    final pkg = uri.pathSegments.first;
+    return pkg == 'bloc_signals_flutter' || pkg == 'bloc_signals_jaspr';
+  }
+
+  /// Returns `true` if [type] is `BlocSignalProvider` from
+  /// `package:bloc_signals_flutter` or `package:bloc_signals_jaspr`.
+  static bool isBlocSignalProviderType(DartType? type) {
+    if (type == null || type is InvalidType || type is DynamicType) {
+      return false;
+    }
+    return flutterBlocSignalProviderChecker.isExactlyType(type) ||
+        jasprBlocSignalProviderChecker.isExactlyType(type);
   }
 
   /// Returns `true` if [target] resolves to a Flutter or Jaspr `BuildContext`,

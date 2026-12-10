@@ -1525,4 +1525,2280 @@ class CounterCubit extends CubitSignal<int> {
       expect(lints.single.offset, equals(badCode.indexOf('_hPartial(A())')));
     });
   });
+
+  group('(Issue #580) pattern variable declarations and statement await '
+      'propagation', () {
+    test('allows exact Issue #580 record destructuring with await', () async {
+      const goodCode = '''
+sealed class CatalogState {}
+class CatalogLoading extends CatalogState {}
+class CatalogLoaded extends CatalogState {
+  CatalogLoaded(this.items, this.categories);
+  final List<String> items;
+  final List<String> categories;
+}
+
+class CatalogCubit extends CubitSignal<CatalogState> {
+  CatalogCubit() : super(initialState: CatalogLoading());
+
+  Future<List<String>> _getItems() async => ['a'];
+  Future<List<String>> _getCategories() async => ['b'];
+
+  Future<void> load() async {
+    emit(CatalogLoading());
+    final (items, categories) = await (_getItems(), _getCategories()).wait;
+    emit(CatalogLoaded(items, categories));
+  }
+}
+''';
+      final diagnostics = await runLintRule(
+        AvoidMultipleSynchronousEmits(),
+        goodCode,
+      );
+      expect(diagnostics, isEmpty);
+    });
+
+    test(
+      'allows destructuring patterns and pattern assignment with await',
+      () async {
+        const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<({int a, List<int> b})> _fetchRecord() async => (a: 1, b: [2, 3]);
+  Future<(int, int)> _fetchPair() async => (4, 5);
+
+  Future<void> destructure() async {
+    emit(1);
+    var (:a, b: [c, _]) = await _fetchRecord();
+    emit(a + c);
+  }
+
+  Future<void> assignPattern() async {
+    var a = 0;
+    var b = 0;
+    emit(1);
+    (a, b) = await _fetchPair();
+    emit(a + b);
+  }
+}
+''';
+        final diagnostics = await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodCode,
+        );
+        expect(diagnostics, isEmpty);
+      },
+    );
+
+    test('flags synchronous double-emit across and inside '
+        'PatternVariableDeclarationStatement', () async {
+      const beforeAndInside = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitAndReturn() {
+    emit(2);
+    return 2;
+  }
+
+  void run() {
+    emit(1);
+    final (a, b) = (_emitAndReturn(), 2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), beforeAndInside),
+        hasLength(1),
+      );
+
+      const insideAndAfter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitAndReturn() {
+    emit(2);
+    return 2;
+  }
+
+  void run() {
+    final (a, b) = (_emitAndReturn(), 2);
+    emit(3);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), insideAndAfter),
+        hasLength(1),
+      );
+
+      const bothInside = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitA() {
+    emit(1);
+    return 1;
+  }
+
+  int _emitB() {
+    emit(2);
+    return 2;
+  }
+
+  void run() {
+    final (a, b) = (_emitA(), _emitB());
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), bothInside),
+        hasLength(1),
+      );
+    });
+
+    test(
+      'handles LabeledStatement await and synchronous double-emit',
+      () async {
+        const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  Future<void> run() async {
+    emit(1);
+    outer:
+    await _pause();
+    emit(2);
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidMultipleSynchronousEmits(), goodCode),
+          isEmpty,
+        );
+
+        const badCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run() {
+    emit(1);
+    outer:
+    emit(2);
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidMultipleSynchronousEmits(), badCode),
+          hasLength(1),
+        );
+      },
+    );
+
+    test(
+      'handles WhileStatement and DoStatement condition await and synchronous '
+      'double-emit',
+      () async {
+        const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _hasNext() async => false;
+
+  Future<void> runWhile() async {
+    emit(1);
+    while (await _hasNext()) {}
+    emit(2);
+  }
+
+  Future<void> runDo() async {
+    do {
+      emit(1);
+    } while (await _hasNext());
+    emit(2);
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidMultipleSynchronousEmits(), goodCode),
+          isEmpty,
+        );
+
+        const badWhile = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(2);
+    return false;
+  }
+
+  void run() {
+    emit(1);
+    while (_emitCond()) {}
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidMultipleSynchronousEmits(), badWhile),
+          hasLength(1),
+        );
+
+        const badDo = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(2);
+    return false;
+  }
+
+  void run() {
+    emit(1);
+    do {} while (_emitCond());
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidMultipleSynchronousEmits(), badDo),
+          hasLength(1),
+        );
+      },
+    );
+
+    test('handles ForParts initializer, condition, and updater await and '
+        'synchronous double-emit', () async {
+      const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<int> _init() async => 0;
+  Future<bool> _cond(int i) async => i < 1;
+  Future<int> _step(int i) async => i + 1;
+
+  Future<void> runInit() async {
+    emit(1);
+    for (var i = await _init(); i < 0; i++) {}
+    emit(2);
+  }
+
+  Future<void> runCond() async {
+    emit(1);
+    for (var i = 0; await _cond(i); i++) {}
+    emit(2);
+  }
+
+  Future<void> runUpdater() async {
+    for (var i = 0; i < 1; i = await _step(i)) {
+      emit(i);
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), goodCode),
+        isEmpty,
+      );
+
+      const badInit = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitInit() {
+    emit(2);
+    return 0;
+  }
+
+  void run() {
+    emit(1);
+    for (var i = _emitInit(); i < 0; i++) {}
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badInit),
+        hasLength(1),
+      );
+
+      const badCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(2);
+    return false;
+  }
+
+  void run() {
+    emit(1);
+    for (var i = 0; _emitCond(); i++) {}
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badCond),
+        hasLength(1),
+      );
+
+      const badUpdater = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitStep(int i) {
+    emit(2);
+    return i + 1;
+  }
+
+  void run() {
+    emit(1);
+    for (var i = 0; i < 1; i = _emitStep(i)) {}
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badUpdater),
+        hasLength(1),
+      );
+    });
+
+    test('handles IfStatement.caseClause when guard await and synchronous '
+        'double-emit', () async {
+      const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _check(int v) async => v > 0;
+
+  Future<void> run(Object x) async {
+    emit(1);
+    if (x case int v when await _check(v)) {
+      emit(v);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), goodCode),
+        isEmpty,
+      );
+
+      const badCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCheck(int v) {
+    emit(2);
+    return v > 0;
+  }
+
+  void run(Object x) {
+    emit(1);
+    if (x case int v when _emitCheck(v)) {}
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badCode),
+        hasLength(1),
+      );
+    });
+
+    test(
+      'handles SwitchPatternCase when guard await and synchronous double-emit',
+      () async {
+        const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _check(int v) async => v > 0;
+
+  Future<void> run(Object x) async {
+    emit(1);
+    switch (x) {
+      case int v when await _check(v):
+        emit(v);
+      default:
+        break;
+    }
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidMultipleSynchronousEmits(), goodCode),
+          isEmpty,
+        );
+
+        const badCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCheck(int v) {
+    emit(2);
+    return v > 0;
+  }
+
+  void run(Object x) {
+    emit(1);
+    switch (x) {
+      case int v when _emitCheck(v):
+        break;
+      default:
+        break;
+    }
+  }
+}
+''';
+        expect(
+          await runLintRule(AvoidMultipleSynchronousEmits(), badCode),
+          hasLength(1),
+        );
+      },
+    );
+
+    test('handles YieldStatement and AssertStatement await and synchronous '
+        'double-emit', () async {
+      const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<int> _next() async => 1;
+
+  Stream<int> gen() async* {
+    emit(1);
+    yield await _next();
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), goodCode),
+        isEmpty,
+      );
+
+      const badAssertAwaitCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _ok() async => true;
+
+  Future<void> checkAssertCond() async {
+    emit(1);
+    assert(await _ok());
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badAssertAwaitCond),
+        hasLength(1),
+      );
+
+      const badAssertAwaitMsg = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<String> _msg() async => 'ok';
+
+  Future<void> checkAssertMsg() async {
+    emit(1);
+    assert(true, await _msg());
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badAssertAwaitMsg),
+        hasLength(1),
+      );
+
+      const badAssertShortCircuitDouble = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitA() {
+    emit(1);
+    return true;
+  }
+
+  bool _emitB() {
+    emit(2);
+    return true;
+  }
+
+  void run() {
+    assert(_emitA() && _emitB());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badAssertShortCircuitDouble,
+        ),
+        hasLength(1),
+      );
+
+      const badAssertTryCatch = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _ok() async => true;
+
+  Future<void> run() async {
+    emit(1);
+    try {
+      assert(await _ok());
+    } catch (_) {
+      emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badAssertTryCatch),
+        hasLength(1),
+      );
+
+      const badYield = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitVal() {
+    emit(2);
+    return 2;
+  }
+
+  Stream<int> gen() async* {
+    emit(1);
+    yield _emitVal();
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badYield),
+        hasLength(1),
+      );
+
+      const badAssertCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(2);
+    return true;
+  }
+
+  void run() {
+    emit(1);
+    assert(_emitCond());
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badAssertCond),
+        hasLength(1),
+      );
+
+      const badAssertMsg = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  String _emitMsg() {
+    emit(2);
+    return 'msg';
+  }
+
+  void run() {
+    emit(1);
+    assert(true, _emitMsg());
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badAssertMsg),
+        hasLength(1),
+      );
+    });
+
+    test('flags IfStatement pattern mismatch fallthrough and else after await '
+        'when guard (Issue #580: BLOCKER-1)', () async {
+      const badFallthrough = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _check(int v) async => v > 0;
+
+  Future<void> run(Object x) async {
+    emit(1);
+    if (x case int v when await _check(v)) {
+      return;
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badFallthrough),
+        hasLength(1),
+      );
+
+      const badElse = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _check(int v) async => v > 0;
+
+  Future<void> run(Object x) async {
+    emit(1);
+    if (x case int v when await _check(v)) {
+      emit(v);
+    } else {
+      emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badElse),
+        hasLength(1),
+      );
+    });
+
+    test('tracks breakLabel and continueLabel across LabeledStatement and '
+        'nested loops (Issue #580: BLOCKER-2)', () async {
+      const badLabeledBreak = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run() {
+    done: {
+      emit(1);
+      break done;
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badLabeledBreak),
+        hasLength(1),
+      );
+
+      const badNestedBreakOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(List<int> items) {
+    outer:
+    for (final a in items) {
+      for (final b in items) {
+        emit(a + b);
+        break outer;
+      }
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badNestedBreakOuter),
+        hasLength(1),
+      );
+
+      const badNestedContinueOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(List<int> items) {
+    outer:
+    for (final a in items) {
+      for (final b in items) {
+        emit(a + b);
+        continue outer;
+      }
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badNestedContinueOuter,
+        ),
+        hasLength(1),
+      );
+
+      const goodNestedContinueOuterWithAwait = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  Future<void> run(List<int> items) async {
+    outer:
+    for (var i = 0; i < items.length; await _pause(), i++) {
+      for (final b in items) {
+        emit(b);
+        continue outer;
+      }
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodNestedContinueOuterWithAwait,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('preserves zero-iteration exit path on loops with non-true condition '
+        '(Issue #580: BLOCKER-3)', () async {
+      const badForZeroIter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<int> _step(int i) async => i + 1;
+
+  Future<void> run(int n) async {
+    emit(1);
+    for (var i = 0; i < n; i = await _step(i)) {}
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badForZeroIter),
+        hasLength(1),
+      );
+
+      const badWhileZeroIter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  Future<void> run(bool cond) async {
+    emit(1);
+    while (cond) {
+      await _pause();
+      return;
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badWhileZeroIter),
+        hasLength(1),
+      );
+    });
+
+    test('covers ForPartsWithExpression and ForPartsWithPattern '
+        '(Issue #580: BLOCKER-5)', () async {
+      const goodCode = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<int> _init() async => 0;
+  Future<(int, int)> _initPair() async => (0, 1);
+
+  Future<void> runExpr() async {
+    var i = 0;
+    emit(1);
+    for (i = await _init(); i < 1; i++) {}
+    emit(2);
+  }
+
+  void runEmptyInit() {
+    var i = 0;
+    for (; i < 1; i++) {
+      break;
+    }
+    emit(1);
+  }
+
+  Future<void> runPattern() async {
+    emit(1);
+    for (var (a, b) = await _initPair(); a < 1; a++) {}
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), goodCode),
+        isEmpty,
+      );
+
+      const badExpr = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitInit() {
+    emit(2);
+    return 0;
+  }
+
+  void run() {
+    var i = 0;
+    emit(1);
+    for (i = _emitInit(); i < 0; i++) {}
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badExpr),
+        hasLength(1),
+      );
+
+      const badPattern = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  (int, int) _emitPair() {
+    emit(2);
+    return (0, 1);
+  }
+
+  void run() {
+    emit(1);
+    for (var (a, b) = _emitPair(); a < 0; a++) {}
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badPattern),
+        hasLength(1),
+      );
+    });
+
+    test('re-evaluates ForParts.updaters and DoStatement.condition across '
+        'iteration 2 (Issue #580: BLOCKER-6)', () async {
+      const badDoWhileCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(1);
+    return true;
+  }
+
+  void run() {
+    do {} while (_emitCond());
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badDoWhileCond),
+        hasLength(1),
+      );
+
+      const badForUpdater = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  void run() {
+    for (var i = 0; i < 2; i = _emitStep(i)) {}
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badForUpdater),
+        hasLength(1),
+      );
+    });
+
+    test('carries over empty SwitchPatternCase when guard state into next case '
+        '(Issue #580: BLOCKER-7)', () async {
+      const badFallthrough = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitGuard() {
+    emit(1);
+    return true;
+  }
+
+  void run(int x) {
+    switch (x) {
+      case 1 when _emitGuard():
+      case 2:
+        emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badFallthrough),
+        hasLength(1),
+      );
+
+      const badTrailingEmptyCase = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitGuard() {
+    emit(1);
+    return true;
+  }
+
+  void run(int x) {
+    switch (x) {
+      case 1 when _emitGuard():
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badTrailingEmptyCase,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('preserves carryOver fallthrough state across await in next case '
+        'when guard (Issue #580)', () async {
+      const badPriorEmitFallthrough = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _check() async => true;
+
+  Future<void> run(int x) async {
+    emit(1);
+    switch (x) {
+      case 1:
+      case 2 when await _check():
+        emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badPriorEmitFallthrough,
+        ),
+        hasLength(1),
+      );
+
+      const badGuardEmitFallthrough = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitGuard() {
+    emit(1);
+    return true;
+  }
+
+  Future<bool> _check() async => true;
+
+  Future<void> run(int x) async {
+    switch (x) {
+      case 1 when _emitGuard():
+      case 2 when await _check():
+        emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badGuardEmitFallthrough,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('ignores await inside AssertStatement when scanning helper bodies '
+        '(Issue #580)', () async {
+      const badHelperAssertCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _ok() async => true;
+
+  Future<void> _helper() async {
+    assert(await _ok());
+    emit(2);
+  }
+
+  void run() {
+    emit(1);
+    _helper();
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badHelperAssertCond),
+        hasLength(1),
+      );
+
+      const badHelperAssertMsg = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<String> _msg() async => 'ok';
+
+  Future<void> _helper() async {
+    assert(true, await _msg());
+    emit(2);
+  }
+
+  void run() {
+    emit(1);
+    _helper();
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badHelperAssertMsg),
+        hasLength(1),
+      );
+    });
+
+    test('handles labeled break outer inside SwitchStatement nested in '
+        'labeled loop and labeled block (Issue #580)', () async {
+      const goodLoopBreakOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(int x) {
+    outer:
+    for (var i = 0; i < 1; i++) {
+      switch (x) {
+        case 1:
+          emit(1);
+          break outer;
+        default:
+          return;
+      }
+      emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), goodLoopBreakOuter),
+        isEmpty,
+      );
+
+      const badLoopBreakOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(int x) {
+    outer:
+    for (var i = 0; i < 1; i++) {
+      switch (x) {
+        case 1:
+          emit(1);
+          break outer;
+        default:
+          break;
+      }
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badLoopBreakOuter),
+        hasLength(1),
+      );
+
+      const goodBlockBreakOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(int x) {
+    outer:
+    {
+      switch (x) {
+        case 1:
+          emit(1);
+          break outer;
+        default:
+          break;
+      }
+      emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), goodBlockBreakOuter),
+        isEmpty,
+      );
+
+      const badBlockBreakOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(int x) {
+    outer:
+    {
+      switch (x) {
+        case 1:
+          emit(1);
+          break outer;
+        default:
+          break;
+      }
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badBlockBreakOuter),
+        hasLength(1),
+      );
+    });
+
+    test('propagates failed SwitchPatternCase when guard state into '
+        'subsequent cases and post-switch fallthrough (Issue #580)', () async {
+      const badFailedWhenToDefault = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitGuard() {
+    emit(1);
+    return false;
+  }
+
+  void run(Object x) {
+    switch (x) {
+      case int v when _emitGuard():
+        return;
+      default:
+        emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badFailedWhenToDefault,
+        ),
+        hasLength(1),
+      );
+
+      const badFailedWhenNoDefault = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitGuard() {
+    emit(1);
+    return false;
+  }
+
+  void run(Object x) {
+    switch (x) {
+      case int v when _emitGuard():
+        return;
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badFailedWhenNoDefault,
+        ),
+        hasLength(1),
+      );
+
+      const badFailedWhenToNextWhen = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitGuard1() {
+    emit(1);
+    return false;
+  }
+
+  bool _emitGuard2() {
+    emit(2);
+    return true;
+  }
+
+  void run(Object x) {
+    switch (x) {
+      case int v when _emitGuard1():
+      case num n when _emitGuard2():
+        return;
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badFailedWhenToNextWhen,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('handles nested LabeledStatement break outer across inner and outer '
+        'labeled blocks (Issue #580)', () async {
+      const goodNestedLabeledBlocks = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run() {
+    outer:
+    {
+      inner:
+      {
+        emit(1);
+        break outer;
+      }
+      emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodNestedLabeledBlocks,
+        ),
+        isEmpty,
+      );
+
+      const badNestedLabeledBlocks = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run() {
+    outer:
+    {
+      inner:
+      {
+        emit(1);
+        break outer;
+      }
+      emit(2);
+    }
+    emit(3);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badNestedLabeledBlocks,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('handles iteration-2 continue into synchronous updaters/condition '
+        'and continue outer across await (Issue #580)', () async {
+      const badForContinueUpdater = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  void run(bool cond) {
+    for (var i = 0; i < 2; i = _emitStep(i)) {
+      if (cond) {
+        continue;
+      }
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badForContinueUpdater,
+        ),
+        hasLength(1),
+      );
+
+      const badDoWhileContinueCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(1);
+    return true;
+  }
+
+  void run(bool cond) {
+    do {
+      if (cond) {
+        continue;
+      }
+    } while (_emitCond());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badDoWhileContinueCond,
+        ),
+        hasLength(1),
+      );
+
+      const goodNestedContinueOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<int> _outerStep(int i) async => i + 1;
+  Future<void> _pause() async {}
+
+  int _emitStep(int j) {
+    emit(j);
+    return j + 1;
+  }
+
+  Future<void> run(bool cond) async {
+    outer:
+    for (var i = 0; i < 2; i = await _outerStep(i)) {
+      for (var j = 0; j < 2; j = _emitStep(j)) {
+        if (cond) {
+          await _pause();
+          continue;
+        }
+        continue outer;
+      }
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodNestedContinueOuter,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('handles exhaustive iteration-2 continue into synchronous '
+        'updaters/condition (Issue #580)', () async {
+      const badForExhaustiveContinueUpdater = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  void run(bool cond) {
+    for (var i = 0; i < 2; i = _emitStep(i)) {
+      if (cond) {
+        continue;
+      } else {
+        break;
+      }
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badForExhaustiveContinueUpdater,
+        ),
+        hasLength(1),
+      );
+
+      const badDoWhileExhaustiveContinueCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(1);
+    return true;
+  }
+
+  void run(bool cond) {
+    do {
+      if (cond) {
+        continue;
+      } else {
+        break;
+      }
+    } while (_emitCond());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badDoWhileExhaustiveContinueCond,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('propagates iteration-2 escaping and terminating jump paths '
+        '(Issue #580)', () async {
+      const badIter2BreakOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  Future<void> run(bool cond) async {
+    outer:
+    for (var k = 0; k < 1; k++) {
+      for (var i = 0; ; i = _emitStep(i)) {
+        if (cond) {
+          break outer;
+        }
+        await _pause();
+      }
+    }
+    emit(99);
+  }
+}
+''';
+      expect(
+        await runLintRule(AvoidMultipleSynchronousEmits(), badIter2BreakOuter),
+        hasLength(1),
+      );
+
+      const badIter2ContinueOuter = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  Future<void> run(bool cond) async {
+    outer:
+    for (var k = 0; k < 2; k = _emitStep(k)) {
+      for (var i = 0; ; i = _emitStep(i)) {
+        if (cond) {
+          continue outer;
+        }
+        await _pause();
+      }
+      await _pause();
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badIter2ContinueOuter,
+        ),
+        hasLength(1),
+      );
+
+      const badIter2TryReturnFinally = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  bool _emitCond() {
+    emit(1);
+    return true;
+  }
+
+  Future<void> run(bool cond) async {
+    do {
+      if (cond) {
+        try {
+          return;
+        } finally {
+          emit(99);
+        }
+      } else {
+        await _pause();
+      }
+    } while (_emitCond());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badIter2TryReturnFinally,
+        ),
+        hasLength(1),
+      );
+
+      const badIter2OuterTryReturnFinally = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  Future<void> run(bool cond) async {
+    try {
+      for (var i = 0; ; i = _emitStep(i)) {
+        if (cond) {
+          return;
+        }
+        await _pause();
+      }
+    } finally {
+      emit(99);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badIter2OuterTryReturnFinally,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('handles unconditional for-loop exit paths across awaited and '
+        'unawaited break (Issue #580)', () async {
+      const goodUnconditionalForAwaitedBreak = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  Future<void> run(bool cond) async {
+    for (var i = 0; ; i = _emitStep(i)) {
+      await _pause();
+      if (cond) {
+        break;
+      }
+    }
+    emit(99);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodUnconditionalForAwaitedBreak,
+        ),
+        isEmpty,
+      );
+
+      const badUnconditionalForUnawaitedBreak = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  Future<void> run(bool cond) async {
+    for (var i = 0; ; i = _emitStep(i)) {
+      if (cond) {
+        break;
+      }
+      await _pause();
+    }
+    emit(99);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badUnconditionalForUnawaitedBreak,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('propagates AssertStatement debugPaths for condition and message '
+        '(Issue #580)', () async {
+      const badAssertCondThenEmit = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(1);
+    return true;
+  }
+
+  void run() {
+    assert(_emitCond());
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badAssertCondThenEmit,
+        ),
+        hasLength(1),
+      );
+
+      const badAssertCondAndMessage = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(1);
+    return true;
+  }
+
+  String _emitMsg() {
+    emit(2);
+    return 'failed';
+  }
+
+  void run() {
+    assert(_emitCond(), _emitMsg());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badAssertCondAndMessage,
+        ),
+        hasLength(1),
+      );
+
+      const goodAssertAwaitCondThenMessage = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _cond() async => true;
+
+  String _emitMsg() {
+    emit(2);
+    return 'failed';
+  }
+
+  Future<void> run() async {
+    emit(1);
+    assert(await _cond(), _emitMsg());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodAssertAwaitCondThenMessage,
+        ),
+        isEmpty,
+      );
+
+      const goodMixedTryFinallyAndAwaitForContinue = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> run(Stream<int> stream, bool cond) async {
+    try {
+      if (cond) {
+        return;
+      }
+    } finally {
+      emit(1);
+    }
+    await for (final x in stream) {
+      if (x > 0) {
+        continue;
+      }
+      emit(x);
+    }
+    inner:
+    await for (final x in stream) {
+      if (x > 0) {
+        continue inner;
+      }
+      emit(x);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodMixedTryFinallyAndAwaitForContinue,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('(Issue #580: SCAR-TEST-24) Round 5 mutation-killing tests', () {
+    test('accepts while(true) and for(;true;) with awaited break between emits '
+        '(Issue #580: BLOCKER-1)', () async {
+      const goodWhileTrueAwaitedBreak = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  Future<void> run(bool cond) async {
+    emit(1);
+    while (true) {
+      if (cond) {
+        await _pause();
+        break;
+      }
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodWhileTrueAwaitedBreak,
+        ),
+        isEmpty,
+      );
+
+      const goodForTrueAwaitedBreak = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  Future<void> run(bool cond) async {
+    emit(1);
+    for (; true;) {
+      if (cond) {
+        await _pause();
+        break;
+      }
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodForTrueAwaitedBreak,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('detects emit before for-in returning body and emit after '
+        '(Issue #580: BLOCKER-2)', () async {
+      const badForInZeroIterationReturn = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(List<int> items) {
+    emit(1);
+    for (final x in items) {
+      return;
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badForInZeroIterationReturn,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('accepts emit before do-while with awaited body and emit after '
+        '(Issue #580: BLOCKER-3)', () async {
+      const goodDoWhileAwaitedBody = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  Future<void> run(bool cond) async {
+    emit(1);
+    do {
+      await _pause();
+    } while (cond);
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodDoWhileAwaitedBody,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('handles do-while with awaited condition vs awaited body and emitting '
+        'condition (Issue #580: BLOCKER-4)', () async {
+      const badDoBodyBeforeAwaitCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _hasNext() async => false;
+
+  Future<void> run() async {
+    emit(0);
+    do {
+      emit(1);
+    } while (await _hasNext());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badDoBodyBeforeAwaitCond,
+        ),
+        hasLength(1),
+      );
+
+      const goodAwaitBodyBeforeEmitCond = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> _pause() async {}
+
+  bool _emitCond() {
+    emit(2);
+    return false;
+  }
+
+  Future<void> run() async {
+    emit(1);
+    do {
+      await _pause();
+    } while (_emitCond());
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodAwaitBodyBeforeEmitCond,
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      'detects synchronous continue loop in labeled for and labeled do-while '
+      '(Issue #580: BLOCKER-5)',
+      () async {
+        const badLabeledForContinue = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  int _emitStep(int i) {
+    emit(i);
+    return i + 1;
+  }
+
+  void run(bool cond) {
+    loop:
+    for (var i = 0; i < 2; i = _emitStep(i)) {
+      if (cond) {
+        continue loop;
+      } else {
+        break;
+      }
+    }
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            badLabeledForContinue,
+          ),
+          hasLength(1),
+        );
+
+        const badLabeledDoContinue = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(1);
+    return false;
+  }
+
+  void run(bool cond) {
+    loop:
+    do {
+      if (cond) {
+        continue loop;
+      } else {
+        break;
+      }
+    } while (_emitCond());
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            badLabeledDoContinue,
+          ),
+          hasLength(1),
+        );
+      },
+    );
+
+    test(
+      'accepts try with await-for continue and labeled continue into finally '
+      'emit (Issue #580: BLOCKER-6)',
+      () async {
+        const goodTryAwaitForContinueFinally = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> run(Stream<int> stream, bool cond) async {
+    try {
+      await for (final x in stream) {
+        emit(x);
+        if (cond) {
+          continue;
+        }
+      }
+    } finally {
+      emit(99);
+    }
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            goodTryAwaitForContinueFinally,
+          ),
+          isEmpty,
+        );
+
+        const goodTryLabeledAwaitForContinueFinally = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<void> run(Stream<int> stream, bool cond) async {
+    try {
+      inner:
+      await for (final x in stream) {
+        emit(x);
+        if (cond) {
+          continue inner;
+        }
+      }
+    } finally {
+      emit(99);
+    }
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            goodTryLabeledAwaitForContinueFinally,
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test('detects synchronous double-emit across try-return and finally '
+        '(Issue #580: BLOCKER-7)', () async {
+      const badTryReturnThenFinallyEmit = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(bool cond) {
+    try {
+      if (cond) {
+        return;
+      }
+      emit(1);
+    } finally {
+      emit(2);
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badTryReturnThenFinallyEmit,
+        ),
+        hasLength(1),
+      );
+
+      const badTryReturnWithFinallyEmitThenAfterEmit = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(bool cond) {
+    try {
+      if (cond) {
+        return;
+      }
+    } finally {
+      emit(1);
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badTryReturnWithFinallyEmitThenAfterEmit,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('accepts try break overridden by finally return before post-loop emit '
+        '(Issue #580: BLOCKER-8)', () async {
+      const goodTryBreakOverriddenByFinallyReturn = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run() {
+    for (var i = 0; i < 1; i++) {
+      try {
+        emit(1);
+        break;
+      } finally {
+        return;
+      }
+    }
+    emit(2);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          goodTryBreakOverriddenByFinallyReturn,
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      'detects if-case when-guard emit falling through to subsequent or else '
+      'emit (Issue #580: BLOCKER-9)',
+      () async {
+        const badIfCaseWhenGuardFallthrough = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCheck(int v) {
+    emit(v);
+    return true;
+  }
+
+  void run(Object x) {
+    if (x case int v when _emitCheck(v)) {
+      return;
+    }
+    emit(2);
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            badIfCaseWhenGuardFallthrough,
+          ),
+          hasLength(1),
+        );
+
+        const badIfCaseWhenGuardElse = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCheck(int v) {
+    emit(v);
+    return true;
+  }
+
+  void run(Object x) {
+    if (x case int v when _emitCheck(v)) {
+      return;
+    } else {
+      emit(2);
+    }
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            badIfCaseWhenGuardElse,
+          ),
+          hasLength(1),
+        );
+      },
+    );
+
+    test(
+      'detects switch default emit bypassing awaited when guard on prior case '
+      '(Issue #580: BLOCKER-10)',
+      () async {
+        const badSwitchDefaultBypassingAwaitedGuard = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  Future<bool> _check(int v) async => false;
+
+  Future<void> run(Object x) async {
+    emit(1);
+    switch (x) {
+      case int v when await _check(v):
+        return;
+      default:
+        emit(2);
+    }
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            badSwitchDefaultBypassingAwaitedGuard,
+          ),
+          hasLength(1),
+        );
+      },
+    );
+
+    test(
+      'detects assert condition emit followed by emit when message is awaited '
+      '(Issue #580: BLOCKER-11)',
+      () async {
+        const badAssertCondEmitWithAwaitedMsg = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  bool _emitCond() {
+    emit(1);
+    return true;
+  }
+
+  Future<String> _msg() async => 'failed';
+
+  Future<void> run() async {
+    assert(_emitCond(), await _msg());
+    emit(2);
+  }
+}
+''';
+        expect(
+          await runLintRule(
+            AvoidMultipleSynchronousEmits(),
+            badAssertCondEmitWithAwaitedMsg,
+          ),
+          hasLength(1),
+        );
+      },
+    );
+
+    test('detects synchronous emissions across outer iterations via continue '
+        'outer in while and do-while (Issue #580: BLOCKER-12)', () async {
+      const badContinueOuterWhile = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(bool c1, bool c2) {
+    outer:
+    while (c1) {
+      emit(1);
+      if (c2) {
+        continue outer;
+      }
+      break;
+    }
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badContinueOuterWhile,
+        ),
+        hasLength(1),
+      );
+
+      const badContinueOuterDoWhile = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+
+  void run(bool c1, bool c2) {
+    outer:
+    do {
+      emit(1);
+      if (c2) {
+        continue outer;
+      }
+      break;
+    } while (c1);
+  }
+}
+''';
+      expect(
+        await runLintRule(
+          AvoidMultipleSynchronousEmits(),
+          badContinueOuterDoWhile,
+        ),
+        hasLength(1),
+      );
+    });
+  });
 }

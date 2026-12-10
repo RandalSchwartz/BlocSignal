@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Fix (lint)**: handle `PatternVariableDeclarationStatement` and sibling statement/guard `await` boundaries in `avoid_multiple_synchronous_emits` (#580).
+
 ## 2.1.1
 - **Fix (lint)**: Scope `select`, `watch`, and `BlocSignalProvider` rules by package URI, allow fresh local variables in `create:`, and enforce `emit()` receiver ownership (#555).
 - **Fix (lint)**: Detect `FunctionExpressionInvocation` (`on<E>((event, emit) { ... })`), deduplicate `_PathState` at control-flow join points, handle `await for` suspension boundaries and `SwitchExpression` arms, use `BlocContainerUtils.isBlocContainerDeclaration`, and migrate `avoid_multiple_synchronous_emits` tests to `runLintRule` (#554).

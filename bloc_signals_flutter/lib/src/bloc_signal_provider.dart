@@ -911,8 +911,28 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
   late R _selectedValue;
   late VoidCallback _dispose;
   bool _isDisposed = false;
+  bool _rebuildScheduled = false;
 
   R get value => _selectedValue;
+
+  void _scheduleRebuild(Element el) {
+    if (SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.persistentCallbacks ||
+        (WidgetsBinding.instance.buildOwner?.debugBuilding ?? false)) {
+      if (_rebuildScheduled) return;
+      _rebuildScheduled = true;
+      final elRef = WeakReference<Element>(el);
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _rebuildScheduled = false;
+        final target = elRef.target;
+        if (!_isDisposed && target != null && target.mounted) {
+          target.markNeedsBuild();
+        }
+      });
+    } else {
+      el.markNeedsBuild();
+    }
+  }
 
   void _initSubscription() {
     final customEquals = _equals;
@@ -956,13 +976,13 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
             final nextSlot = val! as _SelectorSlot<R>;
             if (!customEquals(_selectedValue, nextSlot.value)) {
               _selectedValue = nextSlot.value;
-              el.markNeedsBuild();
+              _scheduleRebuild(el);
             }
           } else {
             final newValue = val as R;
             if (newValue != _selectedValue) {
               _selectedValue = newValue;
-              el.markNeedsBuild();
+              _scheduleRebuild(el);
             }
           }
         });

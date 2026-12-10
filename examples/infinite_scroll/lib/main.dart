@@ -1,7 +1,7 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import 'src/posts/posts_bloc.dart';
-import 'src/views/posts_view.dart';
+import 'package:infinite_scroll_example/src/posts/posts_bloc.dart';
+import 'package:infinite_scroll_example/src/views/posts_view.dart';
 
 void main() {
   runApp(const InfiniteScrollApp());

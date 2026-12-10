@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/components/minesweeper/minesweeper_cubit.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import 'minesweeper_cubit.dart';
 
 class const MinesweeperComponent({super.key}) extends StatelessComponent {
   @override
@@ -84,7 +83,7 @@ class _MinesweeperBoardState() extends State<_MinesweeperBoard> {
             ]),
             div(classes: 'ms-status-bar', [
               div(classes: 'ms-counter', [
-                span(classes: 'ms-label', [Component.text('Mines: ')]),
+                const span(classes: 'ms-label', [Component.text('Mines: ')]),
                 span(classes: 'ms-val', [
                   Component.text('${state.minesRemaining}'),
                 ]),
@@ -115,7 +114,7 @@ class _MinesweeperBoardState() extends State<_MinesweeperBoard> {
                     _passcodeNotice = 'Passcode: $code';
                   });
                 },
-                [Component.text('🔑 Share Seed')],
+                const [Component.text('🔑 Share Seed')],
               ),
             ]),
           ]),
@@ -145,7 +144,7 @@ class _MinesweeperBoardState() extends State<_MinesweeperBoard> {
             input(
               type: InputType.text,
               value: _passcodeInput,
-              attributes: {'placeholder': 'Paste challenge passcode...'},
+              attributes: const {'placeholder': 'Paste challenge passcode...'},
               onInput: (val) {
                 _passcodeInput = val.toString();
               },
@@ -164,7 +163,7 @@ class _MinesweeperBoardState() extends State<_MinesweeperBoard> {
                   });
                 }
               },
-              [Component.text('Load Challenge')],
+              const [Component.text('Load Challenge')],
             ),
           ]),
         ]);
@@ -173,8 +172,8 @@ class _MinesweeperBoardState() extends State<_MinesweeperBoard> {
   }
 
   Component _buildCell(BuildContext context, MinesweeperCell cell) {
-    String cellText = '';
-    String cellClass = 'ms-cell';
+    var cellText = '';
+    var cellClass = 'ms-cell';
 
     if (cell.isRevealed) {
       cellClass += ' revealed';

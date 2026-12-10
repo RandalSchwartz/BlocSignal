@@ -13,7 +13,7 @@ class const ArchStageData({
   required final String details,
   required final String code,
   required final List<String> benefits,
-}) {}
+});
 
 const List<ArchStageData> _archStages = [
   ArchStageData(
@@ -25,7 +25,8 @@ const List<ArchStageData> _archStages = [
     summary:
         'Events enter through bloc.add() with streamless Mutex coordination.',
     details: 'BlocSignal replaces heavy Rx stream transformers with pure Dart higher-order functions and streamless Mutex locks. Events are dispatched synchronously and coordinated using customizable transformers (sequential, restartable, droppable) without stream controller allocations.',
-    code: '''// Register event handlers with streamless concurrency transformers
+    code: '''
+// Register event handlers with streamless concurrency transformers
 on<FetchUserEvent>(
   (event, emit) async {
     final user = await api.getUser(event.id);
@@ -48,7 +49,8 @@ on<FetchUserEvent>(
     summary:
         'emit(newState) updates state synchronously in the exact same frame.',
     details: 'Unlike classic BLoC where state updates are queued onto asynchronous microtasks, BlocSignal executes emit() synchronously. Transitions capture zone context for seamless telemetry correlation with zero signature changes.',
-    code: '''class UserBloc extends BlocSignal<UserEvent, UserState> {
+    code: '''
+class UserBloc extends BlocSignal<UserEvent, UserState> {
   UserBloc() : super(initialState: UserState.initial()) {
     on<IncrementEvent>((event, emit) {
       // Synchronously mutates underlying signal
@@ -70,7 +72,8 @@ on<FetchUserEvent>(
     icon: '⚡',
     summary: 'Underlying Preact signals graph de-duplicates states & drives computed derivations.',
     details: 'BlocSignal.state exposes a ReadonlySignal<S>. Calling emit() updates the signal graph directly. Identical states are automatically de-duplicated using == equality, and fine-grained computed() signals update instantly without triggering parent component rebuilds.',
-    code: '''// State is backed by Preact Signals v7 primitive
+    code: '''
+// State is backed by Preact Signals v7 primitive
 final userBloc = UserBloc();
 
 // Fine-grained computed derivation with automatic dependency tracking
@@ -92,9 +95,10 @@ userBloc.emit(userBloc.stateValue); // Zero downstream notifications''',
     icon: '🌐',
     summary: 'Universal adapters connect state to UI frameworks, persistence, and telemetry.',
     details: 'A single core architecture powers all Dart environments. First-class packages connect BlocSignal to Flutter UI widgets, Jaspr web components, Riverpod providers, Hydrated state storage, Replay history stacks, and OpenTelemetry distributed spans.',
-    code: '''// Flutter UI Binding
+    code: r'''
+// Flutter UI Binding
 BlocSignalBuilder<UserBloc, UserState>(
-  builder: (context, state) => Text('User: \${state.name}'),
+  builder: (context, state) => Text('User: ${state.name}'),
 );
 
 // Bidirectional Riverpod Bridge
@@ -178,16 +182,16 @@ class _ArchitectureSectionState() extends State<ArchitectureSection> {
 
     return section(id: 'architecture', classes: 'architecture-section', [
       div(classes: 'container', [
-        div(classes: 'section-badge', [
+        const div(classes: 'section-badge', [
           span([Component.text('Zero Streams • Pure Reactive Power')]),
         ]),
-        h2(classes: 'section-title', [
+        const h2(classes: 'section-title', [
           Component.text('Interactive '),
           span(classes: 'gradient-text', [
             Component.text('Architectural Pipeline'),
           ]),
         ]),
-        p(classes: 'section-subtitle', [
+        const p(classes: 'section-subtitle', [
           Component.text(
             'Explore the 4-stage synchronous execution flow from event ingestion to fine-grained UI derivations.',
           ),
@@ -198,7 +202,7 @@ class _ArchitectureSectionState() extends State<ArchitectureSection> {
           button(
             classes: 'btn-sim-flow ${_isSimulating ? "simulating" : ""}',
             onClick: _startSimulation,
-            attributes: {'aria-label': 'Simulate reactive state flow'},
+            attributes: const {'aria-label': 'Simulate reactive state flow'},
             [
               span(classes: 'sim-icon', [
                 Component.text(_isSimulating ? '⚡' : '▶️'),
@@ -214,7 +218,7 @@ class _ArchitectureSectionState() extends State<ArchitectureSection> {
           ),
           if (_isSimulating)
             div(classes: 'sim-status-chip', [
-              span(classes: 'pulse-dot', []),
+              const span(classes: 'pulse-dot', []),
               span(classes: 'sim-status-text', [
                 Component.text(
                   'Event propagating through Stage ${_selectedStageIndex + 1} (0ms latency)',
@@ -260,7 +264,7 @@ class _ArchitectureSectionState() extends State<ArchitectureSection> {
               ],
             ),
             if (i < _archStages.length - 1)
-              div(classes: 'pipeline-connector', [
+              const div(classes: 'pipeline-connector', [
                 span(classes: 'connector-arrow', [Component.text('➔')]),
               ]),
           ],
@@ -291,22 +295,24 @@ class _ArchitectureSectionState() extends State<ArchitectureSection> {
 
           div(classes: 'inspector-body', [
             div(classes: 'inspector-explanation-col', [
-              h4(classes: 'col-heading', [Component.text('How It Works')]),
+              const h4(classes: 'col-heading', [
+                Component.text('How It Works'),
+              ]),
               p(classes: 'col-text', [Component.text(currentStage.details)]),
-              h4(classes: 'col-heading', [
+              const h4(classes: 'col-heading', [
                 Component.text('Key Architectural Advantages'),
               ]),
               ul(classes: 'benefits-list', [
                 for (final benefit in currentStage.benefits)
                   li(classes: 'benefit-item', [
-                    span(classes: 'benefit-check', [Component.text('✓')]),
+                    const span(classes: 'benefit-check', [Component.text('✓')]),
                     span(classes: 'benefit-text', [Component.text(benefit)]),
                   ]),
               ]),
             ]),
 
             div(classes: 'inspector-code-col', [
-              div(classes: 'code-block-header', [
+              const div(classes: 'code-block-header', [
                 span(classes: 'code-dot red', []),
                 span(classes: 'code-dot yellow', []),
                 span(classes: 'code-dot green', []),

@@ -1,3 +1,6 @@
+// Prints are used in this example file to demonstrate simple console outputs.
+// ignore_for_file: avoid_print
+
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 
 /// A sample hydrated cubit storing an integer counter.

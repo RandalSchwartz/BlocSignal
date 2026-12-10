@@ -1,4 +1,4 @@
-import 'string_escape.dart';
+import 'package:blocsignal_website/src/models/string_escape.dart';
 
 /// Validates that [rawUrl] is a non-empty [String] representing a valid HTTPS
 /// URL with a non-empty host.
@@ -166,7 +166,6 @@ String generatePublicationsDataFile(List<Map<String, dynamic>> articles) {
         date: publishDate,
         readTime: readTime,
         category: category,
-        type: 'Article',
         tags: tagList,
       ),
     );

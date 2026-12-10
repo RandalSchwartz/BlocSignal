@@ -4,7 +4,7 @@ import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../models/post.dart';
+import 'package:infinite_scroll_mixin_example/src/models/post.dart';
 
 /// Events for the paginated posts domain flow.
 sealed class PostsEvent {
@@ -131,11 +131,13 @@ class PaginatedPostsController extends ScrollController
           count: 10,
           query: stateValue.searchQuery,
         );
-        return emit(stateValue.copyWith(
-          status: PostsStatus.success,
-          posts: posts,
-          hasReachedMax: false,
-        ));
+        return emit(
+          stateValue.copyWith(
+            status: PostsStatus.success,
+            posts: posts,
+            hasReachedMax: false,
+          ),
+        );
       }
 
       final posts = _postGenerator(
@@ -144,13 +146,15 @@ class PaginatedPostsController extends ScrollController
         query: stateValue.searchQuery,
       );
 
-      emit(posts.isEmpty
-          ? stateValue.copyWith(hasReachedMax: true)
-          : stateValue.copyWith(
-              status: PostsStatus.success,
-              posts: [...stateValue.posts, ...posts],
-              hasReachedMax: stateValue.posts.length + posts.length >= 30,
-            ));
+      emit(
+        posts.isEmpty
+            ? stateValue.copyWith(hasReachedMax: true)
+            : stateValue.copyWith(
+                status: PostsStatus.success,
+                posts: [...stateValue.posts, ...posts],
+                hasReachedMax: stateValue.posts.length + posts.length >= 30,
+              ),
+      );
     } on Exception catch (_) {
       emit(stateValue.copyWith(status: PostsStatus.failure));
     }
@@ -165,12 +169,14 @@ class PaginatedPostsController extends ScrollController
       count: 10,
       query: event.query,
     );
-    emit(stateValue.copyWith(
-      status: PostsStatus.success,
-      posts: posts,
-      hasReachedMax: false,
-      searchQuery: event.query,
-    ));
+    emit(
+      stateValue.copyWith(
+        status: PostsStatus.success,
+        posts: posts,
+        hasReachedMax: false,
+        searchQuery: event.query,
+      ),
+    );
   }
 
   /// Default mock post generator.
@@ -184,7 +190,7 @@ class PaginatedPostsController extends ScrollController
       (i) => Post(
         id: i + 1,
         title:
-            'Post ${i + 1}: ${i % 2 == 0 ? "CubitSignalMixin Architecture" : "StatelessWidget Pagination"}',
+            'Post ${i + 1}: ${i.isEven ? "CubitSignalMixin Architecture" : "StatelessWidget Pagination"}',
         body:
             'Demonstrating zero-glue self-paging controllers in post ${i + 1}.',
       ),
@@ -206,7 +212,7 @@ class PaginatedPostsController extends ScrollController
     if (_isControllerDisposed) return;
     _isControllerDisposed = true;
     removeListener(_onScrollChanged);
-    close();
+    close().ignore();
     super.dispose();
   }
 

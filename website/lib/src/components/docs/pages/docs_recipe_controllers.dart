@@ -1,9 +1,8 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering coordinating TextEditingControllers with BlocSignal.
 class const DocsRecipeControllersPage({super.key}) extends StatelessComponent {
@@ -26,7 +25,7 @@ class const DocsRecipeControllersPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('🛠️ Architecture Recipes'),
@@ -54,7 +53,7 @@ class const DocsRecipeControllersPage({super.key}) extends StatelessComponent {
       // 2. The Build-Phase Pitfall
       section(id: 'build-pitfall', classes: 'docs-section', [
         h2([Component.text('The Build-Phase Pitfall')]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.warning,
           title: 'Never Update Controllers Inside build()',
           children: [
@@ -87,9 +86,8 @@ class const DocsRecipeControllersPage({super.key}) extends StatelessComponent {
             'so you can retain or adjust TextSelection:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/text_sync_helper.dart',
-          language: 'dart',
           code: '''
 void syncControllerSafely(TextEditingController controller, String newText) {
   if (controller.text == newText) return;
@@ -108,9 +106,8 @@ void syncControllerSafely(TextEditingController controller, String newText) {
       // 5. Complete Stateful Implementation
       section(id: 'complete-example', classes: 'docs-section', [
         h2([Component.text('Complete Stateful Implementation')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/search_bar_widget.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';

@@ -1,8 +1,13 @@
+include: package:very_good_analysis/analysis_options.yaml
+
 linter:
   rules:
-    - use_primary_constructors
-    - use_declaring_parameters
-    - unnecessary_type_name_in_constructor
-    - unnecessary_primary_constructor_body
-    - simplify_variable_pattern
-    - use_named_constants
+    lines_longer_than_80_chars: false
+    public_member_api_docs: false
+    unnecessary_lambdas: false
+    use_primary_constructors: true
+    use_declaring_parameters: true
+    unnecessary_type_name_in_constructor: true
+    unnecessary_primary_constructor_body: true
+    simplify_variable_pattern: true
+    use_named_constants: true

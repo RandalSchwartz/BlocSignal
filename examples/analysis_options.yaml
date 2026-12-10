@@ -1,0 +1,15 @@
+include: ../analysis_options.yaml
+
+analyzer:
+  errors:
+    # Preserves Flutter <3.50 compatibility (CI pin); material.dart is
+    # deprecated only on Flutter 3.50+.
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    avoid_print: false
+    cascade_invocations: false
+    lines_longer_than_80_chars: false
+    public_member_api_docs: false
+    sort_pub_dependencies: false

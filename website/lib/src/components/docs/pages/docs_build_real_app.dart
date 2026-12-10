@@ -1,11 +1,10 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 /// End-to-end tutorial walking through a realistic multi-screen Team Tasks
 /// Flutter application built with BlocSignal.
@@ -42,7 +41,7 @@ class const DocsBuildRealAppPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🚀 Getting Started')]),
         h1([Component.text('Build a Real App: Team Tasks')]),
         p(classes: 'docs-lead', [
@@ -57,8 +56,8 @@ class const DocsBuildRealAppPage({super.key}) extends StatelessComponent {
 
       // 1. App Architecture & Domain Model
       section(id: 'app-architecture', classes: 'docs-section', [
-        h2([Component.text('1. App Architecture & Domain Model')]),
-        p([
+        const h2([Component.text('1. App Architecture & Domain Model')]),
+        const p([
           Component.text(
             'A real application coordinates asynchronous I/O, derived UI '
             'counters, user input forms, and navigation between screens. Our ',
@@ -68,7 +67,7 @@ class const DocsBuildRealAppPage({super.key}) extends StatelessComponent {
             ' app splits responsibilities cleanly into four layers:',
           ),
         ]),
-        div(classes: 'docs-architecture-card', [
+        const div(classes: 'docs-architecture-card', [
           div(classes: 'docs-arch-step', [
             span(classes: 'docs-arch-badge', [Component.text('1. Repository')]),
             span(classes: 'docs-arch-desc', [
@@ -112,15 +111,15 @@ class const DocsBuildRealAppPage({super.key}) extends StatelessComponent {
           ]),
         ]),
         p([
-          Component.text('Start with an immutable '),
-          code([Component.text('Task')]),
-          Component.text(' model (implementing value equality so '),
+          const Component.text('Start with an immutable '),
+          const code([Component.text('Task')]),
+          const Component.text(' model (implementing value equality so '),
           apiLink(DocSymbol.blocSignalEmit, label: 'emit()'),
-          Component.text(
+          const Component.text(
             ' deduplicates unchanged snapshots accurately) and an abstract ',
           ),
-          code([Component.text('TaskRepository')]),
-          Component.text(':'),
+          const code([Component.text('TaskRepository')]),
+          const Component.text(':'),
         ]),
         const DocsCodeBlock(
           title: 'lib/models/task.dart',
@@ -216,41 +215,43 @@ abstract interface class TaskRepository {
 
       // 2. Async Fetch with AsyncState
       section(id: 'async-fetch-cubit', classes: 'docs-section', [
-        h2([Component.text('2. Async Fetch with AsyncState')]),
+        const h2([Component.text('2. Async Fetch with AsyncState')]),
         p([
-          Component.text(
+          const Component.text(
             'Instead of hand-rolling boilerplate loading/error/data classes for '
             'every endpoint, pair ',
           ),
           apiLink(DocSymbol.cubitSignal),
-          Component.text(' with '),
-          code([Component.text('AsyncState<List<Task>>')]),
-          Component.text(' from '),
-          code([Component.text('package:signals_core/signals_core.dart')]),
-          Component.text('. '),
-          code([Component.text('AsyncState')]),
-          Component.text(' is a sealed hierarchy with '),
-          code([Component.text('AsyncLoading')]),
-          Component.text(', '),
-          code([Component.text('AsyncData')]),
-          Component.text(', and '),
-          code([Component.text('AsyncError')]),
-          Component.text(
+          const Component.text(' with '),
+          const code([Component.text('AsyncState<List<Task>>')]),
+          const Component.text(' from '),
+          const code([
+            Component.text('package:signals_core/signals_core.dart'),
+          ]),
+          const Component.text('. '),
+          const code([Component.text('AsyncState')]),
+          const Component.text(' is a sealed hierarchy with '),
+          const code([Component.text('AsyncLoading')]),
+          const Component.text(', '),
+          const code([Component.text('AsyncData')]),
+          const Component.text(', and '),
+          const code([Component.text('AsyncError')]),
+          const Component.text(
             '—giving you exhaustive Dart 3 pattern matching out of the box.',
           ),
         ]),
         p([
-          Component.text('Declare derived slices such as '),
-          code([Component.text('remainingCount')]),
-          Component.text(' and '),
-          code([Component.text('completedCount')]),
-          Component.text(' as inline '),
-          code([Component.text('late final computed(...)')]),
-          Component.text(
+          const Component.text('Declare derived slices such as '),
+          const code([Component.text('remainingCount')]),
+          const Component.text(' and '),
+          const code([Component.text('completedCount')]),
+          const Component.text(' as inline '),
+          const code([Component.text('late final computed(...)')]),
+          const Component.text(
             ' fields. They recalculate synchronously in 0ms whenever ',
           ),
           apiLink(DocSymbol.blocSignalState),
-          Component.text(
+          const Component.text(
             ' emits a new snapshot, without storing shadow fields outside your '
             'canonical state.',
           ),
@@ -405,29 +406,29 @@ class TasksCubit extends CubitSignal<AsyncState<List<Task>>> {
           title: 'Keep Constructors Pure (Avoid Lazy Provider Startup Traps)',
           children: [
             p([
-              Component.text('Notice that '),
-              code([Component.text('TasksCubit')]),
-              Component.text(' does '),
-              strong([Component.text('not')]),
-              Component.text(' call '),
-              code([Component.text('loadTasks()')]),
-              Component.text(' inside its constructor. Because '),
+              const Component.text('Notice that '),
+              const code([Component.text('TasksCubit')]),
+              const Component.text(' does '),
+              const strong([Component.text('not')]),
+              const Component.text(' call '),
+              const code([Component.text('loadTasks()')]),
+              const Component.text(' inside its constructor. Because '),
               apiLink(DocSymbol.blocSignalProvider),
-              Component.text(' defaults to '),
-              code([Component.text('lazy: true')]),
-              Component.text(
+              const Component.text(' defaults to '),
+              const code([Component.text('lazy: true')]),
+              const Component.text(
                 ', startup I/O hidden inside a constructor will not run until a '
                 'descendant reads the container—and it makes unit tests harder '
                 'to control. Trigger ',
               ),
-              code([Component.text('loadTasks()')]),
-              Component.text(' explicitly with '),
-              code([Component.text('lazy: false')]),
-              Component.text(
+              const code([Component.text('loadTasks()')]),
+              const Component.text(' explicitly with '),
+              const code([Component.text('lazy: false')]),
+              const Component.text(
                 ' on the provider or from a widget lifecycle boundary such as ',
               ),
-              code([Component.text('initState')]),
-              Component.text('.'),
+              const code([Component.text('initState')]),
+              const Component.text('.'),
             ]),
           ],
         ),
@@ -435,32 +436,36 @@ class TasksCubit extends CubitSignal<AsyncState<List<Task>>> {
 
       // 3. Task List Screen & Fine-Grained Selection
       section(id: 'task-list-screen', classes: 'docs-section', [
-        h2([Component.text('3. Task List Screen & Fine-Grained Selection')]),
+        const h2([
+          Component.text('3. Task List Screen & Fine-Grained Selection'),
+        ]),
         p([
-          Component.text('On the main screen, mount '),
-          code([Component.text('TasksCubit')]),
-          Component.text(' with '),
+          const Component.text('On the main screen, mount '),
+          const code([Component.text('TasksCubit')]),
+          const Component.text(' with '),
           apiLink(DocSymbol.blocSignalProvider),
-          Component.text(' (setting '),
-          code([Component.text('lazy: false')]),
-          Component.text(
+          const Component.text(' (setting '),
+          const code([Component.text('lazy: false')]),
+          const Component.text(
             ' so the initial fetch begins immediately on mount). Use ',
           ),
           apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>()'),
-          Component.text(' for the app bar badge so it rebuilds only when '),
-          code([Component.text('remainingCount')]),
-          Component.text(' changes, and '),
+          const Component.text(
+            ' for the app bar badge so it rebuilds only when ',
+          ),
+          const code([Component.text('remainingCount')]),
+          const Component.text(' changes, and '),
           apiLink(DocSymbol.blocSignalBuilder),
-          Component.text(' with an exhaustive Dart 3 '),
-          code([Component.text('switch (state)')]),
-          Component.text(
+          const Component.text(' with an exhaustive Dart 3 '),
+          const code([Component.text('switch (state)')]),
+          const Component.text(
             ' to render loading, error (with a Retry button), empty, and '
             'populated list views.',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/screens/tasks_screen.dart',
-          dart313Code: '''
+          dart313Code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:signals_core/signals_core.dart';
@@ -507,7 +512,7 @@ class const TasksView({
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Failed to load tasks: \$error'),
+                  Text('Failed to load tasks: $error'),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () => context.read<TasksCubit>().loadTasks(),
@@ -564,11 +569,11 @@ class const _RemainingBadge({super.key}) extends StatelessWidget {
     final remaining = context.select<TasksCubit, int>(
       (cubit) => cubit.remainingCount.value,
     );
-    return Chip(label: Text('\$remaining open'));
+    return Chip(label: Text('$remaining open'));
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:signals_core/signals_core.dart';
@@ -617,7 +622,7 @@ class TasksView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Failed to load tasks: \$error'),
+                  Text('Failed to load tasks: $error'),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () => context.read<TasksCubit>().loadTasks(),
@@ -676,7 +681,7 @@ class _RemainingBadge extends StatelessWidget {
     final remaining = context.select<TasksCubit, int>(
       (cubit) => cubit.remainingCount.value,
     );
-    return Chip(label: Text('\$remaining open'));
+    return Chip(label: Text('$remaining open'));
   }
 }
 ''',
@@ -686,27 +691,27 @@ class _RemainingBadge extends StatelessWidget {
           title: 'Always Use context.read / context.select — Not context.watch',
           children: [
             p([
-              Component.text('In '),
-              code([Component.text('bloc_signals_flutter')]),
-              Component.text(', '),
+              const Component.text('In '),
+              const code([Component.text('bloc_signals_flutter')]),
+              const Component.text(', '),
               apiLink(DocSymbol.contextWatch, label: 'context.watch<T>()'),
-              Component.text(
+              const Component.text(
                 ' only listens for the provider swapping in a different '
                 'container instance. Use ',
               ),
               apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>()'),
-              Component.text(' or '),
+              const Component.text(' or '),
               apiLink(DocSymbol.blocSignalBuilder),
-              Component.text(' to react to emitted states, and '),
+              const Component.text(' to react to emitted states, and '),
               apiLink(DocSymbol.contextRead, label: 'context.read<T>()'),
-              Component.text(' inside button callbacks.'),
+              const Component.text(' inside button callbacks.'),
             ]),
           ],
         ),
       ]),
 
       // 4. Create-Task Form & Controller Sync
-      section(id: 'create-task-form', classes: 'docs-section', [
+      const section(id: 'create-task-form', classes: 'docs-section', [
         h2([Component.text('4. Create-Task Form & Controller Sync')]),
         p([
           Component.text('A dedicated '),
@@ -725,7 +730,7 @@ class _RemainingBadge extends StatelessWidget {
             'same frame the user types.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/cubits/add_task_cubit.dart',
           dart313Code: '''
 import 'package:bloc_signals/bloc_signals.dart';
@@ -959,50 +964,50 @@ class AddTaskCubit extends CubitSignal<AddTaskState> {
 
       // 5. Navigation & One-Shot Side Effects
       section(id: 'navigation-side-effects', classes: 'docs-section', [
-        h2([Component.text('5. Navigation & One-Shot Side Effects')]),
+        const h2([Component.text('5. Navigation & One-Shot Side Effects')]),
         p([
-          Component.text('When pushing '),
-          code([Component.text('AddTaskPage')]),
-          Component.text(' with '),
-          code([Component.text('Navigator.of(context).push')]),
-          Component.text(', the new route lives directly under the '),
-          code([Component.text('Navigator')]),
-          Component.text('—not under '),
-          code([Component.text('TasksPage')]),
-          Component.text('. Wrapping the destination route in '),
+          const Component.text('When pushing '),
+          const code([Component.text('AddTaskPage')]),
+          const Component.text(' with '),
+          const code([Component.text('Navigator.of(context).push')]),
+          const Component.text(', the new route lives directly under the '),
+          const code([Component.text('Navigator')]),
+          const Component.text('—not under '),
+          const code([Component.text('TasksPage')]),
+          const Component.text('. Wrapping the destination route in '),
           apiLink(
             DocSymbol.blocSignalProvider,
             label: 'BlocSignalProvider<TasksCubit>.value',
           ),
-          Component.text(' shares the existing '),
-          code([Component.text('TasksCubit')]),
-          Component.text(
+          const Component.text(' shares the existing '),
+          const code([Component.text('TasksCubit')]),
+          const Component.text(
             ' without taking ownership or closing it when the user pops back.',
           ),
         ]),
         p([
-          Component.text('Inside '),
-          code([Component.text('AddTaskView')]),
-          Component.text(', wrap the scaffold in '),
+          const Component.text('Inside '),
+          const code([Component.text('AddTaskView')]),
+          const Component.text(', wrap the scaffold in '),
           apiLink(DocSymbol.blocSignalListener),
-          Component.text(' with '),
-          code([Component.text('listenWhen')]),
-          Component.text(
+          const Component.text(' with '),
+          const code([Component.text('listenWhen')]),
+          const Component.text(
             ' so one-shot actions (inserting the created task into ',
           ),
-          code([Component.text('TasksCubit')]),
-          Component.text(', showing a '),
-          code([Component.text('SnackBar')]),
-          Component.text(', and calling '),
-          code([Component.text('Navigator.pop')]),
-          Component.text(
+          const code([Component.text('TasksCubit')]),
+          const Component.text(', showing a '),
+          const code([Component.text('SnackBar')]),
+          const Component.text(', and calling '),
+          const code([Component.text('Navigator.pop')]),
+          const Component.text(
             ') run exactly once per status transition without triggering '
             'unnecessary widget rebuilds.',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/screens/add_task_screen.dart',
-          dart313Code: '''
+          dart313Code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 
@@ -1058,12 +1063,12 @@ class _AddTaskViewState extends State<AddTaskView> {
           case AddTaskSuccess(:final task):
             context.read<TasksCubit>().insertTask(task);
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Created "\${task.title}"')),
+              SnackBar(content: Text('Created "${task.title}"')),
             );
             Navigator.of(context).pop();
           case AddTaskFailure(:final message):
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Could not create task: \$message')),
+              SnackBar(content: Text('Could not create task: $message')),
             );
           case AddTaskIdle() || AddTaskSubmitting():
             break;
@@ -1113,7 +1118,7 @@ class _AddTaskViewState extends State<AddTaskView> {
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 
@@ -1172,12 +1177,12 @@ class _AddTaskViewState extends State<AddTaskView> {
           case AddTaskSuccess(:final task):
             context.read<TasksCubit>().insertTask(task);
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Created "\${task.title}"')),
+              SnackBar(content: Text('Created "${task.title}"')),
             );
             Navigator.of(context).pop();
           case AddTaskFailure(:final message):
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Could not create task: \$message')),
+              SnackBar(content: Text('Could not create task: $message')),
             );
           case AddTaskIdle() || AddTaskSubmitting():
             break;
@@ -1232,33 +1237,35 @@ class _AddTaskViewState extends State<AddTaskView> {
 
       // 6. Testing the Async Cubit
       section(id: 'testing-async-cubit', classes: 'docs-section', [
-        h2([Component.text('6. Testing the Async Cubit')]),
+        const h2([Component.text('6. Testing the Async Cubit')]),
         p([
-          Component.text('Because '),
-          code([Component.text('TasksCubit')]),
-          Component.text(' keeps its constructor pure and depends on the '),
-          code([Component.text('TaskRepository')]),
-          Component.text(
+          const Component.text('Because '),
+          const code([Component.text('TasksCubit')]),
+          const Component.text(
+            ' keeps its constructor pure and depends on the ',
+          ),
+          const code([Component.text('TaskRepository')]),
+          const Component.text(
             ' interface, you can test both success and failure transitions '
             'deterministically with ',
           ),
           apiLink(DocSymbol.blocSignalTest),
-          Component.text('—no timers or artificial '),
-          code([Component.text('Future.delayed')]),
-          Component.text(' polling required. Notice that when '),
-          code([Component.text('initialState')]),
-          Component.text(' is already '),
-          code([Component.text('AsyncLoading')]),
-          Component.text(', calling '),
-          code([Component.text('loadTasks()')]),
-          Component.text(
+          const Component.text('—no timers or artificial '),
+          const code([Component.text('Future.delayed')]),
+          const Component.text(' polling required. Notice that when '),
+          const code([Component.text('initialState')]),
+          const Component.text(' is already '),
+          const code([Component.text('AsyncLoading')]),
+          const Component.text(', calling '),
+          const code([Component.text('loadTasks()')]),
+          const Component.text(
             ' deduplicates the duplicate loading emission and records the '
             'settled ',
           ),
-          code([Component.text('AsyncData')]),
-          Component.text(' or '),
-          code([Component.text('AsyncError')]),
-          Component.text(' state immediately.'),
+          const code([Component.text('AsyncData')]),
+          const Component.text(' or '),
+          const code([Component.text('AsyncError')]),
+          const Component.text(' state immediately.'),
         ]),
         const DocsCodeBlock(
           title: 'test/tasks_cubit_test.dart',
@@ -1442,7 +1449,7 @@ void main() {
       ]),
 
       // 7. Where to Go Next
-      section(id: 'where-to-go-next', classes: 'docs-section', [
+      const section(id: 'where-to-go-next', classes: 'docs-section', [
         h2([Component.text('7. Where to Go Next')]),
         p([
           Component.text(
@@ -1453,7 +1460,7 @@ void main() {
         ]),
         ul(classes: 'docs-list', [
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-fine-grained-signals',
               label: 'Escaping Coarse BLoC Rebuilds with Fine-Grained Signals',
             ),
@@ -1463,7 +1470,7 @@ void main() {
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-form-validation',
               label: 'Form Validation',
             ),
@@ -1472,7 +1479,7 @@ void main() {
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-controllers',
               label: 'Coordinating Controllers',
             ),
@@ -1482,7 +1489,7 @@ void main() {
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-one-shot',
               label: 'One-Shot UI Side Effects',
             ),
@@ -1492,7 +1499,7 @@ void main() {
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-caching',
               label: 'API Caching & TTL Expiration',
             ),
@@ -1502,7 +1509,7 @@ void main() {
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-batching',
               label: 'Batching & Atomic Transactions',
             ),
@@ -1511,7 +1518,7 @@ void main() {
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'testing-guide',
               label: 'Declarative Testing with blocSignalTest',
             ),

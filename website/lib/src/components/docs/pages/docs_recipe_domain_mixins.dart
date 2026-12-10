@@ -1,9 +1,8 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation recipe covering targeted domain mixins and reactive signal composition.
 class const DocsRecipeDomainMixinsPage({super.key}) extends StatelessComponent {
@@ -36,7 +35,7 @@ class const DocsRecipeDomainMixinsPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('🛠️ Architecture Recipes'),
@@ -102,7 +101,7 @@ class const DocsRecipeDomainMixinsPage({super.key}) extends StatelessComponent {
           code([Component.text('ReadonlySignal<T>')]),
           Component.text('.'),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Computed Signals are Projections, Not Rogue State',
           children: [
@@ -130,9 +129,8 @@ class const DocsRecipeDomainMixinsPage({super.key}) extends StatelessComponent {
           code([Component.text('on CubitSignal<State>')]),
           Component.text(' clause:'),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'cart_pricing_mixin.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:signals_core/signals_core.dart';
@@ -165,9 +163,8 @@ mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
             'Applying the mixin to your core Cubit is declarative and clean:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'shopping_cart_cubit.dart',
-          language: 'dart',
           code: '''
 class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
     with ReplayCubitMixin<ShoppingCartState>, CartPricingMixin {
@@ -199,10 +196,9 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
             'One of the greatest advantages of reactive signals is how naturally they compose. Computed signals can depend on other computed signals to form a declarative dependency graph without streams or microtask queues:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'cascading_pricing.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
   /// 1. Base subtotal
   late final subtotal = computed(() => stateValue.items.values.fold(
@@ -218,7 +214,7 @@ mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
     return 0.0;
   });
 
-  /// 3. Dynamic shipping fee (free shipping above \$50)
+  /// 3. Dynamic shipping fee (free shipping above $50)
   late final shippingFee = computed(() {
     if (subtotal.value == 0.0 || subtotal.value >= 50.0) return 0.0;
     return 5.99;
@@ -254,10 +250,9 @@ mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
             ', you can test intricate pricing and business rules against a minimal test harness Cubit without requiring hydrated disk storage, mock databases, or UI widgets:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'cart_pricing_mixin_test.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 /// Minimal test harness for pricing logic
 class TestCartCubit extends CubitSignal<ShoppingCartState>
     with CartPricingMixin {
@@ -285,7 +280,7 @@ void main() {
     ));
 
     expect(cubit.subtotal.value, 40.0);
-    expect(cubit.shippingFee.value, 5.99); // Under \$50 threshold
+    expect(cubit.shippingFee.value, 5.99); // Under $50 threshold
 
     // Apply promo code
     cubit.updateState((
@@ -294,11 +289,11 @@ void main() {
       isCheckingOut: false,
     ));
 
-    expect(cubit.discountAmount.value, 4.00); // 10% of \$40
+    expect(cubit.discountAmount.value, 4.00); // 10% of $40
   });
 }''',
         ),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.important,
           title: 'High Test Ergonomics',
           children: [
@@ -325,7 +320,7 @@ void main() {
           a(
             href: 'https://github.com/RandalSchwartz/BlocSignal/tree/main/examples/fic_shopping_cart',
             target: Target.blank,
-            attributes: const {'rel': 'noopener noreferrer'},
+            attributes: {'rel': 'noopener noreferrer'},
             [
               Component.text('FIC Shopping Cart reference app ('),
               code([Component.text('examples/fic_shopping_cart')]),

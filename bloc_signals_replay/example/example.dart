@@ -1,3 +1,6 @@
+// Prints are used in this example file to demonstrate simple console outputs.
+// ignore_for_file: avoid_print
+
 import 'package:bloc_signals_replay/bloc_signals_replay.dart';
 
 /// An example CounterCubit with undo and redo state history tracking.
@@ -8,7 +11,7 @@ class CounterCubit extends ReplayCubit<int> {
   void decrement() => emit(stateValue - 1);
 }
 
-void main() {
+Future<void> main() async {
   final cubit = CounterCubit();
 
   print('Initial state: ${cubit.stateValue}'); // 0
@@ -29,5 +32,5 @@ void main() {
     print('After redo: ${cubit.stateValue}'); // 2
   }
 
-  cubit.close();
+  await cubit.close();
 }

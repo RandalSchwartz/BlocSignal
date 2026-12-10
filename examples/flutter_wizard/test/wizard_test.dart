@@ -20,26 +20,46 @@ void main() {
     });
 
     test('valid account info makes step 1 valid', () {
-      bloc.add(const AccountInfoUpdated(
-          username: 'merlyn', email: 'merlyn@example.com'));
+      bloc.add(
+        const AccountInfoUpdated(
+          username: 'merlyn',
+          email: 'merlyn@example.com',
+        ),
+      );
       expect(bloc.isStep1Valid.value, isTrue);
       expect(bloc.isStep2Valid.value, isFalse);
     });
 
     test('valid profile info makes step 2 valid and enables submit', () {
-      bloc.add(const AccountInfoUpdated(
-          username: 'merlyn', email: 'merlyn@example.com'));
-      bloc.add(const ProfileInfoUpdated(
-          fullName: 'Merlyn', bio: 'Software Developer'));
+      bloc.add(
+        const AccountInfoUpdated(
+          username: 'merlyn',
+          email: 'merlyn@example.com',
+        ),
+      );
+      bloc.add(
+        const ProfileInfoUpdated(
+          fullName: 'Merlyn',
+          bio: 'Software Developer',
+        ),
+      );
       expect(bloc.isStep2Valid.value, isTrue);
       expect(bloc.canSubmit.value, isTrue);
     });
 
     test('WizardSubmitted sets isSubmitted to true when valid', () {
-      bloc.add(const AccountInfoUpdated(
-          username: 'merlyn', email: 'merlyn@example.com'));
-      bloc.add(const ProfileInfoUpdated(
-          fullName: 'Merlyn', bio: 'Software Developer'));
+      bloc.add(
+        const AccountInfoUpdated(
+          username: 'merlyn',
+          email: 'merlyn@example.com',
+        ),
+      );
+      bloc.add(
+        const ProfileInfoUpdated(
+          fullName: 'Merlyn',
+          bio: 'Software Developer',
+        ),
+      );
       bloc.add(const WizardSubmitted());
       expect(bloc.stateValue.isSubmitted, isTrue);
     });

@@ -18,7 +18,6 @@ void main() {
       id: 'item_1',
       title: 'Retro Floppy Disk',
       price: 4.99,
-      quantity: 1,
     );
 
     const item2 = CartItem(

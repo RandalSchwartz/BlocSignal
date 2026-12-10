@@ -1,9 +1,8 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
+import 'package:fic_shopping_cart_example/src/cubit/shopping_cart_cubit.dart';
+import 'package:fic_shopping_cart_example/src/views/catalog_view.dart';
 import 'package:flutter/material.dart';
-
-import 'src/cubit/shopping_cart_cubit.dart';
-import 'src/views/catalog_view.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,7 +34,6 @@ class UnbreakableShoppingCartApp extends StatelessWidget {
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
             seedColor: Colors.deepPurple,
-            brightness: Brightness.light,
           ),
         ),
         darkTheme: ThemeData(

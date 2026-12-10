@@ -9,7 +9,7 @@ void main() {
     setUp(() {
       todosBloc = TodosBlocSignal(
         initialTodos: const [
-          Todo(id: '1', title: 'Task 1', isCompleted: false),
+          Todo(id: '1', title: 'Task 1'),
           Todo(id: '2', title: 'Task 2', isCompleted: true),
         ],
       );
@@ -35,8 +35,9 @@ void main() {
     test('TodoToggled toggles completion state', () {
       todosBloc.add(const TodoToggled(id: '1'));
       expect(
-          todosBloc.stateValue.todos.firstWhere((t) => t.id == '1').isCompleted,
-          isTrue);
+        todosBloc.stateValue.todos.firstWhere((t) => t.id == '1').isCompleted,
+        isTrue,
+      );
       expect(todosBloc.activeCount.value, equals(0));
     });
 
@@ -59,7 +60,9 @@ void main() {
       await widgetTester.pumpWidget(const TodosApp());
 
       expect(
-          find.text('Explore BlocSignal reactive primitives'), findsOneWidget);
+        find.text('Explore BlocSignal reactive primitives'),
+        findsOneWidget,
+      );
       expect(find.text('Build clean Flutter examples'), findsOneWidget);
 
       // Tap Stats tab

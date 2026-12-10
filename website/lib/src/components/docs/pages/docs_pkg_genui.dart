@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering the pure-Dart A2UI state machine in bloc_signals_genui.
 class const DocsPkgGenuiPage({super.key}) extends StatelessComponent {
@@ -32,7 +31,7 @@ class const DocsPkgGenuiPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_genui')]),
         p(classes: 'docs-lead', [
@@ -44,14 +43,14 @@ class const DocsPkgGenuiPage({super.key}) extends StatelessComponent {
 
       // 1. Overview & Installation
       section(id: 'overview-install', classes: 'docs-section', [
-        h2([Component.text('Overview & Installation')]),
+        const h2([Component.text('Overview & Installation')]),
         p([
-          Component.text(
-            'The bloc_signals_genui package bridges Google\'s A2UI v0.9 and v1.0 declarative UI protocol with BlocSignal reactive architecture. '
+          const Component.text(
+            "The bloc_signals_genui package bridges Google's A2UI v0.9 and v1.0 declarative UI protocol with BlocSignal reactive architecture. "
             'Because it is pure Dart with zero Flutter dependency, ',
           ),
           apiLink(DocSymbol.a2uiSurfaceBloc),
-          Component.text(
+          const Component.text(
             ' runs identically across CLI tools, backend orchestrators, Jaspr web apps, and Flutter clients.',
           ),
         ]),
@@ -74,20 +73,20 @@ dependencies:
 
       // 2. A2uiSurfaceBloc State Machine
       section(id: 'surface-bloc', classes: 'docs-section', [
-        h2([Component.text('A2uiSurfaceBloc State Machine')]),
+        const h2([Component.text('A2uiSurfaceBloc State Machine')]),
         p([
           apiLink(DocSymbol.a2uiSurfaceBloc),
-          Component.text(' registers '),
+          const Component.text(' registers '),
           apiLink(DocSymbol.standardCatalog),
-          Component.text(
+          const Component.text(
             ', BasicCatalog.v0_9(), and BasicCatalog.v1_0() out of the box (supporting all 16 BasicCatalog v0.9/v1.0 component schemas) and models the surface lifecycle through the sealed ',
           ),
           apiLink(DocSymbol.a2uiSurfaceState),
-          Component.text(' hierarchy and '),
+          const Component.text(' hierarchy and '),
           apiLink(DocSymbol.a2uiSurfaceEvent),
-          Component.text(' envelopes:'),
+          const Component.text(' envelopes:'),
         ]),
-        ul([
+        const ul([
           li([
             strong([
               code([Component.text('SurfaceInitial')]),
@@ -146,7 +145,7 @@ dependencies:
       ]),
 
       // 3. Streaming Ingestion & Concurrency
-      section(id: 'streaming-ingestion', classes: 'docs-section', [
+      const section(id: 'streaming-ingestion', classes: 'docs-section', [
         h2([Component.text('Streaming Ingestion & Concurrency')]),
         p([
           Component.text(
@@ -154,9 +153,8 @@ dependencies:
             'In-flight streams are protected by the restartable() concurrency transformer so any new user prompt immediately cancels stale streams:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/agent_session.dart',
-          language: 'dart',
           code: r'''
 import 'dart:async';
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
@@ -189,18 +187,17 @@ void runAgentSession(Stream<Map<String, dynamic>> wireStream) {
 
       // 4. 0ms Form Mutations & Action Responses
       section(id: 'form-actions', classes: 'docs-section', [
-        h2([Component.text('0ms Form Mutations & Action Responses')]),
+        const h2([Component.text('0ms Form Mutations & Action Responses')]),
         p([
-          Component.text(
+          const Component.text(
             'Form input changes dispatch UpdateFormField to mutate the underlying DataModel synchronously in 0ms. '
             'When the user triggers an action via SubmitAction, validated form values are packaged into a structured ',
           ),
           apiLink(DocSymbol.a2uiActionResponse),
-          Component.text(' emitted on actionResponses:'),
+          const Component.text(' emitted on actionResponses:'),
         ]),
         const DocsCodeBlock(
           title: 'lib/form_submission.dart',
-          language: 'dart',
           code: r'''
 // 1. Listen for validated user action responses to forward to your LLM tool handler:
 surfaceBloc.actionResponses.listen((A2uiActionResponse response) {
@@ -252,7 +249,7 @@ surfaceBloc.add(const CompleteAction());''',
       ]),
 
       // 5. NodeResolver Templates, CheckRule Validation & RPC
-      section(id: 'templates-validation-rpc', classes: 'docs-section', [
+      const section(id: 'templates-validation-rpc', classes: 'docs-section', [
         h2([
           Component.text('NodeResolver Templates, CheckRule Validation & RPC'),
         ]),
@@ -262,9 +259,8 @@ surfaceBloc.add(const CompleteAction());''',
             'declarative CheckRule validation (checks) on inputs and action buttons, and bidirectional agent RPC calls via callAgentFunction() and outboundMessages:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/templates_and_rpc.dart',
-          language: 'dart',
           code: r'''
 // 1. Inspect resolved NodeResolver tree (including dynamic ChildList templates):
 final ready = surfaceBloc.getSurfaceReady('booking_surface')!;
@@ -308,15 +304,15 @@ final seat = await surfaceBloc.callAgentFunction(
 
       // 6. Multi-Surface Navigation & LRU Retention
       section(id: 'multi-surface', classes: 'docs-section', [
-        h2([Component.text('Multi-Surface Navigation & LRU Retention')]),
+        const h2([Component.text('Multi-Surface Navigation & LRU Retention')]),
         p([
           apiLink(DocSymbol.a2uiSurfaceBloc),
-          Component.text(
+          const Component.text(
             ' decouples active navigation coordinates (activeSurfaceId) from per-surface content revisions. '
             'Dispatch SelectSurface to switch the active surface without bumping component versions, or CloseSurface to evict a surface and promote the most-recently-accessed survivor.',
           ),
         ]),
-        p([
+        const p([
           Component.text(
             'To prevent unbounded multi-turn memory growth, maxSurfaces defaults to A2uiSurfaceBloc.defaultMaxSurfaces (20) with LRU eviction; pass maxSurfaces: null to opt out explicitly.',
           ),

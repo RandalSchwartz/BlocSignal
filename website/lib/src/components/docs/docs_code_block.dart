@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/cubits/docs_cubit.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:web/web.dart' as web;
-
-import '../../cubits/docs_cubit.dart';
 
 /// A code block component with syntax header, copy button, and optional side-by-side tabs.
 class const DocsCodeBlock({
@@ -67,9 +66,11 @@ class _DocsCodeBlockState() extends State<DocsCodeBlock> {
     final hasDualVersions =
         component.dart35Code != null && component.dart313Code != null;
 
-    String globalVersion = '3.13';
+    var globalVersion = '3.13';
     try {
       globalVersion = context.read<DocsCubit>().stateValue.selectedDartVersion;
+      // Intentional fallback when DocsCubit is not mounted in the tree.
+      // ignore: avoid_catching_errors
     } on StateError catch (_) {}
     final activeTab = _overrideTab ?? globalVersion;
     final activeCode = _currentCode(activeTab);
@@ -78,7 +79,7 @@ class _DocsCodeBlockState() extends State<DocsCodeBlock> {
       div(classes: 'docs-code-header', [
         div(classes: 'docs-code-title-group', [
           if (component.displayTitle != null) ...[
-            span(classes: 'docs-code-file-icon', [Component.text('📄')]),
+            const span(classes: 'docs-code-file-icon', [Component.text('📄')]),
             span(classes: 'docs-code-filename', [
               Component.text(component.displayTitle!),
             ]),
@@ -99,7 +100,7 @@ class _DocsCodeBlockState() extends State<DocsCodeBlock> {
                     _overrideTab = '3.13';
                   });
                 },
-                [Component.text('Dart 3.13+ (Modern)')],
+                const [Component.text('Dart 3.13+ (Modern)')],
               ),
               button(
                 classes:
@@ -109,14 +110,14 @@ class _DocsCodeBlockState() extends State<DocsCodeBlock> {
                     _overrideTab = '3.5';
                   });
                 },
-                [Component.text('Dart 3.5 (Baseline)')],
+                const [Component.text('Dart 3.5 (Baseline)')],
               ),
             ]),
           ],
           button(
             classes: 'docs-copy-btn ${_copied ? "copied" : ""}',
             onClick: () => _copyToClipboard(activeCode),
-            attributes: {'aria-label': 'Copy code to clipboard'},
+            attributes: const {'aria-label': 'Copy code to clipboard'},
             [
               span(classes: 'docs-copy-icon', [
                 Component.text(_copied ? '✓' : '📋'),

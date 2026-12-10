@@ -559,5 +559,29 @@ assert(
         reason: 'Node verification failed:\n${result.stdout}\n${result.stderr}',
       );
     });
+
+    test(
+      '(Issue #562) gemini-code-review.yml Extract PR Diff uses pipefail and '
+      'excludes extension/devtools/build/ with anchored awk regex',
+      () {
+        final reviewFile = File(
+          '${_resolveRepoRoot().path}/.github/workflows/gemini-code-review.yml',
+        );
+        final content = reviewFile.readAsStringSync();
+        final runBlocks = _extractRunBlocks(content);
+        expect(runBlocks, isNotEmpty);
+
+        final extractDiffBlock = runBlocks.first;
+        expect(extractDiffBlock, contains('set -euo pipefail'));
+        expect(
+          extractDiffBlock,
+          contains(r'(^|[ /])extension\/devtools\/build\/'),
+        );
+        expect(
+          extractDiffBlock,
+          contains("':(exclude)**/extension/devtools/build/**'"),
+        );
+      },
+    );
   });
 }

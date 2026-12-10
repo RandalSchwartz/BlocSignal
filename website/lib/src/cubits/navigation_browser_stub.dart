@@ -1,6 +1,6 @@
-import '../models/app_route.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
 
-/// Platform browser bridge for [NavigationCubit] on non-browser (VM/SSR)
+/// Platform browser bridge for `NavigationCubit` on non-browser (VM/SSR)
 /// targets.
 class NavigationBrowserBridge() {
   /// Resolves the current route, falling back to [AppRoute.home] on VM/SSR.

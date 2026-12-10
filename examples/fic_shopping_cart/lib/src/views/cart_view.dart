@@ -1,8 +1,7 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+import 'package:fic_shopping_cart_example/src/cubit/shopping_cart_cubit.dart';
+import 'package:fic_shopping_cart_example/src/cubit/shopping_cart_state.dart';
 import 'package:flutter/material.dart';
-
-import '../cubit/shopping_cart_cubit.dart';
-import '../cubit/shopping_cart_state.dart';
 
 /// The interactive shopping cart view showing items, promo discounts,
 /// and uncorruptible undo/redo operations.
@@ -124,7 +123,8 @@ class CartView extends StatelessWidget {
                                       children: [
                                         IconButton(
                                           icon: const Icon(
-                                              Icons.remove_circle_outline),
+                                            Icons.remove_circle_outline,
+                                          ),
                                           onPressed: () => cubit.updateQuantity(
                                             item.id,
                                             item.quantity - 1,
@@ -138,7 +138,8 @@ class CartView extends StatelessWidget {
                                         ),
                                         IconButton(
                                           icon: const Icon(
-                                              Icons.add_circle_outline),
+                                            Icons.add_circle_outline,
+                                          ),
                                           onPressed: () => cubit.updateQuantity(
                                             item.id,
                                             item.quantity + 1,
@@ -163,7 +164,8 @@ class CartView extends StatelessWidget {
                                                 .showSnackBar(
                                               SnackBar(
                                                 content: Text(
-                                                    'Removed ${item.title}'),
+                                                  'Removed ${item.title}',
+                                                ),
                                                 duration:
                                                     const Duration(seconds: 2),
                                                 action: SnackBarAction(
@@ -212,7 +214,7 @@ class CartView extends StatelessWidget {
                                   onSelected: cubit.applyPromoCode,
                                 ),
                                 _PromoChip(
-                                  label: 'FREESHIP (\$5 off)',
+                                  label: r'FREESHIP ($5 off)',
                                   code: 'FREESHIP',
                                   currentCode: state.promoCode,
                                   onSelected: cubit.applyPromoCode,
@@ -273,7 +275,8 @@ class CartView extends StatelessWidget {
                                               .showSnackBar(
                                             const SnackBar(
                                               content: Text(
-                                                  '🎉 Order placed successfully!'),
+                                                '🎉 Order placed successfully!',
+                                              ),
                                               backgroundColor: Colors.green,
                                             ),
                                           );
@@ -349,7 +352,7 @@ class _PriceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    TextStyle? style = Theme.of(context).textTheme.bodyMedium;
+    var style = Theme.of(context).textTheme.bodyMedium;
     if (isTotal) {
       style = Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.bold,

@@ -1,3 +1,6 @@
+// Prints are used in this example file to demonstrate simple console outputs.
+// ignore_for_file: avoid_print
+
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_riverpod/bloc_signals_riverpod.dart';
 import 'package:riverpod/riverpod.dart';
@@ -15,7 +18,7 @@ class CounterCubit extends CubitSignal<int> {
   void increment() => emit(stateValue + 1);
 }
 
-void main() {
+Future<void> main() async {
   final container = ProviderContainer();
 
   // 1. Riverpod Provider -> BlocSignal
@@ -44,7 +47,7 @@ void main() {
   final convertedBack = signalsState.toAsyncValue();
   print('Converted back to Riverpod AsyncValue: $convertedBack');
 
-  blocSignalFromRiverpod.close();
-  cubit.close();
+  await blocSignalFromRiverpod.close();
+  await cubit.close();
   container.dispose();
 }

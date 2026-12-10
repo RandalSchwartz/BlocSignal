@@ -535,7 +535,7 @@ enum DocSymbol(
       },
       [
         code([Component.text(label ?? symbolName)]),
-        span(classes: 'docs-api-link-ext', [Component.text('↗')]),
+        const span(classes: 'docs-api-link-ext', [Component.text('↗')]),
       ],
     );
   }

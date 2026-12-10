@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../tool/run_workspace_tests.dart' as workspace_runner;
+
 void main() {
   group('Workspace Test Discovery (#79)', () {
     test('dart_test.yaml exists in bloc_signals_test and restricts discovery to test/', () {
@@ -398,6 +400,330 @@ void main() {
             '--per-package-min=50',
       );
       expect(failPerPkgResult.stdout.toString(), contains('examples/demo_app'));
+    });
+
+    test('supports --example-min passing, failing, invalid input, fallback, '
+        'and standalone enforcement via subprocess', () {
+      final tempDir = Directory.systemTemp.createTempSync(
+        'calc_cov_example_min_',
+      );
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final pkgADir = Directory('${tempDir.path}/pkg_a/coverage')
+        ..createSync(recursive: true);
+      final pkgALcov = File('${pkgADir.path}/lcov.info')
+        ..writeAsStringSync(
+          'SF:lib/a.dart\n'
+          'DA:1,1\n'
+          'DA:2,0\n'
+          'DA:3,0\n'
+          'DA:4,0\n'
+          'DA:5,0\n'
+          'DA:6,0\n'
+          'DA:7,0\n'
+          'DA:8,0\n'
+          'DA:9,0\n'
+          'DA:10,0\n'
+          'end_of_record\n',
+        ); // 10% (1/10)
+
+      final exDir = Directory('${tempDir.path}/examples/demo_app/coverage')
+        ..createSync(recursive: true);
+      final exLcov = File('${exDir.path}/lcov.info')
+        ..writeAsStringSync(
+          'SF:lib/b.dart\n'
+          'DA:1,1\n'
+          'DA:2,1\n'
+          'DA:3,0\n'
+          'DA:4,0\n'
+          'end_of_record\n',
+        ); // 50% (2/4)
+
+      // 1. Passing --example-min=50 with --per-package-min=10
+      final passResult = Process.runSync('dart', [
+        'run',
+        'tool/calculate_coverage.dart',
+        '--per-package-min=10',
+        '--example-min=50',
+        pkgALcov.path,
+        exLcov.path,
+      ]);
+      expect(
+        passResult.exitCode,
+        equals(0),
+        reason:
+            'Expected exit code 0 when thresholds pass:\n'
+            '${passResult.stdout}\n${passResult.stderr}',
+      );
+
+      // 2. Failing --example-min=60 (example is 50%)
+      final failExampleResult = Process.runSync('dart', [
+        'run',
+        'tool/calculate_coverage.dart',
+        '--per-package-min=10',
+        '--example-min=60',
+        pkgALcov.path,
+        exLcov.path,
+      ]);
+      expect(failExampleResult.exitCode, equals(1));
+      expect(
+        failExampleResult.stdout.toString(),
+        contains('examples/demo_app'),
+      );
+
+      // 3. Invalid --example-min input
+      final invalidEqResult = Process.runSync('dart', [
+        'run',
+        'tool/calculate_coverage.dart',
+        '--example-min=not_a_number',
+        exLcov.path,
+      ]);
+      expect(invalidEqResult.exitCode, equals(1));
+      expect(
+        invalidEqResult.stderr.toString(),
+        contains('Invalid --example-min threshold value'),
+      );
+
+      final invalidSpaceResult = Process.runSync('dart', [
+        'run',
+        'tool/calculate_coverage.dart',
+        '--example-min',
+        'abc',
+        exLcov.path,
+      ]);
+      expect(invalidSpaceResult.exitCode, equals(1));
+      expect(
+        invalidSpaceResult.stderr.toString(),
+        contains('Invalid --example-min threshold value'),
+      );
+
+      // 4. Fallback: --per-package-min without --example-min applies to
+      // examples.
+      final fallbackFailResult = Process.runSync('dart', [
+        'run',
+        'tool/calculate_coverage.dart',
+        '--per-package-min=60',
+        exLcov.path,
+      ]);
+      expect(fallbackFailResult.exitCode, equals(1));
+      expect(
+        fallbackFailResult.stdout.toString(),
+        contains('examples/demo_app'),
+      );
+
+      // 5. Standalone --example-min without --per-package-min ignores pkg_a
+      final standalonePassResult = Process.runSync('dart', [
+        'run',
+        'tool/calculate_coverage.dart',
+        '--example-min',
+        '50',
+        pkgALcov.path,
+        exLcov.path,
+      ]);
+      expect(
+        standalonePassResult.exitCode,
+        equals(0),
+        reason:
+            'Standalone --example-min should not fail on pkg_a (10%):\n'
+            '${standalonePassResult.stdout}\n${standalonePassResult.stderr}',
+      );
+
+      final standaloneFailResult = Process.runSync('dart', [
+        'run',
+        'tool/calculate_coverage.dart',
+        '--example-min=51',
+        pkgALcov.path,
+        exLcov.path,
+      ]);
+      expect(standaloneFailResult.exitCode, equals(1));
+      expect(
+        standaloneFailResult.stdout.toString(),
+        contains('examples/demo_app'),
+      );
+    });
+  });
+
+  group('(Issue #562) Workspace Test Runner Targets, Routing & Coverage', () {
+    test('tool/run_workspace_tests.dart includes benchmarks and '
+        'bloc_signals_flutter/example', () {
+      final runnerContent = File('tool/run_workspace_tests.dart')
+          .readAsStringSync();
+      expect(runnerContent, contains("'benchmarks'"));
+      expect(runnerContent, contains("'bloc_signals_flutter/example'"));
+    });
+
+    test(
+      'isFlutterPackage routes pure-Dart vs Flutter pubspecs behaviorally',
+      () {
+        final tempDir = Directory.systemTemp.createTempSync('flutter_route_');
+        addTearDown(() {
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+
+        final pureDartDir = Directory('${tempDir.path}/pure_dart')
+          ..createSync();
+        File('${pureDartDir.path}/pubspec.yaml').writeAsStringSync('''
+name: pure_dart
+dependencies:
+  test: ^1.25.0
+''');
+        expect(workspace_runner.isFlutterPackage(pureDartDir.path), isFalse);
+
+        final flutterDepDir = Directory('${tempDir.path}/flutter_dep')
+          ..createSync();
+        File('${flutterDepDir.path}/pubspec.yaml').writeAsStringSync('''
+name: flutter_dep
+dependencies:
+  flutter:
+    sdk: flutter
+''');
+        expect(workspace_runner.isFlutterPackage(flutterDepDir.path), isTrue);
+
+        final flutterTestDir = Directory('${tempDir.path}/flutter_test_dep')
+          ..createSync();
+        File('${flutterTestDir.path}/pubspec.yaml').writeAsStringSync('''
+name: flutter_test_dep
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+''');
+        expect(workspace_runner.isFlutterPackage(flutterTestDir.path), isTrue);
+
+        expect(
+          workspace_runner.isFlutterPackage('${tempDir.path}/missing_pkg'),
+          isFalse,
+        );
+      },
+    );
+
+    test('extractCoverageDir and cleanStaleVmJsonFiles handle custom dirs and '
+        'stale .vm.json files', () {
+      expect(workspace_runner.extractCoverageDir([]), equals('coverage'));
+      expect(
+        workspace_runner.extractCoverageDir(['--coverage']),
+        equals('coverage'),
+      );
+      expect(
+        workspace_runner.extractCoverageDir(['--coverage=custom_cov']),
+        equals('custom_cov'),
+      );
+
+      final tempDir = Directory.systemTemp.createTempSync('stale_vm_json_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final staleVm = File('${tempDir.path}/test/old_test.dart.vm.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{"coverage": []}');
+      final keepFile = File('${tempDir.path}/lcov.info')
+        ..writeAsStringSync('end_of_record\n');
+
+      workspace_runner.cleanStaleVmJsonFiles(tempDir.path);
+      expect(staleVm.existsSync(), isFalse);
+      expect(keepFile.existsSync(), isTrue);
+
+      // Non-existent directory should not throw.
+      workspace_runner.cleanStaleVmJsonFiles('${tempDir.path}/nonexistent');
+    });
+
+    test('coverage:format_coverage generates lcov.info from .vm.json', () {
+      final tempDir = Directory.systemTemp.createTempSync('format_cov_lcov_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      File('${tempDir.path}/sample.vm.json')
+          .writeAsStringSync('{"coverage": []}');
+      final lcovOut = File('${tempDir.path}/lcov.info');
+
+      final result = Process.runSync('dart', [
+        'run',
+        'coverage:format_coverage',
+        '--lcov',
+        '--in=${tempDir.path}',
+        '--out=${lcovOut.path}',
+      ]);
+      expect(
+        result.exitCode,
+        equals(0),
+        reason:
+            'coverage:format_coverage failed:\n'
+            '${result.stdout}\n${result.stderr}',
+      );
+      expect(lcovOut.existsSync(), isTrue);
+    });
+
+    test('tool/run_workspace_tests.dart does not strip --coverage for '
+        'examples/*', () {
+      final runnerContent = File('tool/run_workspace_tests.dart')
+          .readAsStringSync();
+      expect(
+        runnerContent,
+        isNot(contains('isWebsite || isRoot || isExample')),
+      );
+      expect(
+        runnerContent,
+        isNot(contains("final isExample = pkg.startsWith('examples/')")),
+      );
+    });
+
+    test('analysis_options.yaml files do not exclude examples or tools and '
+        'website includes very_good_analysis', () {
+      final rootAnalysis = File('analysis_options.yaml').readAsStringSync();
+      expect(
+        rootAnalysis,
+        isNot(matches(RegExp(r'''(?:^|\s|['"-])examples/\*\*'''))),
+      );
+      expect(
+        rootAnalysis,
+        isNot(matches(RegExp(r'''(?:^|\s|['"-])tool/\*\*'''))),
+      );
+
+      final pkgDirs = Directory.current.listSync().whereType<Directory>().where(
+        (d) {
+          final name = d.uri.pathSegments.where((s) => s.isNotEmpty).last;
+          return name == 'bloc_signals' || name.startsWith('bloc_signals_');
+        },
+      );
+      for (final dir in pkgDirs) {
+        final pkgAnalysis = File('${dir.path}/analysis_options.yaml');
+        if (pkgAnalysis.existsSync()) {
+          expect(
+            pkgAnalysis.readAsStringSync(),
+            isNot(matches(RegExp(r'''(?:^|\s|['"-])example/\*\*'''))),
+            reason: '${pkgAnalysis.path} must not exclude example/**',
+          );
+        }
+      }
+
+      final websiteAnalysis = File('website/analysis_options.yaml')
+          .readAsStringSync();
+      expect(
+        websiteAnalysis,
+        contains('include: package:very_good_analysis/analysis_options.yaml'),
+      );
+    });
+
+    test('.github/workflows/ci.yml enforces aligned coverage thresholds', () {
+      final ciContent = File('.github/workflows/ci.yml').readAsStringSync();
+      expect(
+        ciContent,
+        contains(
+          'dart run tool/calculate_coverage.dart '
+          '--min=94 --per-package-min=95 --example-min=45',
+        ),
+      );
     });
   });
 }

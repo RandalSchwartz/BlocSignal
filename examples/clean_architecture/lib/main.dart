@@ -62,15 +62,22 @@ class MockWeatherRepository implements WeatherRepository {
 
     if (normalized == 'tokyo') {
       return const Weather(
-          cityName: 'Tokyo', temperatureCelsius: 18.5, condition: 'Sunny ☀️');
+        cityName: 'Tokyo',
+        temperatureCelsius: 18.5,
+        condition: 'Sunny ☀️',
+      );
     } else if (normalized == 'london') {
       return const Weather(
-          cityName: 'London', temperatureCelsius: 12.0, condition: 'Rainy 🌧️');
+        cityName: 'London',
+        temperatureCelsius: 12,
+        condition: 'Rainy 🌧️',
+      );
     } else {
       return Weather(
-          cityName: city,
-          temperatureCelsius: 22.0,
-          condition: 'Partly Cloudy ⛅');
+        cityName: city,
+        temperatureCelsius: 22,
+        condition: 'Partly Cloudy ⛅',
+      );
     }
   }
 }
@@ -136,15 +143,18 @@ class WeatherBloc extends BlocSignal<WeatherEvent, WeatherState> {
   WeatherBloc({required WeatherRepository repository})
       : _repository = repository,
         super(initialState: const WeatherInitial()) {
-    on<WeatherRequested>((event, emit) async {
-      emit(const WeatherLoading());
-      try {
-        final weather = await _repository.getWeather(event.city);
-        emit(WeatherSuccess(weather));
-      } on Exception catch (e) {
-        emit(WeatherFailure(e.toString()));
-      }
-    }, transformer: restartable());
+    on<WeatherRequested>(
+      (event, emit) async {
+        emit(const WeatherLoading());
+        try {
+          final weather = await _repository.getWeather(event.city);
+          emit(WeatherSuccess(weather));
+        } on Exception catch (e) {
+          emit(WeatherFailure(e.toString()));
+        }
+      },
+      transformer: restartable(),
+    );
   }
 
   final WeatherRepository _repository;
@@ -203,7 +213,7 @@ class _WeatherPageState extends State<WeatherPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Clean Architecture Weather')),
       body: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(24),
         child: Column(
           children: [
             Row(
@@ -237,8 +247,10 @@ class _WeatherPageState extends State<WeatherPage> {
                       WeatherInitial() =>
                         const Text('Search for a city to view weather.'),
                       WeatherLoading() => const CircularProgressIndicator(),
-                      WeatherFailure(:final message) => Text('Error: $message',
-                          style: const TextStyle(color: Colors.red)),
+                      WeatherFailure(:final message) => Text(
+                          'Error: $message',
+                          style: const TextStyle(color: Colors.red),
+                        ),
                       WeatherSuccess(:final weather) => Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [

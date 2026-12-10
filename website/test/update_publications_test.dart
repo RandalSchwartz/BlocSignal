@@ -99,7 +99,7 @@ void main() {
   group('generatePublicationItemCode (Issue #412)', () {
     test('escapes single quotes, dollar signs, backslashes, CR, and LF', () {
       final code = generatePublicationItemCode(
-        title: "It's \$100 \\ test",
+        title: r"It's $100 \ test",
         description: 'Line1\r\nLine2',
         url: 'https://dev.to/gde/test',
         date: 'Nov 7',
@@ -134,7 +134,7 @@ void main() {
       final generated = generatePublicationsDataFile([
         <String, dynamic>{
           'title': 'Flutter & Jaspr Signal Architecture',
-          'description': "Deep dive into \$state and 'signals'.",
+          'description': r"Deep dive into $state and 'signals'.",
           'canonical_url': 'https://dev.to/gde/flutter-jaspr',
           'readable_publish_date': 'Nov 7',
           'reading_time_minutes': 5,

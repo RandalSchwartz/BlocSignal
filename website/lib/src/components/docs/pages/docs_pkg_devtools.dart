@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering Flutter DevTools integration with bloc_signals_devtools.
 class const DocsPkgDevtoolsPage({super.key}) extends StatelessComponent {
@@ -30,7 +29,7 @@ class const DocsPkgDevtoolsPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_devtools')]),
         p(classes: 'docs-lead', [
@@ -41,7 +40,7 @@ class const DocsPkgDevtoolsPage({super.key}) extends StatelessComponent {
       ]),
 
       // 1. Overview & Setup
-      section(id: 'overview-setup', classes: 'docs-section', [
+      const section(id: 'overview-setup', classes: 'docs-section', [
         h2([Component.text('Overview & Setup')]),
         p([
           Component.text(
@@ -49,7 +48,7 @@ class const DocsPkgDevtoolsPage({super.key}) extends StatelessComponent {
             'It connects directly to the Dart VM Service to display real-time diagnostics, state trees, and event timelines.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'flutter pub add bloc_signals_devtools bloc_signals --dev',
@@ -58,19 +57,18 @@ class const DocsPkgDevtoolsPage({super.key}) extends StatelessComponent {
 
       // 2. DevToolsBlocSignalObserver
       section(id: 'devtools-observer', classes: 'docs-section', [
-        h2([Component.text('DevToolsBlocSignalObserver')]),
+        const h2([Component.text('DevToolsBlocSignalObserver')]),
         p([
-          Component.text('Enable DevTools telemetry by attaching '),
+          const Component.text('Enable DevTools telemetry by attaching '),
           apiLink(DocSymbol.devToolsBlocSignalObserver),
-          Component.text(' in debug mode (backed by '),
+          const Component.text(' in debug mode (backed by '),
           apiLink(DocSymbol.devToolsService),
-          Component.text(
+          const Component.text(
             ', which enforces release-mode isEnabled guards cleanly without debug-only side-effecting assertions). When chaining a previousObserver, DevToolsBlocSignalObserver isolates previousObserver exceptions across all 8 lifecycle hooks via bloc.onError() while safeguarding onError from recursive exceptions:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/main.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
@@ -87,7 +85,7 @@ void main() {
       ]),
 
       // 3. Instance Tree Inspector
-      section(id: 'instance-tree', classes: 'docs-section', [
+      const section(id: 'instance-tree', classes: 'docs-section', [
         h2([Component.text('Instance Tree Inspector')]),
         p([
           Component.text(
@@ -98,7 +96,7 @@ void main() {
       ]),
 
       // 4. Live State Diff Viewer
-      section(id: 'state-diffs', classes: 'docs-section', [
+      const section(id: 'state-diffs', classes: 'docs-section', [
         h2([Component.text('Live State Diff Viewer')]),
         p([
           Component.text(
@@ -110,14 +108,14 @@ void main() {
 
       // 5. Memory Leak Detector
       section(id: 'leak-detector', classes: 'docs-section', [
-        h2([Component.text('Memory Leak Detector Badge')]),
+        const h2([Component.text('Memory Leak Detector Badge')]),
         p([
-          Component.text(
+          const Component.text(
             'The leak detector automatically flags containers that receive events after close() has been called, '
             'or instances that remain un-garbage-collected after their parent widget has unmounted. ',
           ),
           apiLink(DocSymbol.devToolsService),
-          Component.text(
+          const Component.text(
             ' automatically evicts container history entries via Finalizer<int> and dead WeakReference pruning upon GC, '
             'scopes typed registerEventDeserializer<T>() registrations by container type while preserving unscoped eventName fallbacks, '
             'and enforces a 64 KB dispatch payload cap (DevToolsService.kMaxDispatchPayloadLength = 65536) on BlocSignalMixin targets.',
@@ -138,7 +136,7 @@ void main() {
       ]),
 
       // 6. Timeline Tracing & Profiling
-      section(id: 'timeline-tracing', classes: 'docs-section', [
+      const section(id: 'timeline-tracing', classes: 'docs-section', [
         h2([Component.text('Timeline Tracing & Profiling')]),
         p([
           Component.text(
@@ -150,12 +148,12 @@ void main() {
 
       // 7. Redaction, Caps & Hardening
       section(id: 'redaction-hardening', classes: 'docs-section', [
-        h2([Component.text('Redaction, Caps & Hardening')]),
+        const h2([Component.text('Redaction, Caps & Hardening')]),
         p([
           apiLink(DocSymbol.devToolsBlocSignalObserver),
-          Component.text(' and '),
+          const Component.text(' and '),
           apiLink(DocSymbol.devToolsService),
-          Component.text(
+          const Component.text(
             '.instance.configure(...) support stateRedactor, eventRedactor, errorRedactor, stackTraceRedactor, '
             'and maxPayloadLength (defaulting to 4096 UTF-16 code units, preserving surrogate pairs and appending ...[truncated] when exceeded). '
             'Redactor exceptions are isolated cleanly (falling back to <redaction_error> without aborting transitions), while returning null from '
@@ -164,7 +162,7 @@ void main() {
         ]),
         p([
           apiLink(DocSymbol.devToolsService),
-          Component.text(
+          const Component.text(
             '.sanitizeMetadata recursively normalizes double.nan, double.infinity, double.negativeInfinity, and nested or cyclic Map/Iterable '
             'structures (maxDepth = 8) so VM Service payloads stay jsonEncode-safe, while DevToolsService.isEnabled guards all RPC handlers and '
             'BlocSignalsDevToolsController/UI widgets harden payload decoding with safe type checks, generation fencing, and _isDisposed guards.',
@@ -172,13 +170,12 @@ void main() {
         ]),
         const DocsCodeBlock(
           title: 'lib/main.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 BlocSignalObserver.observer = DevToolsBlocSignalObserver(
   stateRedactor: (bloc, state) => '[REDACTED_STATE]',
   eventRedactor: (bloc, event) => event?.runtimeType.toString(),
   errorRedactor: (bloc, error) => 'SanitizedError',
-  stackTraceRedactor: (stack) => stack.toString().split('\\n').take(5).join('\\n'),
+  stackTraceRedactor: (stack) => stack.toString().split('\n').take(5).join('\n'),
   maxPayloadLength: 2048,
 );''',
         ),

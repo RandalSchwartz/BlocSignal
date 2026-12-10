@@ -12,7 +12,7 @@ class const PackageItem({
   required final String category,
   required final String pubUrl,
   required final String installCmd,
-}) {}
+});
 
 const List<PackageItem> _allPackages = [
   PackageItem(
@@ -215,7 +215,7 @@ class _PackageCatalogState() extends State<PackageCatalog> {
 
   int _countForCategory(String category) {
     if (category == 'All') return _allPackages.length;
-    return _allPackages.where((p) => p.category == category).length;
+    return _allPackages.where((pkg) => pkg.category == category).length;
   }
 
   @override
@@ -234,13 +234,13 @@ class _PackageCatalogState() extends State<PackageCatalog> {
 
     return section(id: 'packages', classes: 'packages-section', [
       div(classes: 'container', [
-        h2(classes: 'section-title', [
+        const h2(classes: 'section-title', [
           Component.text('The '),
           span(classes: 'gradient-text', [
             Component.text('BlocSignal Ecosystem'),
           ]),
         ]),
-        p(classes: 'section-subtitle', [
+        const p(classes: 'section-subtitle', [
           Component.text(
             'Modular, zero-dependency core with first-class interop packages.',
           ),
@@ -249,13 +249,13 @@ class _PackageCatalogState() extends State<PackageCatalog> {
         // Search Bar & Filter Controls
         div(classes: 'catalog-controls', [
           div(classes: 'catalog-search-wrapper', [
-            span(classes: 'search-icon', [Component.text('🔍')]),
+            const span(classes: 'search-icon', [Component.text('🔍')]),
             input(
               type: InputType.text,
               classes: 'catalog-search-input',
               value: _searchQuery,
               onInput: _onSearchChanged,
-              attributes: {
+              attributes: const {
                 'placeholder': 'Search packages (for example: hydrate, flutter, riverpod, otel)...',
                 'aria-label': 'Search packages',
               },
@@ -264,8 +264,8 @@ class _PackageCatalogState() extends State<PackageCatalog> {
               button(
                 classes: 'search-clear-btn',
                 onClick: () => _onSearchChanged(''),
-                attributes: {'aria-label': 'Clear search'},
-                [Component.text('✕')],
+                attributes: const {'aria-label': 'Clear search'},
+                const [Component.text('✕')],
               ),
           ]),
           div(classes: 'category-pills-list', [
@@ -339,16 +339,16 @@ class _PackageCatalogState() extends State<PackageCatalog> {
           ])
         else
           div(classes: 'catalog-empty-state', [
-            span(classes: 'empty-icon', [Component.text('📦')]),
+            const span(classes: 'empty-icon', [Component.text('📦')]),
             h3(classes: 'empty-title', [
               Component.text('No packages found matching "$_searchQuery"'),
             ]),
-            p(classes: 'empty-desc', [
+            const p(classes: 'empty-desc', [
               Component.text(
                 'Try searching with different keywords or resetting filters.',
               ),
             ]),
-            button(classes: 'btn-reset-filters', onClick: _clearFilters, [
+            button(classes: 'btn-reset-filters', onClick: _clearFilters, const [
               Component.text('Reset Filters 🔄'),
             ]),
           ]),

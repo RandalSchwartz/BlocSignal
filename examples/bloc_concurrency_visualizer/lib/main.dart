@@ -81,17 +81,23 @@ class SequentialVisualizerBloc extends BaseVisualizerBloc {
   }
 
   Future<void> _handleTask(
-      TaskEvent event, void Function(VisualizerState) emit) async {
-    emit(stateValue.copyWith(
-      activeTasks: [...stateValue.activeTasks, event.id],
-    ));
-    await Future.delayed(Duration(milliseconds: event.durationMs));
+    TaskEvent event,
+    void Function(VisualizerState) emit,
+  ) async {
+    emit(
+      stateValue.copyWith(
+        activeTasks: [...stateValue.activeTasks, event.id],
+      ),
+    );
+    await Future<void>.delayed(Duration(milliseconds: event.durationMs));
     final updatedActive =
         stateValue.activeTasks.where((id) => id != event.id).toList();
-    emit(stateValue.copyWith(
-      activeTasks: updatedActive,
-      completedTaskIds: [...stateValue.completedTaskIds, event.id],
-    ));
+    emit(
+      stateValue.copyWith(
+        activeTasks: updatedActive,
+        completedTaskIds: [...stateValue.completedTaskIds, event.id],
+      ),
+    );
   }
 }
 
@@ -110,17 +116,23 @@ class DroppableVisualizerBloc extends BaseVisualizerBloc {
   }
 
   Future<void> _handleTask(
-      TaskEvent event, void Function(VisualizerState) emit) async {
-    emit(stateValue.copyWith(
-      activeTasks: [...stateValue.activeTasks, event.id],
-    ));
-    await Future.delayed(Duration(milliseconds: event.durationMs));
+    TaskEvent event,
+    void Function(VisualizerState) emit,
+  ) async {
+    emit(
+      stateValue.copyWith(
+        activeTasks: [...stateValue.activeTasks, event.id],
+      ),
+    );
+    await Future<void>.delayed(Duration(milliseconds: event.durationMs));
     final updatedActive =
         stateValue.activeTasks.where((id) => id != event.id).toList();
-    emit(stateValue.copyWith(
-      activeTasks: updatedActive,
-      completedTaskIds: [...stateValue.completedTaskIds, event.id],
-    ));
+    emit(
+      stateValue.copyWith(
+        activeTasks: updatedActive,
+        completedTaskIds: [...stateValue.completedTaskIds, event.id],
+      ),
+    );
   }
 }
 
@@ -139,15 +151,21 @@ class RestartableVisualizerBloc extends BaseVisualizerBloc {
   }
 
   Future<void> _handleTask(
-      TaskEvent event, void Function(VisualizerState) emit) async {
-    emit(stateValue.copyWith(
-      activeTasks: [event.id],
-    ));
-    await Future.delayed(Duration(milliseconds: event.durationMs));
-    emit(stateValue.copyWith(
-      activeTasks: [],
-      completedTaskIds: [...stateValue.completedTaskIds, event.id],
-    ));
+    TaskEvent event,
+    void Function(VisualizerState) emit,
+  ) async {
+    emit(
+      stateValue.copyWith(
+        activeTasks: [event.id],
+      ),
+    );
+    await Future<void>.delayed(Duration(milliseconds: event.durationMs));
+    emit(
+      stateValue.copyWith(
+        activeTasks: [],
+        completedTaskIds: [...stateValue.completedTaskIds, event.id],
+      ),
+    );
   }
 }
 
@@ -233,12 +251,12 @@ class _ConcurrencyVisualizerHomePageState
     );
   }
 
-  void _dispatchBurst(BaseVisualizerBloc bloc) async {
+  Future<void> _dispatchBurst(BaseVisualizerBloc bloc) async {
     final startId = _taskCounter;
     setState(() => _taskCounter += 4);
     for (var i = 0; i < 4; i++) {
       bloc.add(TaskEvent(id: startId + i, durationMs: 800));
-      await Future.delayed(const Duration(milliseconds: 100));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
     }
   }
 }
@@ -259,7 +277,7 @@ class VisualizerView<T extends BaseVisualizerBloc> extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.read<T>();
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -276,7 +294,7 @@ class VisualizerView<T extends BaseVisualizerBloc> extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               OutlinedButton(
-                onPressed: () => bloc.clearLogs(),
+                onPressed: bloc.clearLogs,
                 child: const Text('Clear'),
               ),
             ],
@@ -287,7 +305,7 @@ class VisualizerView<T extends BaseVisualizerBloc> extends StatelessWidget {
               builder: (context, state) {
                 return Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

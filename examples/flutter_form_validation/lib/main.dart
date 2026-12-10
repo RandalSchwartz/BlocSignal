@@ -124,20 +124,26 @@ class FormValidationBlocSignal
   });
 
   void _onEmailChanged(
-      EmailChanged event, void Function(FormValidationState) emit) {
+    EmailChanged event,
+    void Function(FormValidationState) emit,
+  ) {
     emit(stateValue.copyWith(email: event.email, isSuccess: false));
   }
 
   void _onPasswordChanged(
-      PasswordChanged event, void Function(FormValidationState) emit) {
+    PasswordChanged event,
+    void Function(FormValidationState) emit,
+  ) {
     emit(stateValue.copyWith(password: event.password, isSuccess: false));
   }
 
   Future<void> _onSubmitted(
-      FormSubmitted event, void Function(FormValidationState) emit) async {
+    FormSubmitted event,
+    void Function(FormValidationState) emit,
+  ) async {
     if (!isValid.value) return;
     emit(stateValue.copyWith(isSubmitting: true));
-    await Future.delayed(const Duration(milliseconds: 500));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
     emit(stateValue.copyWith(isSubmitting: false, isSuccess: true));
   }
 
@@ -178,7 +184,7 @@ class FormValidationPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Real-Time Form Validation')),
       body: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -240,7 +246,7 @@ class FormValidationPage extends StatelessWidget {
                   return const Card(
                     color: Colors.greenAccent,
                     child: Padding(
-                      padding: EdgeInsets.all(12.0),
+                      padding: EdgeInsets.all(12),
                       child: Row(
                         children: [
                           Icon(Icons.check_circle, color: Colors.green),

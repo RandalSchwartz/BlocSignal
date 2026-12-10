@@ -1,4 +1,4 @@
-import '../models/cart_item.dart';
+import 'package:fic_shopping_cart_example/src/models/cart_item.dart';
 
 /// Curated sample products available in the demo catalog.
 const List<CartItem> sampleProducts = [
@@ -25,11 +25,11 @@ const List<CartItem> sampleProducts = [
   CartItem(
     id: 'speed_cart',
     title: 'Chrome Turbo Shopping Cart',
-    price: 149.00,
+    price: 149,
   ),
   CartItem(
     id: 'clicky_keyboard',
     title: 'Retro Mechanical Keyboard',
-    price: 89.00,
+    price: 89,
   ),
 ];

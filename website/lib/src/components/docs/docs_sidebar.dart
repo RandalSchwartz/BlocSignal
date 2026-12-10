@@ -1,10 +1,9 @@
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/cubits/docs_cubit.dart';
+import 'package:blocsignal_website/src/models/docs_models.dart';
+import 'package:blocsignal_website/src/models/docs_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../../cubits/docs_cubit.dart';
-import '../../models/docs_models.dart';
-import '../../models/docs_registry.dart';
 
 /// The reactive navigation sidebar for the documentation hub.
 class const DocsSidebar({super.key}) extends StatelessComponent {
@@ -39,13 +38,13 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
         return aside(classes: 'docs-sidebar', [
           // Search Input
           div(classes: 'docs-search-box', [
-            span(classes: 'docs-search-icon', [Component.text('🔍')]),
+            const span(classes: 'docs-search-icon', [Component.text('🔍')]),
             input(
               type: InputType.text,
               classes: 'docs-search-input',
               value: state.searchQuery,
               onInput: cubit.updateSearch,
-              attributes: {
+              attributes: const {
                 'placeholder': 'Search documentation...',
                 'aria-label': 'Search documentation',
               },
@@ -54,13 +53,13 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
               button(
                 classes: 'docs-search-clear',
                 onClick: () => cubit.updateSearch(''),
-                [Component.text('✕')],
+                const [Component.text('✕')],
               ),
           ]),
 
           // Global Syntax Preference Toggle
           div(classes: 'docs-syntax-selector', [
-            span(classes: 'docs-syntax-label', [
+            const span(classes: 'docs-syntax-label', [
               Component.text('Dart Syntax:'),
             ]),
             div(classes: 'docs-version-tabs', [
@@ -68,13 +67,13 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
                 classes:
                     'docs-version-tab ${state.selectedDartVersion == "3.13" ? "active" : ""}',
                 onClick: () => cubit.setDartVersion('3.13'),
-                [Component.text('3.13+ Modern')],
+                const [Component.text('3.13+ Modern')],
               ),
               button(
                 classes:
                     'docs-version-tab ${state.selectedDartVersion == "3.5" ? "active" : ""}',
                 onClick: () => cubit.setDartVersion('3.5'),
-                [Component.text('3.5 Baseline')],
+                const [Component.text('3.5 Baseline')],
               ),
             ]),
           ]),
@@ -87,7 +86,7 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
                 button(
                   classes: 'btn-clear-search',
                   onClick: () => cubit.updateSearch(''),
-                  [Component.text('Clear search')],
+                  const [Component.text('Clear search')],
                 ),
               ]),
             ] else ...[
@@ -140,11 +139,11 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
           ]),
 
           // Sidebar Footer Quick Links
-          div(classes: 'docs-sidebar-footer', [
+          const div(classes: 'docs-sidebar-footer', [
             a(
               href: 'https://pub.dev/packages/bloc_signals',
               target: Target.blank,
-              attributes: const {'rel': 'noopener noreferrer'},
+              attributes: {'rel': 'noopener noreferrer'},
               classes: 'docs-footer-link',
               [
                 span([Component.text('📦 pub.dev ↗')]),
@@ -153,7 +152,7 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
             a(
               href: 'https://github.com/RandalSchwartz/BlocSignal',
               target: Target.blank,
-              attributes: const {'rel': 'noopener noreferrer'},
+              attributes: {'rel': 'noopener noreferrer'},
               classes: 'docs-footer-link',
               [
                 span([Component.text('⭐️ GitHub ↗')]),

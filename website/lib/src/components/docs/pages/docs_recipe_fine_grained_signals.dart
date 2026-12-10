@@ -1,9 +1,8 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation recipe covering fine-grained signals to escape coarse BLoC rebuilds.
 class const DocsRecipeFineGrainedSignalsPage({super.key})
@@ -29,7 +28,7 @@ class const DocsRecipeFineGrainedSignalsPage({super.key})
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('🛠️ Architecture Recipes'),
@@ -68,7 +67,7 @@ class const DocsRecipeFineGrainedSignalsPage({super.key})
             ' replaces the entire screen with a full-page spinner—unmounting the dropdown, resetting scroll position, and dropping active user selections.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'coarse_union_antipattern.dart',
           dart313Code: '''
 // ❌ ANTI-PATTERN: Coarse union replaces interactive controls on every fetch
@@ -96,7 +95,7 @@ final class BreedsLoaded extends BreedsState {
   final List<String> images;
 }''',
         ),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.warning,
           title: 'Why Coarse Unions Hurt Interactive Controls',
           children: [
@@ -123,7 +122,7 @@ final class BreedsLoaded extends BreedsState {
             ' projections on your CubitSignal or BlocSignal. Never store mutable shadow fields outside your StateType.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'breeds_cubit.dart',
           dart313Code: '''
 class const BreedsState({
@@ -274,7 +273,7 @@ class BreedsCubit extends CubitSignal<BreedsState> {
             ' for fine-grained subscriptions. Never use context.watch<T>() to read state—it only listens for container replacement.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'breeds_page.dart',
           code: '''
 class BreedsPage extends StatelessWidget {
@@ -331,7 +330,7 @@ class BreedsPage extends StatelessWidget {
         h2([Component.text('Eager Initialization Without Constructor Traps')]),
         p([
           Component.text(
-            'Keep constructors pure—do not dispatch initial events inside the constructor when relying on BlocSignalProvider\'s default ',
+            "Keep constructors pure—do not dispatch initial events inside the constructor when relying on BlocSignalProvider's default ",
           ),
           code([Component.text('lazy: true')]),
           Component.text(
@@ -342,7 +341,7 @@ class BreedsPage extends StatelessWidget {
             ' on the provider or trigger the initial load at the route or StatefulWidget.initState boundary.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'breeds_provider_mount.dart',
           code: '''
 BlocSignalProvider<BreedsCubit>(

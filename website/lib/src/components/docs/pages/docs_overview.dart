@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 class const DocsOverviewPage({super.key}) extends StatelessComponent {
   static const List<TocHeading> headings = [
@@ -31,7 +30,7 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🚀 Getting Started')]),
         h1([Component.text('Overview & Why BlocSignal')]),
@@ -42,7 +41,7 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
         ]),
       ]),
 
-      const DocsCallout(
+      DocsCallout(
         type: CalloutType.tip,
         title: 'New to State Management?',
         children: [
@@ -50,12 +49,12 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
             Component.text(
               'Unfamiliar with terms like Cubit, Bloc, signals, or emit()? Start with our beginner-friendly ',
             ),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'state-management-primer',
               label: 'New to State Management?',
             ),
             Component.text(' primer and glossary, or follow the '),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'learning-path',
               label: 'Guided Learning Path',
             ),
@@ -74,7 +73,7 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
             'high-performance signals. By replacing Dart Stream microtask queues with synchronous signal graphs, BlocSignal eliminates unnecessary latency and ghost rebuilds.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Zero Stream Dependencies',
           children: [
@@ -117,9 +116,9 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
           ),
         ]),
 
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'computed_derivation.dart',
-          dart313Code: '''
+          dart313Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 
 class CounterCubit() extends CubitSignal<int> {
@@ -134,12 +133,12 @@ void main() {
   // Dynamically derived signal recalculates only when dependency changes
   final isEven = computed(() => counter.state().isEven);
   
-  print('Initial isEven: \${isEven.value}'); // true
+  print('Initial isEven: ${isEven.value}'); // true
   counter.increment();
-  print('Updated isEven: \${isEven.value}'); // false
+  print('Updated isEven: ${isEven.value}'); // false
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 
 class CounterCubit extends CubitSignal<int> {
@@ -154,9 +153,9 @@ void main() {
   // Dynamically derived signal recalculates only when dependency changes
   final isEven = computed(() => counter.state().isEven);
   
-  print('Initial isEven: \${isEven.value}'); // true
+  print('Initial isEven: ${isEven.value}'); // true
   counter.increment();
-  print('Updated isEven: \${isEven.value}'); // false
+  print('Updated isEven: ${isEven.value}'); // false
 }
 ''',
         ),

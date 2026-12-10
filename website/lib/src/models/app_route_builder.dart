@@ -1,13 +1,12 @@
+import 'package:blocsignal_website/src/models/app_route.dart';
+import 'package:blocsignal_website/src/pages/docs_page.dart';
+import 'package:blocsignal_website/src/pages/home_page.dart';
+import 'package:blocsignal_website/src/pages/minesweeper_page.dart';
+import 'package:blocsignal_website/src/pages/playground_page.dart';
+import 'package:blocsignal_website/src/pages/ported_examples_page.dart';
+import 'package:blocsignal_website/src/pages/publications_page.dart';
+import 'package:blocsignal_website/src/pages/showcase_page.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../pages/docs_page.dart';
-import '../pages/home_page.dart';
-import '../pages/minesweeper_page.dart';
-import '../pages/playground_page.dart';
-import '../pages/ported_examples_page.dart';
-import '../pages/publications_page.dart';
-import '../pages/showcase_page.dart';
-import 'app_route.dart';
 
 /// UI page builder mapping for [AppRoute].
 extension AppRouteBuilder on AppRoute {

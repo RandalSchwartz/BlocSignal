@@ -1,5 +1,27 @@
+import 'package:flutter/foundation.dart';
+
 /// Defines board dimensions and mine counts for Minesweeper difficulty levels.
+@immutable
 class GameDifficulty {
+  /// Creates a custom [GameDifficulty].
+  const GameDifficulty({
+    required this.rows,
+    required this.cols,
+    required this.mineCount,
+  });
+
+  /// Deserializes a difficulty settings object from JSON.
+  factory GameDifficulty.fromJson(dynamic json) => switch (json) {
+        {'rows': int rows, 'cols': int cols, 'mineCount': int mineCount} =>
+          switch ((rows, cols)) {
+            (16, 16) => GameDifficulty.intermediate,
+            (16, 30) => GameDifficulty.expert,
+            (9, 9) => GameDifficulty.beginner,
+            _ => GameDifficulty(rows: rows, cols: cols, mineCount: mineCount),
+          },
+        _ => GameDifficulty.beginner,
+      };
+
   /// Number of grid rows.
   final int rows;
 
@@ -8,13 +30,6 @@ class GameDifficulty {
 
   /// Total number of mines hidden on the board.
   final int mineCount;
-
-  /// Creates a custom [GameDifficulty].
-  const GameDifficulty({
-    required this.rows,
-    required this.cols,
-    required this.mineCount,
-  });
 
   /// Standard Beginner level: 9x9 grid with 10 mines.
   static const beginner = GameDifficulty(rows: 9, cols: 9, mineCount: 10);
@@ -30,18 +45,6 @@ class GameDifficulty {
         'rows': rows,
         'cols': cols,
         'mineCount': mineCount,
-      };
-
-  /// Deserializes a difficulty settings object from JSON.
-  factory GameDifficulty.fromJson(dynamic json) => switch (json) {
-        {'rows': int rows, 'cols': int cols, 'mineCount': int mineCount} =>
-          switch ((rows, cols)) {
-            (16, 16) => GameDifficulty.intermediate,
-            (16, 30) => GameDifficulty.expert,
-            (9, 9) => GameDifficulty.beginner,
-            _ => GameDifficulty(rows: rows, cols: cols, mineCount: mineCount),
-          },
-        _ => GameDifficulty.beginner,
       };
 
   @override

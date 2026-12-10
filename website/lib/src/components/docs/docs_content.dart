@@ -1,11 +1,10 @@
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
+import 'package:blocsignal_website/src/cubits/docs_cubit.dart';
+import 'package:blocsignal_website/src/models/docs_models.dart';
+import 'package:blocsignal_website/src/models/docs_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../../cubits/docs_cubit.dart';
-import '../../models/docs_models.dart';
-import '../../models/docs_registry.dart';
-import 'docs_toc.dart';
 
 /// The central content viewer for the documentation hub.
 class const DocsContent({super.key}) extends StatelessComponent {
@@ -30,9 +29,9 @@ class const DocsContent({super.key}) extends StatelessComponent {
             div(classes: 'docs-mobile-bar', [
               button(
                 classes: 'docs-mobile-menu-btn',
-                onClick: () => cubit.toggleMobileDrawer(),
-                attributes: {'aria-label': 'Open documentation menu'},
-                [
+                onClick: cubit.toggleMobileDrawer,
+                attributes: const {'aria-label': 'Open documentation menu'},
+                const [
                   span(classes: 'docs-mobile-menu-icon', [Component.text('☰')]),
                   span(classes: 'docs-mobile-menu-text', [
                     Component.text('Menu'),
@@ -43,7 +42,9 @@ class const DocsContent({super.key}) extends StatelessComponent {
                 span(classes: 'docs-crumb-category', [
                   Component.text(currentSection.category),
                 ]),
-                span(classes: 'docs-crumb-separator', [Component.text(' / ')]),
+                const span(classes: 'docs-crumb-separator', [
+                  Component.text(' / '),
+                ]),
                 span(classes: 'docs-crumb-title', [
                   Component.text(currentSection.title),
                 ]),
@@ -61,7 +62,7 @@ class const DocsContent({super.key}) extends StatelessComponent {
                     classes: 'docs-pager-btn prev',
                     onClick: () => cubit.selectSection(prevSection.id),
                     [
-                      span(classes: 'docs-pager-direction', [
+                      const span(classes: 'docs-pager-direction', [
                         Component.text('← Previous'),
                       ]),
                       span(classes: 'docs-pager-title', [
@@ -70,14 +71,14 @@ class const DocsContent({super.key}) extends StatelessComponent {
                     ],
                   )
                 else
-                  div(classes: 'docs-pager-spacer', []),
+                  const div(classes: 'docs-pager-spacer', []),
 
                 if (nextSection != null)
                   button(
                     classes: 'docs-pager-btn next',
                     onClick: () => cubit.selectSection(nextSection.id),
                     [
-                      span(classes: 'docs-pager-direction', [
+                      const span(classes: 'docs-pager-direction', [
                         Component.text('Next →'),
                       ]),
                       span(classes: 'docs-pager-title', [

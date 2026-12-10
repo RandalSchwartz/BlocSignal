@@ -46,6 +46,17 @@ class const MinesweeperCell({
   final bool isFlagged = false,
   final int adjacentMines = 0,
 }) {
+  factory fromJson(Map<String, dynamic> json) {
+    return MinesweeperCell(
+      row: json['row'] as int,
+      col: json['col'] as int,
+      hasMine: json['hasMine'] as bool,
+      isRevealed: json['isRevealed'] as bool,
+      isFlagged: json['isFlagged'] as bool,
+      adjacentMines: json['adjacentMines'] as int,
+    );
+  }
+
   MinesweeperCell copyWith({
     bool? hasMine,
     bool? isRevealed,
@@ -70,17 +81,6 @@ class const MinesweeperCell({
     'isFlagged': isFlagged,
     'adjacentMines': adjacentMines,
   };
-
-  factory fromJson(Map<String, dynamic> json) {
-    return MinesweeperCell(
-      row: json['row'] as int,
-      col: json['col'] as int,
-      hasMine: json['hasMine'] as bool,
-      isRevealed: json['isRevealed'] as bool,
-      isFlagged: json['isFlagged'] as bool,
-      adjacentMines: json['adjacentMines'] as int,
-    );
-  }
 }
 
 class const MinesweeperState({
@@ -91,35 +91,6 @@ class const MinesweeperState({
   required final int timerSeconds,
   required final int seed,
 }) {
-  MinesweeperState copyWith({
-    Difficulty? difficulty,
-    List<List<MinesweeperCell>>? board,
-    GameStatus? status,
-    int? minesRemaining,
-    int? timerSeconds,
-    int? seed,
-  }) {
-    return MinesweeperState(
-      difficulty: difficulty ?? this.difficulty,
-      board: board ?? this.board,
-      status: status ?? this.status,
-      minesRemaining: minesRemaining ?? this.minesRemaining,
-      timerSeconds: timerSeconds ?? this.timerSeconds,
-      seed: seed ?? this.seed,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'difficulty': difficulty.name,
-    'board': board
-        .map((row) => row.map((cell) => cell.toJson()).toList())
-        .toList(),
-    'status': status.name,
-    'minesRemaining': minesRemaining,
-    'timerSeconds': timerSeconds,
-    'seed': seed,
-  };
-
   factory fromJson(Map<String, dynamic> json) {
     final diff = Difficulty.values.firstWhere(
       (d) => d.name == json['difficulty'],
@@ -149,13 +120,42 @@ class const MinesweeperState({
       seed: json['seed'] as int,
     );
   }
+
+  MinesweeperState copyWith({
+    Difficulty? difficulty,
+    List<List<MinesweeperCell>>? board,
+    GameStatus? status,
+    int? minesRemaining,
+    int? timerSeconds,
+    int? seed,
+  }) {
+    return MinesweeperState(
+      difficulty: difficulty ?? this.difficulty,
+      board: board ?? this.board,
+      status: status ?? this.status,
+      minesRemaining: minesRemaining ?? this.minesRemaining,
+      timerSeconds: timerSeconds ?? this.timerSeconds,
+      seed: seed ?? this.seed,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'difficulty': difficulty.name,
+    'board': board
+        .map((row) => row.map((cell) => cell.toJson()).toList())
+        .toList(),
+    'status': status.name,
+    'minesRemaining': minesRemaining,
+    'timerSeconds': timerSeconds,
+    'seed': seed,
+  };
 }
 
 class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
     extends CubitSignal<MinesweeperState> {
-  static const _storageKey = 'blocsignal_minesweeper_state';
-
   this : super(initialState: _loadInitialState(difficulty));
+
+  static const _storageKey = 'blocsignal_minesweeper_state';
 
   static MinesweeperState _loadInitialState(Difficulty difficulty) {
     // Intentional on Object catch (SCAR-ERR-02): web.window.localStorage
@@ -188,7 +188,7 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
       ),
     );
 
-    int placed = 0;
+    var placed = 0;
     while (placed < difficulty.mines) {
       final r = rand.nextInt(difficulty.rows);
       final c = rand.nextInt(difficulty.cols);
@@ -198,12 +198,12 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
       }
     }
 
-    for (int r = 0; r < difficulty.rows; r++) {
-      for (int c = 0; c < difficulty.cols; c++) {
+    for (var r = 0; r < difficulty.rows; r++) {
+      for (var c = 0; c < difficulty.cols; c++) {
         if (!board[r][c].hasMine) {
-          int count = 0;
-          for (int dr = -1; dr <= 1; dr++) {
-            for (int dc = -1; dc <= 1; dc++) {
+          var count = 0;
+          for (var dr = -1; dr <= 1; dr++) {
+            for (var dc = -1; dc <= 1; dc++) {
               if (dr == 0 && dc == 0) continue;
               final nr = r + dr;
               final nc = c + dc;
@@ -261,9 +261,9 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
 
     // 1. Chording support for already revealed cells with adjacent mines
     if (cell.isRevealed && cell.adjacentMines > 0) {
-      int flaggedCount = 0;
-      for (int dr = -1; dr <= 1; dr++) {
-        for (int dc = -1; dc <= 1; dc++) {
+      var flaggedCount = 0;
+      for (var dr = -1; dr <= 1; dr++) {
+        for (var dc = -1; dc <= 1; dc++) {
           if (dr == 0 && dc == 0) continue;
           final nr = row + dr;
           final nc = col + dc;
@@ -277,13 +277,14 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
       }
 
       if (flaggedCount == cell.adjacentMines) {
-        bool hitMine = false;
+        var hitMine = false;
         void floodFill(int r, int c) {
           if (r < 0 ||
               r >= stateValue.difficulty.rows ||
               c < 0 ||
-              c >= stateValue.difficulty.cols)
+              c >= stateValue.difficulty.cols) {
             return;
+          }
           final target = newBoard[r][c];
           if (target.isRevealed || target.isFlagged) return;
 
@@ -295,8 +296,8 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
           }
 
           if (target.adjacentMines == 0) {
-            for (int dr = -1; dr <= 1; dr++) {
-              for (int dc = -1; dc <= 1; dc++) {
+            for (var dr = -1; dr <= 1; dr++) {
+              for (var dc = -1; dc <= 1; dc++) {
                 if (dr == 0 && dc == 0) continue;
                 floodFill(r + dr, c + dc);
               }
@@ -304,8 +305,8 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
           }
         }
 
-        for (int dr = -1; dr <= 1; dr++) {
-          for (int dc = -1; dc <= 1; dc++) {
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
             if (dr == 0 && dc == 0) continue;
             final nr = row + dr;
             final nc = col + dc;
@@ -321,8 +322,8 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
         }
 
         if (hitMine) {
-          for (int r = 0; r < stateValue.difficulty.rows; r++) {
-            for (int c = 0; c < stateValue.difficulty.cols; c++) {
+          for (var r = 0; r < stateValue.difficulty.rows; r++) {
+            for (var c = 0; c < stateValue.difficulty.cols; c++) {
               if (newBoard[r][c].hasMine) {
                 newBoard[r][c] = newBoard[r][c].copyWith(isRevealed: true);
               }
@@ -330,9 +331,9 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
           }
         }
 
-        bool hasWon = true;
-        for (int r = 0; r < stateValue.difficulty.rows; r++) {
-          for (int c = 0; c < stateValue.difficulty.cols; c++) {
+        var hasWon = true;
+        for (var r = 0; r < stateValue.difficulty.rows; r++) {
+          for (var c = 0; c < stateValue.difficulty.cols; c++) {
             if (!newBoard[r][c].hasMine && !newBoard[r][c].isRevealed) {
               hasWon = false;
               break;
@@ -374,8 +375,8 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
       newBoard[row][col] = cell.copyWith(hasMine: false);
       // Move mine to first non-mine cell
       outerLoop:
-      for (int r = 0; r < stateValue.difficulty.rows; r++) {
-        for (int c = 0; c < stateValue.difficulty.cols; c++) {
+      for (var r = 0; r < stateValue.difficulty.rows; r++) {
+        for (var c = 0; c < stateValue.difficulty.cols; c++) {
           if ((r != row || c != col) && !newBoard[r][c].hasMine) {
             newBoard[r][c] = newBoard[r][c].copyWith(hasMine: true);
             break outerLoop;
@@ -383,12 +384,12 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
         }
       }
       // Recalculate adjacent mines for all cells
-      for (int r = 0; r < stateValue.difficulty.rows; r++) {
-        for (int c = 0; c < stateValue.difficulty.cols; c++) {
+      for (var r = 0; r < stateValue.difficulty.rows; r++) {
+        for (var c = 0; c < stateValue.difficulty.cols; c++) {
           if (!newBoard[r][c].hasMine) {
-            int count = 0;
-            for (int dr = -1; dr <= 1; dr++) {
-              for (int dc = -1; dc <= 1; dc++) {
+            var count = 0;
+            for (var dr = -1; dr <= 1; dr++) {
+              for (var dc = -1; dc <= 1; dc++) {
                 if (dr == 0 && dc == 0) continue;
                 final nr = r + dr;
                 final nc = c + dc;
@@ -410,8 +411,8 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
     // 3. Normal Cell Reveal
     final targetCell = newBoard[row][col];
     if (targetCell.hasMine) {
-      for (int r = 0; r < stateValue.difficulty.rows; r++) {
-        for (int c = 0; c < stateValue.difficulty.cols; c++) {
+      for (var r = 0; r < stateValue.difficulty.rows; r++) {
+        for (var c = 0; c < stateValue.difficulty.cols; c++) {
           if (newBoard[r][c].hasMine) {
             newBoard[r][c] = newBoard[r][c].copyWith(isRevealed: true);
           }
@@ -435,16 +436,17 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
       if (r < 0 ||
           r >= stateValue.difficulty.rows ||
           c < 0 ||
-          c >= stateValue.difficulty.cols)
+          c >= stateValue.difficulty.cols) {
         return;
+      }
       final target = newBoard[r][c];
       if (target.isRevealed || target.isFlagged || target.hasMine) return;
 
       newBoard[r][c] = target.copyWith(isRevealed: true);
 
       if (target.adjacentMines == 0) {
-        for (int dr = -1; dr <= 1; dr++) {
-          for (int dc = -1; dc <= 1; dc++) {
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
             if (dr == 0 && dc == 0) continue;
             floodFill(r + dr, c + dc);
           }
@@ -454,9 +456,9 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
 
     floodFill(row, col);
 
-    bool hasWon = true;
-    for (int r = 0; r < stateValue.difficulty.rows; r++) {
-      for (int c = 0; c < stateValue.difficulty.cols; c++) {
+    var hasWon = true;
+    for (var r = 0; r < stateValue.difficulty.rows; r++) {
+      for (var c = 0; c < stateValue.difficulty.cols; c++) {
         if (!newBoard[r][c].hasMine && !newBoard[r][c].isRevealed) {
           hasWon = false;
           break;

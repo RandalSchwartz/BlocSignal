@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering form validation using computed signals.
 class const DocsRecipeFormValidationPage({super.key})
@@ -31,7 +30,7 @@ class const DocsRecipeFormValidationPage({super.key})
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('🛠️ Architecture Recipes'),
         ]),
@@ -44,7 +43,7 @@ class const DocsRecipeFormValidationPage({super.key})
       ]),
 
       // 1. Overview & Reactive Forms
-      section(id: 'overview-forms', classes: 'docs-section', [
+      const section(id: 'overview-forms', classes: 'docs-section', [
         h2([Component.text('Overview & Reactive Forms')]),
         p([
           Component.text(
@@ -57,9 +56,9 @@ class const DocsRecipeFormValidationPage({super.key})
       ]),
 
       // 2. Designing the Form Cubit
-      section(id: 'form-cubit', classes: 'docs-section', [
+      const section(id: 'form-cubit', classes: 'docs-section', [
         h2([Component.text('Designing the Form Cubit')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/login_form_cubit.dart',
           dart313Code: '''
 import 'package:bloc_signals/bloc_signals.dart';
@@ -192,7 +191,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
       ]),
 
       // 3. Derived Validation with computed()
-      section(id: 'computed-validation', classes: 'docs-section', [
+      const section(id: 'computed-validation', classes: 'docs-section', [
         h2([Component.text('Derived Validation with computed()')]),
         p([
           Component.text(
@@ -205,39 +204,39 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
 
       // 4. Flutter UI Integration
       section(id: 'ui-integration', classes: 'docs-section', [
-        h2([Component.text('Flutter UI Integration')]),
+        const h2([Component.text('Flutter UI Integration')]),
         p([
-          Component.text('In the UI layer, retrieve the cubit via '),
+          const Component.text('In the UI layer, retrieve the cubit via '),
           apiLink(
             DocSymbol.contextRead,
             label: 'context.read<LoginFormCubit>()',
           ),
-          Component.text(
+          const Component.text(
             ' for calling methods in event handlers. To ensure the widget rebuilds reactively when input state updates, '
             'wrap the form in ',
           ),
           apiLink(DocSymbol.blocSignalBuilder),
-          Component.text(':'),
+          const Component.text(':'),
         ]),
         DocsCallout(
           type: CalloutType.warning,
           title: 'context.watch vs. State-Driven Rebuilds',
           children: [
             p([
-              Component.text('Do not use '),
+              const Component.text('Do not use '),
               apiLink(
                 DocSymbol.contextWatch,
                 label: 'context.watch<LoginFormCubit>()',
               ),
-              Component.text(
+              const Component.text(
                 ' expecting widget rebuilds on state emissions. In BlocSignal, context.watch listens strictly to '
                 'provider instance replacement (for dynamic dependency injection swapping), avoiding coarse whole-tree '
                 'rebuild cascades. Use ',
               ),
               apiLink(DocSymbol.blocSignalBuilder),
-              Component.text(' or '),
+              const Component.text(' or '),
               apiLink(DocSymbol.contextSelect, label: 'context.select'),
-              Component.text(
+              const Component.text(
                 ' to subscribe to state and computed signal changes.',
               ),
             ]),
@@ -344,15 +343,15 @@ class LoginFormView extends StatelessWidget {
 
       // 5. Scoped Provider Setup
       section(id: 'provider-setup', classes: 'docs-section', [
-        h2([Component.text('Scoped Provider Setup')]),
+        const h2([Component.text('Scoped Provider Setup')]),
         p([
-          Component.text('Provide the '),
-          code([Component.text('LoginFormCubit')]),
-          Component.text(' to the widget subtree using '),
+          const Component.text('Provide the '),
+          const code([Component.text('LoginFormCubit')]),
+          const Component.text(' to the widget subtree using '),
           apiLink(DocSymbol.blocSignalProvider),
-          Component.text(' (or '),
+          const Component.text(' (or '),
           apiLink(DocSymbol.multiBlocSignalProvider),
-          Component.text(' when combining multiple providers):'),
+          const Component.text(' when combining multiple providers):'),
         ]),
         const DocsCodeBlock(
           title: 'lib/login_form_page.dart',
@@ -407,13 +406,13 @@ class LoginFormPage extends StatelessWidget {
 
       // 6. Fine-Grained Rebuilds with context.select
       section(id: 'fine-grained-select', classes: 'docs-section', [
-        h2([Component.text('Fine-Grained Rebuilds with context.select')]),
+        const h2([Component.text('Fine-Grained Rebuilds with context.select')]),
         p([
-          Component.text(
+          const Component.text(
             'For optimal performance in complex forms, you can also use ',
           ),
           apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>()'),
-          Component.text(
+          const Component.text(
             ' to subscribe individual widgets exclusively to their specific computed validation signal. '
             'With this approach, typing in the password field will not rebuild the email text field at all:',
           ),
@@ -528,7 +527,7 @@ class FineGrainedLoginFormView extends StatelessWidget {
       ]),
 
       // 7. Performance & Debouncing
-      section(id: 'performance-debouncing', classes: 'docs-section', [
+      const section(id: 'performance-debouncing', classes: 'docs-section', [
         h2([Component.text('Performance & Debouncing')]),
         p([
           Component.text(

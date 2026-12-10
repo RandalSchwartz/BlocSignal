@@ -23,8 +23,10 @@ void main() {
     test('selecting brand updates available models', () {
       bloc.add(const BrandSelected('Toyota'));
       expect(bloc.stateValue.brand, equals('Toyota'));
-      expect(bloc.availableModels.value,
-          containsAll(['Camry', 'Corolla', 'RAV4']));
+      expect(
+        bloc.availableModels.value,
+        containsAll(['Camry', 'Corolla', 'RAV4']),
+      );
       expect(bloc.stateValue.model, isNull);
     });
 
@@ -33,7 +35,9 @@ void main() {
       bloc.add(const ModelSelected('Camry'));
       expect(bloc.stateValue.model, equals('Camry'));
       expect(
-          bloc.availableTrims.value, containsAll(['LE', 'SE', 'XLE', 'TRD']));
+        bloc.availableTrims.value,
+        containsAll(['LE', 'SE', 'XLE', 'TRD']),
+      );
     });
 
     test('selecting trim completes form', () {

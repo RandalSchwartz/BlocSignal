@@ -61,7 +61,8 @@ Future<List<Map<String, dynamic>>> fetchAllDevToArticles({
       final pageArticles = decoded.cast<Map<String, dynamic>>();
       final previousSeenCount = seenKeys.length;
       for (final article in pageArticles) {
-        final key = article['id'] ?? article['canonical_url'] ?? article['url'];
+        final Object? key =
+            article['id'] ?? article['canonical_url'] ?? article['url'];
         if (key == null || seenKeys.add(key)) {
           articles.add(article);
         }

@@ -13,7 +13,8 @@ class const PlaygroundScenarios() {
     id: 'flight-booking',
     name: 'Flight Booking',
     description: 'Interactive flight itinerary card with price summary and confirmation action.',
-    jsonPayload: '''[
+    jsonPayload: r'''
+[
   {
     "version": "v0.9",
     "createSurface": {
@@ -32,7 +33,7 @@ class const PlaygroundScenarios() {
         "origin": "SFO 11:20 AM",
         "destination": "HND 3:05 PM +1",
         "seat": "14A (Window, Economy Plus)",
-        "price": "\$420 USD"
+        "price": "$420 USD"
       }
     }
   },
@@ -180,7 +181,8 @@ class const PlaygroundScenarios() {
     id: 'survey-form',
     name: 'Customer Survey',
     description: 'Developer feedback form with two-way data bound text fields and submit action.',
-    jsonPayload: '''[
+    jsonPayload: '''
+[
   {
     "version": "v0.9",
     "createSurface": {
@@ -302,7 +304,8 @@ class const PlaygroundScenarios() {
     name: 'Reactive Counter',
     description:
         'State card demonstrating dynamic text binding and button actions.',
-    jsonPayload: '''[
+    jsonPayload: '''
+[
   {
     "version": "v0.9",
     "createSurface": {
@@ -446,7 +449,8 @@ class const PlaygroundScenarios() {
     id: 'multi-surface',
     name: 'Multi-Surface Layout',
     description: 'Dual-surface architecture with master list surface and detail inspector surface.',
-    jsonPayload: '''[
+    jsonPayload: '''
+[
   {
     "version": "v0.9",
     "createSurface": {

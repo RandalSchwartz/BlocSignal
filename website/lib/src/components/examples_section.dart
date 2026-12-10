@@ -1,7 +1,6 @@
+import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../models/app_route.dart';
 
 class const ExamplesSection({super.key}) extends StatelessComponent {
   /// Community-built showcase applications using BlocSignal.
@@ -121,10 +120,10 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
 
     return section(id: 'examples', classes: 'catalog-section', [
       div(classes: 'container', [
-        h2(classes: 'section-title', [
+        const h2(classes: 'section-title', [
           Component.text('Native Showcase Applications'),
         ]),
-        p(classes: 'section-subtitle', [
+        const p(classes: 'section-subtitle', [
           Component.text(
             'Real-world applications built natively for BlocSignal demonstrating production architecture, hydration, and fine-grained selector rebuilds.',
           ),
@@ -140,10 +139,10 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
               p(classes: 'card-desc', [Component.text(ex.desc)]),
               div(classes: 'card-links-row', [
                 if (ex.webLink != null) ...[
-                  a(href: ex.webLink!, classes: 'card-link demo-link', [
+                  a(href: ex.webLink!, classes: 'card-link demo-link', const [
                     Component.text('🎮 Play Interactive Web Demo →'),
                   ]),
-                  span([Component.text(' • ')]),
+                  const span([Component.text(' • ')]),
                 ],
                 a(
                   href:
@@ -151,14 +150,16 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
                   target: Target.blank,
                   attributes: const {'rel': 'noopener noreferrer'},
                   classes: 'card-link',
-                  [Component.text('View Source & Tests ↗')],
+                  const [Component.text('View Source & Tests ↗')],
                 ),
               ]),
             ]),
         ]),
-        div(classes: 'spacer-vertical', []),
-        h2(classes: 'section-title', [Component.text('Community Showcase')]),
-        p(classes: 'section-subtitle', [
+        const div(classes: 'spacer-vertical', []),
+        const h2(classes: 'section-title', [
+          Component.text('Community Showcase'),
+        ]),
+        const p(classes: 'section-subtitle', [
           Component.text(
             'Open-source applications built by the Flutter and Dart community with BlocSignal.',
           ),
@@ -181,7 +182,7 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
                   target: Target.blank,
                   attributes: const {'rel': 'noopener noreferrer'},
                   classes: 'card-link',
-                  [Component.text('View on GitHub ↗')],
+                  const [Component.text('View on GitHub ↗')],
                 ),
               ]),
             ]),

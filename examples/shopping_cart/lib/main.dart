@@ -1,9 +1,9 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import 'src/cart/cart_bloc.dart';
-import 'src/catalog/catalog_cubit.dart';
-import 'src/views/cart_view.dart';
-import 'src/views/catalog_view.dart';
+import 'package:shopping_cart_example/src/cart/cart_bloc.dart';
+import 'package:shopping_cart_example/src/catalog/catalog_cubit.dart';
+import 'package:shopping_cart_example/src/views/cart_view.dart';
+import 'package:shopping_cart_example/src/views/catalog_view.dart';
 
 void main() {
   runApp(const ShoppingCartApp());

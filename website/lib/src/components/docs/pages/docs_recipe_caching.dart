@@ -1,8 +1,7 @@
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering API caching and TTL expiration patterns.
 class const DocsRecipeCachingPage({super.key}) extends StatelessComponent {
@@ -25,7 +24,7 @@ class const DocsRecipeCachingPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('🛠️ Architecture Recipes'),
@@ -53,9 +52,8 @@ class const DocsRecipeCachingPage({super.key}) extends StatelessComponent {
       // 2. Designing the Cache State Model
       section(id: 'cache-model', classes: 'docs-section', [
         h2([Component.text('Designing the Cache State Model')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/cache_state.dart',
-          language: 'dart',
           code: '''
 class CacheEntry<T> {
   const CacheEntry({
@@ -87,9 +85,8 @@ class CacheEntry<T> {
       // 3. The Caching Cubit Pattern
       section(id: 'caching-cubit', classes: 'docs-section', [
         h2([Component.text('The Caching Cubit Pattern')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/news_feed_cubit.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals/bloc_signals.dart';
 
@@ -139,9 +136,8 @@ class NewsFeedCubit extends CubitSignal<CacheEntry<List<String>>?> {
             'Expose derived signals for UI components to inspect cache freshness without re-running expiration math inside build methods:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/news_feed_helpers.dart',
-          language: 'dart',
           code: '''
 extension NewsFeedDerived on NewsFeedCubit {
   /// Derived boolean signal indicating if current cached data is stale
@@ -162,7 +158,7 @@ extension NewsFeedDerived on NewsFeedCubit {
             'Connect loadFeed(forceRefresh: true) directly to Flutter RefreshIndicator for smooth pull-to-refresh interactions:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/news_feed_view.dart',
           dart313Code: '''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';

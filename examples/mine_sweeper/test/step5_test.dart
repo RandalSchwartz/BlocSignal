@@ -35,7 +35,7 @@ void main() {
     }
 
     testWidgets('T5.1: Long press on a covered cell adds a flag', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
@@ -51,7 +51,7 @@ void main() {
     });
 
     testWidgets('T5.2: A second long press removes the flag', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
@@ -66,7 +66,7 @@ void main() {
     });
 
     testWidgets('T5.3: Flagging a cell decreases the mine counter', (
-      WidgetTester tester,
+      tester,
     ) async {
       tester.view.physicalSize = const Size(2000, 2000);
       tester.view.devicePixelRatio = 1.0;
@@ -96,7 +96,7 @@ void main() {
     });
 
     testWidgets('T5.4: A simple tap on a flagged cell does nothing', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 

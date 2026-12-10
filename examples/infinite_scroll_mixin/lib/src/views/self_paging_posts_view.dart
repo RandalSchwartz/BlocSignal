@@ -1,7 +1,6 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-
-import '../controllers/paginated_posts_controller.dart';
+import 'package:infinite_scroll_mixin_example/src/controllers/paginated_posts_controller.dart';
 
 /// A 100% [StatelessWidget] infinite scroll view powered by
 /// [PaginatedPostsController].
@@ -26,8 +25,7 @@ class SelfPagingPostsView extends StatelessWidget {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Search posts...',
@@ -62,7 +60,7 @@ class SelfPagingPostsView extends StatelessWidget {
                 itemBuilder: (context, index) {
                   if (index >= state.posts.length) {
                     return const Padding(
-                      padding: EdgeInsets.all(16.0),
+                      padding: EdgeInsets.all(16),
                       child: Center(child: CircularProgressIndicator()),
                     );
                   }

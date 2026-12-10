@@ -51,35 +51,39 @@ class WeatherRepository {
   const WeatherRepository();
 
   Future<Weather> fetchWeather(String city) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     final normalized = city.trim().toLowerCase();
     if (normalized == 'london') {
       return const Weather(
-          city: 'London',
-          condition: WeatherCondition.rainy,
-          temperatureCelsius: 14.0);
+        city: 'London',
+        condition: WeatherCondition.rainy,
+        temperatureCelsius: 14,
+      );
     } else if (normalized == 'chicago') {
       return const Weather(
-          city: 'Chicago',
-          condition: WeatherCondition.snowy,
-          temperatureCelsius: -2.0);
+        city: 'Chicago',
+        condition: WeatherCondition.snowy,
+        temperatureCelsius: -2,
+      );
     } else if (normalized == 'tokyo') {
       return const Weather(
-          city: 'Tokyo',
-          condition: WeatherCondition.cloudy,
-          temperatureCelsius: 18.5);
+        city: 'Tokyo',
+        condition: WeatherCondition.cloudy,
+        temperatureCelsius: 18.5,
+      );
     } else if (normalized == 'error') {
       throw Exception('City not found');
     }
     return Weather(
       city: city.trim(),
       condition: WeatherCondition.clear,
-      temperatureCelsius: 25.0,
+      temperatureCelsius: 25,
     );
   }
 }
 
 /// Sealed Weather State.
+@immutable
 sealed class WeatherState {
   const WeatherState();
 }
@@ -170,7 +174,9 @@ class WeatherBlocSignal extends BlocSignal<WeatherEvent, WeatherState> {
   final WeatherRepository _repository;
 
   Future<void> _onRequested(
-      WeatherRequested event, void Function(WeatherState) emit) async {
+    WeatherRequested event,
+    void Function(WeatherState) emit,
+  ) async {
     if (event.city.trim().isEmpty) return;
     emit(const WeatherLoading());
     try {
@@ -335,7 +341,7 @@ class _SearchPageState extends State<SearchPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('City Search')),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Expanded(

@@ -16,8 +16,8 @@ enum CalloutType(
 /// A styled GitHub-like callout box for documentation.
 class const DocsCallout({
   required final CalloutType type,
-  final String? title,
   required final List<Component> children,
+  final String? title,
   super.key,
 }) extends StatelessComponent {
   @override

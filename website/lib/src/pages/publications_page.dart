@@ -1,15 +1,15 @@
+import 'package:blocsignal_website/src/components/footer.dart';
+import 'package:blocsignal_website/src/components/navbar.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
+import 'package:blocsignal_website/src/models/publication_item.dart';
+import 'package:blocsignal_website/src/models/publications_data.g.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../components/footer.dart';
-import '../components/navbar.dart';
-import '../models/app_route.dart';
-import '../models/publications_data.g.dart';
 
 export '../models/publication_item.dart' show PublicationItem;
 
 class const PublicationsPage({super.key}) extends StatefulComponent {
-  static const allPublications = publications;
+  static const List<PublicationItem> allPublications = publications;
 
   @override
   State<PublicationsPage> createState() => _PublicationsPageState();
@@ -37,7 +37,7 @@ class _PublicationsPageState() extends State<PublicationsPage> {
     return div(classes: 'app-root', [
       const Navbar(currentRoute: AppRoute.publications),
       main_([
-        div(classes: 'publications-hero container', [
+        const div(classes: 'publications-hero container', [
           div(classes: 'section-badge', [
             span([Component.text('📚 Media & Articles')]),
           ]),
@@ -53,7 +53,7 @@ class _PublicationsPageState() extends State<PublicationsPage> {
         ]),
 
         // Featured Video Section
-        div(classes: 'container', [
+        const div(classes: 'container', [
           div(classes: 'video-featured-card', [
             div(classes: 'video-card-badge', [
               span(classes: 'badge-video', [
@@ -84,7 +84,7 @@ class _PublicationsPageState() extends State<PublicationsPage> {
               a(
                 href: 'https://www.youtube.com/watch?v=fwmlVOjsdgQ',
                 target: Target.blank,
-                attributes: const {'rel': 'noopener noreferrer'},
+                attributes: {'rel': 'noopener noreferrer'},
                 classes: 'btn-primary btn-watch-video',
                 [Component.text('Watch on YouTube ↗')],
               ),
@@ -94,7 +94,7 @@ class _PublicationsPageState() extends State<PublicationsPage> {
 
         // Category Filter Tags
         div(classes: 'container pub-filter-container', [
-          h3(classes: 'pub-section-heading', [
+          const h3(classes: 'pub-section-heading', [
             Component.text('Published DEV.to Articles by Randal L. Schwartz'),
           ]),
           div(classes: 'pub-filter-tags', [
@@ -146,7 +146,7 @@ class _PublicationsPageState() extends State<PublicationsPage> {
                           Component.text('#$tag'),
                         ]),
                     ]),
-                    span(classes: 'pub-link-btn', [
+                    const span(classes: 'pub-link-btn', [
                       Component.text('Read on DEV.to ↗'),
                     ]),
                   ]),

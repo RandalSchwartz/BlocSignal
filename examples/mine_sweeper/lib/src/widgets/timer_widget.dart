@@ -1,6 +1,6 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../state/game_state.dart';
+import 'package:mine_sweeper_example/src/state/game_state.dart';
 
 /// Digital LED-style display widget for elapsed game time in seconds.
 ///
@@ -16,7 +16,7 @@ class TimerWidget extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.all(8.0),
+      padding: const EdgeInsets.all(8),
       color: Colors.black,
       child: Text(
         timer.toString().padLeft(3, '0'),

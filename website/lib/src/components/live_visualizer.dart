@@ -3,15 +3,15 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
 // Live Counter Events
-sealed class CounterEvent() {}
+sealed class CounterEvent();
 
-final class IncrementEvent() extends CounterEvent {}
+final class IncrementEvent() extends CounterEvent;
 
-final class DecrementEvent() extends CounterEvent {}
+final class DecrementEvent() extends CounterEvent;
 
-final class ResetEvent() extends CounterEvent {}
+final class ResetEvent() extends CounterEvent;
 
-final class SetEvent(final int value) extends CounterEvent {}
+final class SetEvent(final int value) extends CounterEvent;
 
 // Live Counter Bloc
 class LiveCounterBloc() extends BlocSignal<CounterEvent, int> {
@@ -114,9 +114,7 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
   }
 
   void _clearLogs() {
-    setState(() {
-      _logs.clear();
-    });
+    setState(_logs.clear);
   }
 
   @override
@@ -125,13 +123,13 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
       listener: _onStateTransition,
       child: section(id: 'visualizer', classes: 'visualizer-section', [
         div(classes: 'container', [
-          h2(classes: 'section-title', [
+          const h2(classes: 'section-title', [
             Component.text('Interactive '),
             span(classes: 'gradient-text', [
               Component.text('Live Visualizer & Benchmark'),
             ]),
           ]),
-          p(classes: 'section-subtitle', [
+          const p(classes: 'section-subtitle', [
             Component.text(
               'Dispatches events to a real BlocSignal container running live in Jaspr Web with 0ms microtask latency.',
             ),
@@ -145,13 +143,13 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
                 selector: (state) => state,
                 builder: (context, stateVal) {
                   return div(classes: 'viz-metric-card primary', [
-                    span(classes: 'metric-label', [
+                    const span(classes: 'metric-label', [
                       Component.text('Primary State'),
                     ]),
                     span(classes: 'metric-value highlight', [
                       Component.text('$stateVal'),
                     ]),
-                    span(classes: 'metric-badge badge-signal', [
+                    const span(classes: 'metric-badge badge-signal', [
                       Component.text('BlocSignalSelector'),
                     ]),
                   ]);
@@ -163,13 +161,13 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
                 selector: (state) => state * 2,
                 builder: (context, doubledVal) {
                   return div(classes: 'viz-metric-card computed', [
-                    span(classes: 'metric-label', [
+                    const span(classes: 'metric-label', [
                       Component.text('Computed (State × 2)'),
                     ]),
                     span(classes: 'metric-value', [
                       Component.text('$doubledVal'),
                     ]),
-                    span(classes: 'metric-badge badge-computed', [
+                    const span(classes: 'metric-badge badge-computed', [
                       Component.text('context.select()'),
                     ]),
                   ]);
@@ -183,14 +181,14 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
                 ({String parity, String status})
               >(
                 selector: (state) => (
-                  parity: state % 2 == 0 ? 'EVEN' : 'ODD',
+                  parity: state.isEven ? 'EVEN' : 'ODD',
                   status: state > 0
                       ? 'POSITIVE'
                       : (state < 0 ? 'NEGATIVE' : 'ZERO'),
                 ),
                 builder: (context, derived) {
                   return div(classes: 'viz-metric-card computed', [
-                    span(classes: 'metric-label', [
+                    const span(classes: 'metric-label', [
                       Component.text('Parity & Status'),
                     ]),
                     div(classes: 'metric-status-row', [
@@ -205,7 +203,7 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
                         [Component.text(derived.status)],
                       ),
                     ]),
-                    span(classes: 'metric-badge badge-computed', [
+                    const span(classes: 'metric-badge badge-computed', [
                       Component.text('Fine-Grained Selector'),
                     ]),
                   ]);
@@ -220,26 +218,26 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
                   classes: 'btn-viz btn-decrement',
                   onClick: () =>
                       context.read<LiveCounterBloc>().add(DecrementEvent()),
-                  [Component.text('- 1 Decrement')],
+                  const [Component.text('- 1 Decrement')],
                 ),
                 button(
                   classes: 'btn-viz btn-reset',
                   onClick: () =>
                       context.read<LiveCounterBloc>().add(ResetEvent()),
-                  [Component.text('↺ Reset')],
+                  const [Component.text('↺ Reset')],
                 ),
                 button(
                   classes: 'btn-viz btn-increment',
                   onClick: () =>
                       context.read<LiveCounterBloc>().add(IncrementEvent()),
-                  [Component.text('+ 1 Increment')],
+                  const [Component.text('+ 1 Increment')],
                 ),
               ]),
               div(classes: 'viz-benchmark-row', [
                 button(
                   classes: 'btn-viz-benchmark',
                   onClick: () => _runBenchmark(context),
-                  [
+                  const [
                     span(classes: 'bench-icon', [Component.text('⚡')]),
                     span(classes: 'bench-label', [
                       Component.text('Stress Test 1,000 Synchronous Events'),
@@ -253,7 +251,7 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
                         '⏱️ ${_lastBenchmarkMs!.toStringAsFixed(2)} ms',
                       ),
                     ]),
-                    span(classes: 'bench-divider', [Component.text('•')]),
+                    const span(classes: 'bench-divider', [Component.text('•')]),
                     span(classes: 'bench-rate', [
                       Component.text(
                         '🚀 ${_formatNumber(_lastOpsPerSec!)} ops/sec',
@@ -266,11 +264,11 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
             // Telemetry Trace Log Inspector
             div(classes: 'viz-logs', [
               div(classes: 'logs-header-row', [
-                h4(classes: 'logs-title', [
+                const h4(classes: 'logs-title', [
                   Component.text('📡 Synchronous Trace Log (Last 10 Events)'),
                 ]),
                 if (_logs.isNotEmpty)
-                  button(classes: 'btn-clear-logs', onClick: _clearLogs, [
+                  button(classes: 'btn-clear-logs', onClick: _clearLogs, const [
                     Component.text('Clear Log ✕'),
                   ]),
               ]),
@@ -283,7 +281,7 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
                       [Component.text(log)],
                     )
                 else
-                  div(classes: 'log-entry empty', [
+                  const div(classes: 'log-entry empty', [
                     Component.text(
                       'No events dispatched yet. Click a button above!',
                     ),

@@ -1,12 +1,11 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
-
-/// Documentation page covering event dispatching, on<E> handler registration, and error handling in BlocSignal.
+/// Documentation page covering event dispatching, `on<E>` handler registration, and error handling in BlocSignal.
 class const DocsEventsAndHandlersPage({super.key}) extends StatelessComponent {
   static const List<TocHeading> headings = [
     TocHeading(
@@ -39,12 +38,12 @@ class const DocsEventsAndHandlersPage({super.key}) extends StatelessComponent {
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
-        div(classes: 'docs-badge', [Component.text('🧠 Core Concepts')]),
-        h1([Component.text('Events & Handlers')]),
+        const div(classes: 'docs-badge', [Component.text('🧠 Core Concepts')]),
+        const h1([Component.text('Events & Handlers')]),
         p(classes: 'docs-lead', [
-          Component.text('Master event-driven state pipelines in '),
+          const Component.text('Master event-driven state pipelines in '),
           apiLink(DocSymbol.blocSignal),
-          Component.text(
+          const Component.text(
             ': handler registration, asynchronous coordination, error routing, and zone-based event tracing.',
           ),
         ]),
@@ -52,19 +51,19 @@ class const DocsEventsAndHandlersPage({super.key}) extends StatelessComponent {
 
       // 1. Event Registration with on<E>
       section(id: 'event-registration', classes: 'docs-section', [
-        h2([Component.text('Event Registration with on<E>')]),
+        const h2([Component.text('Event Registration with on<E>')]),
         p([
-          Component.text('In '),
+          const Component.text('In '),
           apiLink(DocSymbol.blocSignal),
-          Component.text(
+          const Component.text(
             ', event handlers are registered inside constructor bodies using the ',
           ),
           apiLink(DocSymbol.blocSignalOn, label: 'on<E>((event, emit) => ...)'),
-          Component.text(
+          const Component.text(
             ' registry. Handlers receive the strongly-typed event payload and an ',
           ),
           apiLink(DocSymbol.blocSignalEmit, label: 'emit'),
-          Component.text(' function to transition state.'),
+          const Component.text(' function to transition state.'),
         ]),
         const DocsCodeBlock(
           filename: 'counter_bloc.dart',
@@ -100,7 +99,7 @@ class CounterBloc extends BlocSignal<CounterEvent, int> {
   }
 }''',
         ),
-        DocsCallout(
+        const DocsCallout(
           type: CalloutType.tip,
           title: 'Decomposing Handlers & Explicit Helper Naming',
           children: [
@@ -117,7 +116,7 @@ class CounterBloc extends BlocSignal<CounterEvent, int> {
       ]),
 
       // 2. Immutable Events & Sealed Hierarchies
-      section(id: 'immutable-events', classes: 'docs-section', [
+      const section(id: 'immutable-events', classes: 'docs-section', [
         h2([Component.text('Immutable Events & Sealed Hierarchies')]),
         p([
           Component.text(
@@ -136,7 +135,7 @@ class CounterBloc extends BlocSignal<CounterEvent, int> {
           code([Component.text('const')]),
           Component.text(' constructors.'),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Why Immutable Events Matter',
           children: [
@@ -157,7 +156,7 @@ class CounterBloc extends BlocSignal<CounterEvent, int> {
             ]),
           ],
         ),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'search_events.dart',
           dart313Code: '''
 import 'package:meta/meta.dart';
@@ -198,14 +197,14 @@ final class FilterToggled extends SearchEvent {
 
       // 3. Single-Registration Rule
       section(id: 'single-registration-rule', classes: 'docs-section', [
-        h2([Component.text('Single-Registration Rule')]),
+        const h2([Component.text('Single-Registration Rule')]),
         p([
-          Component.text(
+          const Component.text(
             'Each event type E can be registered at most once in a given BlocSignal. '
             'Attempting to register ',
           ),
           apiLink(DocSymbol.blocSignalOn, label: 'on<E>()'),
-          Component.text(
+          const Component.text(
             ' for the exact same event type twice will immediately throw a StateError during initialization.',
           ),
         ]),
@@ -214,9 +213,9 @@ final class FilterToggled extends SearchEvent {
           title: 'Duplicate Registration Detection',
           children: [
             p([
-              Component.text('Registering '),
+              const Component.text('Registering '),
               apiLink(DocSymbol.blocSignalOn, label: 'on<MyEvent>'),
-              Component.text(
+              const Component.text(
                 ' multiple times is disallowed to eliminate ambiguous execution order. '
                 'Use polymorphic subclasses or consolidated handler functions instead.',
               ),
@@ -226,7 +225,7 @@ final class FilterToggled extends SearchEvent {
       ]),
 
       // 3. Concurrent Async Coordination
-      section(id: 'async-coordination', classes: 'docs-section', [
+      const section(id: 'async-coordination', classes: 'docs-section', [
         h2([Component.text('Concurrent Async Coordination')]),
         p([
           Component.text(
@@ -234,7 +233,7 @@ final class FilterToggled extends SearchEvent {
             'handlers execute concurrently by default. You can control execution strategy by applying concurrency transformers.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'async_event_handling.dart',
           dart313Code: '''
 class SearchBloc(final SearchService service)
@@ -271,7 +270,7 @@ class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
       ]),
 
       // 4. Error Handling & Fault Routing
-      section(id: 'error-handling', classes: 'docs-section', [
+      const section(id: 'error-handling', classes: 'docs-section', [
         h2([Component.text('Error Handling & Fault Routing')]),
         p([
           Component.text(
@@ -303,7 +302,7 @@ class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
       ]),
 
       // 5. Dynamic Zone Event Tracing
-      section(id: 'zone-event-tracing', classes: 'docs-section', [
+      const section(id: 'zone-event-tracing', classes: 'docs-section', [
         h2([Component.text('Dynamic Zone Event Tracing')]),
         p([
           Component.text(

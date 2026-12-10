@@ -1,7 +1,6 @@
+import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../models/app_route.dart';
 
 class const PortedExamplesSection({super.key}) extends StatelessComponent {
   @override
@@ -66,7 +65,7 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
         title: 'Bloc Concurrency Visualizer',
         tag: 'felangel/bloc',
         desc: 'Interactive UI timeline visualizer for streamless event transformers.',
-        dx: 'Highlights BlocSignal\'s streamless higher-order event transformers (sequential, droppable, restartable) built with Mutex locks.',
+        dx: "Highlights BlocSignal's streamless higher-order event transformers (sequential, droppable, restartable) built with Mutex locks.",
         icon: '⚡',
         localPath: 'examples/bloc_concurrency_visualizer',
         upstreamUrl: 'https://github.com/felangel/bloc/tree/master/examples/bloc_concurrency_visualizer',
@@ -173,70 +172,70 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
       ),
     ];
 
-    final List<
-      ({
-        String title,
-        String tag,
-        String desc,
-        String dx,
-        String icon,
-        String localPath,
-        String upstreamUrl,
-        String? demoUrl,
-      })
-    >
-    riverpodPorts = [
-      (
-        title: 'Riverpod Todos',
-        tag: 'rrousselGit/riverpod',
-        desc: 'Flagship Todos CRUD app with filter tabs and statistics.',
-        dx: 'Replaces Notifier/StateNotifier & @riverpod codegen with CubitSignal<List<Todo>> and synchronous computed() signals.',
-        icon: '📝',
-        localPath: 'examples/riverpod_todos',
-        upstreamUrl: 'https://github.com/rrousselGit/riverpod/tree/master/examples/todos',
-        demoUrl: null,
-      ),
-      (
-        title: 'Pub.dev Search',
-        tag: 'rrousselGit/riverpod',
-        desc:
-            'Pub.dev package search with debounced queries & AsyncValue state.',
-        dx: 'Streamless restartable() event transformer automatically cancels in-flight API requests on keypresses without Rx streams or codegen.',
-        icon: '🔍',
-        localPath: 'examples/riverpod_pub',
-        upstreamUrl:
-            'https://github.com/rrousselGit/riverpod/tree/master/examples/pub',
-        demoUrl: null,
-      ),
-      (
-        title: 'Marvel Character Browser',
-        tag: 'rrousselGit/riverpod',
-        desc: 'Marvel character browser with search, pagination, and details view.',
-        dx: 'Demonstrates clean BlocSignal character pagination and widget tree scope injection via BlocSignalProvider.value.',
-        icon: '🦸',
-        localPath: 'examples/riverpod_marvel',
-        upstreamUrl: 'https://github.com/rrousselGit/riverpod/tree/master/examples/marvel',
-        demoUrl: null,
-      ),
-    ];
+    final riverpodPorts =
+        <
+          ({
+            String title,
+            String tag,
+            String desc,
+            String dx,
+            String icon,
+            String localPath,
+            String upstreamUrl,
+            String? demoUrl,
+          })
+        >[
+          (
+            title: 'Riverpod Todos',
+            tag: 'rrousselGit/riverpod',
+            desc: 'Flagship Todos CRUD app with filter tabs and statistics.',
+            dx: 'Replaces Notifier/StateNotifier & @riverpod codegen with CubitSignal<List<Todo>> and synchronous computed() signals.',
+            icon: '📝',
+            localPath: 'examples/riverpod_todos',
+            upstreamUrl: 'https://github.com/rrousselGit/riverpod/tree/master/examples/todos',
+            demoUrl: null,
+          ),
+          (
+            title: 'Pub.dev Search',
+            tag: 'rrousselGit/riverpod',
+            desc: 'Pub.dev package search with debounced queries & AsyncValue state.',
+            dx: 'Streamless restartable() event transformer automatically cancels in-flight API requests on keypresses without Rx streams or codegen.',
+            icon: '🔍',
+            localPath: 'examples/riverpod_pub',
+            upstreamUrl: 'https://github.com/rrousselGit/riverpod/tree/master/examples/pub',
+            demoUrl: null,
+          ),
+          (
+            title: 'Marvel Character Browser',
+            tag: 'rrousselGit/riverpod',
+            desc: 'Marvel character browser with search, pagination, and details view.',
+            dx: 'Demonstrates clean BlocSignal character pagination and widget tree scope injection via BlocSignalProvider.value.',
+            icon: '🦸',
+            localPath: 'examples/riverpod_marvel',
+            upstreamUrl: 'https://github.com/rrousselGit/riverpod/tree/master/examples/marvel',
+            demoUrl: null,
+          ),
+        ];
 
     return section(
       id: 'ported-examples',
       classes: 'catalog-section standalone-section',
       [
         div(classes: 'container', [
-          div(classes: 'section-badge', [Component.text('Comparison Suite')]),
-          h2(classes: 'section-title', [
+          const div(classes: 'section-badge', [
+            Component.text('Comparison Suite'),
+          ]),
+          const h2(classes: 'section-title', [
             Component.text('Ported Benchmark Examples'),
           ]),
-          p(classes: 'section-subtitle', [
+          const p(classes: 'section-subtitle', [
             Component.text(
               'Coming from BLoC, Signals, or Riverpod? Explore these 20 side-by-side benchmark ports showing how BlocSignal simplifies existing state management patterns.',
             ),
           ]),
 
           // Section 1: felangel/bloc Ports
-          h3(classes: 'subsection-title', [
+          const h3(classes: 'subsection-title', [
             Component.text('Ports from felangel/bloc (10 Applications)'),
           ]),
           div(classes: 'package-grid', [
@@ -251,7 +250,7 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                 h3(classes: 'card-title', [Component.text(ex.title)]),
                 p(classes: 'card-desc', [Component.text(ex.desc)]),
                 div(classes: 'card-dx', [
-                  strong([Component.text('💡 BlocSignal DX Gain: ')]),
+                  const strong([Component.text('💡 BlocSignal DX Gain: ')]),
                   span([Component.text(ex.dx)]),
                 ]),
                 div(classes: 'card-links-row', [
@@ -261,24 +260,24 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link',
-                    [Component.text('BlocSignal Source →')],
+                    const [Component.text('BlocSignal Source →')],
                   ),
-                  span([Component.text(' • ')]),
+                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link upstream-link',
-                    [Component.text('Original Source ↗')],
+                    const [Component.text('Original Source ↗')],
                   ),
                 ]),
               ]),
           ]),
 
-          div(classes: 'spacer-vertical', []),
+          const div(classes: 'spacer-vertical', []),
 
           // Section 2: rodydavis/signals.dart Ports
-          h3(classes: 'subsection-title', [
+          const h3(classes: 'subsection-title', [
             Component.text(
               'Ports from rodydavis/signals.dart (7 Applications)',
             ),
@@ -295,15 +294,15 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                 h3(classes: 'card-title', [Component.text(ex.title)]),
                 p(classes: 'card-desc', [Component.text(ex.desc)]),
                 div(classes: 'card-dx', [
-                  strong([Component.text('💡 BlocSignal DX Gain: ')]),
+                  const strong([Component.text('💡 BlocSignal DX Gain: ')]),
                   span([Component.text(ex.dx)]),
                 ]),
                 div(classes: 'card-links-row', [
                   if (ex.demoUrl != null) ...[
-                    a(href: ex.demoUrl!, classes: 'card-link demo-link', [
+                    a(href: ex.demoUrl!, classes: 'card-link demo-link', const [
                       Component.text('🎮 Play Web Demo →'),
                     ]),
-                    span([Component.text(' • ')]),
+                    const span([Component.text(' • ')]),
                   ],
                   a(
                     href:
@@ -311,24 +310,24 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link',
-                    [Component.text('BlocSignal Source →')],
+                    const [Component.text('BlocSignal Source →')],
                   ),
-                  span([Component.text(' • ')]),
+                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link upstream-link',
-                    [Component.text('Original Source ↗')],
+                    const [Component.text('Original Source ↗')],
                   ),
                 ]),
               ]),
           ]),
 
-          div(classes: 'spacer-vertical', []),
+          const div(classes: 'spacer-vertical', []),
 
           // Section 3: rrousselGit/riverpod Ports
-          h3(classes: 'subsection-title', [
+          const h3(classes: 'subsection-title', [
             Component.text('Ports from rrousselGit/riverpod (3 Applications)'),
           ]),
           div(classes: 'package-grid', [
@@ -343,15 +342,15 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                 h3(classes: 'card-title', [Component.text(ex.title)]),
                 p(classes: 'card-desc', [Component.text(ex.desc)]),
                 div(classes: 'card-dx', [
-                  strong([Component.text('💡 BlocSignal DX Gain: ')]),
+                  const strong([Component.text('💡 BlocSignal DX Gain: ')]),
                   span([Component.text(ex.dx)]),
                 ]),
                 div(classes: 'card-links-row', [
                   if (ex.demoUrl != null) ...[
-                    a(href: ex.demoUrl!, classes: 'card-link demo-link', [
+                    a(href: ex.demoUrl!, classes: 'card-link demo-link', const [
                       Component.text('🎮 Play Web Demo →'),
                     ]),
-                    span([Component.text(' • ')]),
+                    const span([Component.text(' • ')]),
                   ],
                   a(
                     href:
@@ -359,15 +358,15 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link',
-                    [Component.text('BlocSignal Source →')],
+                    const [Component.text('BlocSignal Source →')],
                   ),
-                  span([Component.text(' • ')]),
+                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link upstream-link',
-                    [Component.text('Original Source ↗')],
+                    const [Component.text('Original Source ↗')],
                   ),
                 ]),
               ]),

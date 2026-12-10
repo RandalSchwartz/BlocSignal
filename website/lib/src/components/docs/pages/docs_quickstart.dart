@@ -1,11 +1,10 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 class const DocsQuickstartPage({super.key}) extends StatelessComponent {
   static const List<TocHeading> headings = [
@@ -34,7 +33,7 @@ class const DocsQuickstartPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🚀 Getting Started')]),
         h1([Component.text('Quickstart Guide (5-Minute Tour)')]),
         p(classes: 'docs-lead', [
@@ -46,11 +45,11 @@ class const DocsQuickstartPage({super.key}) extends StatelessComponent {
 
       // Step 1: CubitSignal
       section(id: 'step-1-cubitsignal', classes: 'docs-section', [
-        h2([Component.text('Step 1: Create a CubitSignal')]),
+        const h2([Component.text('Step 1: Create a CubitSignal')]),
         p([
-          Component.text('A '),
+          const Component.text('A '),
           apiLink(DocSymbol.cubitSignal),
-          Component.text(
+          const Component.text(
             ' is the simplest state container in BlocSignal. It exposes direct public methods that invoke emit(newState) synchronously.',
           ),
         ]),
@@ -92,13 +91,13 @@ class CounterCubit extends CubitSignal<int> {
 
       // Step 2: BlocSignal
       section(id: 'step-2-blocsignal', classes: 'docs-section', [
-        h2([Component.text('Step 2: Create a BlocSignal')]),
+        const h2([Component.text('Step 2: Create a BlocSignal')]),
         p([
-          Component.text(
+          const Component.text(
             'When your domain logic benefits from event traceability, concurrency transformers, or complex state machine transitions, use ',
           ),
           apiLink(DocSymbol.blocSignal),
-          Component.text('.'),
+          const Component.text('.'),
         ]),
         const DocsCodeBlock(
           title: 'counter_bloc.dart',
@@ -135,13 +134,13 @@ class CounterBloc extends BlocSignal<CounterEvent, int> {
 
       // Step 3: Provide
       section(id: 'step-3-provide', classes: 'docs-section', [
-        h2([Component.text('Step 3: Provide to the Widget Tree')]),
+        const h2([Component.text('Step 3: Provide to the Widget Tree')]),
         p([
-          Component.text(
+          const Component.text(
             'Provide your state container to downstream widgets using ',
           ),
           apiLink(DocSymbol.blocSignalProvider),
-          Component.text(
+          const Component.text(
             '. It performs lazy instantiation and O(1) element lookups.',
           ),
         ]),
@@ -194,17 +193,17 @@ class MyApp extends StatelessWidget {
 
       // Step 4: Reactive UI
       section(id: 'step-4-reactive-ui', classes: 'docs-section', [
-        h2([Component.text('Step 4: Build Reactive UI')]),
+        const h2([Component.text('Step 4: Build Reactive UI')]),
         p([
-          Component.text('Use '),
+          const Component.text('Use '),
           apiLink(DocSymbol.blocSignalBuilder),
-          Component.text(
+          const Component.text(
             ' to rebuild widgets in 0ms when state changes, and context.read in callbacks.',
           ),
         ]),
         const DocsCodeBlock(
           title: 'counter_view.dart',
-          dart313Code: '''
+          dart313Code: r'''
 import 'package:flutter/material.dart';
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'counter_cubit.dart';
@@ -217,7 +216,7 @@ class CounterView() extends StatelessWidget {
       body: Center(
         child: BlocSignalBuilder<CounterCubit, int>(
           builder: (context, count) => Text(
-            '\$count',
+            '$count',
             style: Theme.of(context).textTheme.displayLarge,
           ),
         ),
@@ -230,7 +229,7 @@ class CounterView() extends StatelessWidget {
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 import 'package:flutter/material.dart';
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'counter_cubit.dart';
@@ -245,7 +244,7 @@ class CounterView extends StatelessWidget {
       body: Center(
         child: BlocSignalBuilder<CounterCubit, int>(
           builder: (context, count) => Text(
-            '\$count',
+            '$count',
             style: Theme.of(context).textTheme.displayLarge,
           ),
         ),
@@ -263,11 +262,11 @@ class CounterView extends StatelessWidget {
 
       // Step 5: Testing
       section(id: 'step-5-unit-testing', classes: 'docs-section', [
-        h2([Component.text('Step 5: Test with blocSignalTest')]),
+        const h2([Component.text('Step 5: Test with blocSignalTest')]),
         p([
-          Component.text('Write declarative unit tests with '),
+          const Component.text('Write declarative unit tests with '),
           apiLink(DocSymbol.blocSignalTest),
-          Component.text(' from package:bloc_signals_test:'),
+          const Component.text(' from package:bloc_signals_test:'),
         ]),
         const DocsCodeBlock(
           title: 'counter_cubit_test.dart',
@@ -315,7 +314,7 @@ void main() {
               Component.text(
                 'Now that you have the core workflow down, continue to ',
               ),
-              const DocsSectionLink(
+              DocsSectionLink(
                 sectionId: 'build-real-app',
                 label: 'Build a Real App',
               ),
@@ -324,7 +323,7 @@ void main() {
                 'fetching, computed signals, form validation, navigation, '
                 'one-shot SnackBars, and unit tests, or review the ',
               ),
-              const DocsSectionLink(
+              DocsSectionLink(
                 sectionId: 'learning-path',
                 label: 'Guided Learning Path',
               ),

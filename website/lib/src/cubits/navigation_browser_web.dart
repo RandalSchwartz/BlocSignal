@@ -1,13 +1,12 @@
 import 'dart:js_interop';
 
+import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:web/web.dart' as web;
-
-import '../models/app_route.dart';
 
 @JS('trackGaPageView')
 external void _trackGaPageView(JSString path);
 
-/// Platform browser bridge for [NavigationCubit] on `dart:js_interop` targets.
+/// Platform browser bridge for `NavigationCubit` on `dart:js_interop` targets.
 class NavigationBrowserBridge() {
   JSFunction? _popStateListener;
   JSFunction? _hashChangeListener;

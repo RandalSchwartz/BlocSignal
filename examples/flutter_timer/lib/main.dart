@@ -108,7 +108,7 @@ class TimerBlocSignal extends BlocSignal<TimerEvent, TimerState> {
 
   void _onStarted(TimerStarted event, void Function(TimerState) emit) {
     emit(TimerRunInProgress(event.duration));
-    _tickerSubscription?.cancel();
+    _tickerSubscription?.cancel().ignore();
     _tickerSubscription = _ticker.tick(ticks: event.duration).listen(
           (duration) => add(_TimerTicked(duration: duration)),
         );
@@ -129,7 +129,7 @@ class TimerBlocSignal extends BlocSignal<TimerEvent, TimerState> {
   }
 
   void _onReset(TimerReset event, void Function(TimerState) emit) {
-    _tickerSubscription?.cancel();
+    _tickerSubscription?.cancel().ignore();
     emit(const TimerInitial(_kInitialDuration));
   }
 
@@ -144,7 +144,7 @@ class TimerBlocSignal extends BlocSignal<TimerEvent, TimerState> {
   /// Automatically called by [BlocSignalProvider] when the widget subtree is disposed.
   @override
   Future<void> close() {
-    _tickerSubscription?.cancel();
+    _tickerSubscription?.cancel().ignore();
     return super.close();
   }
 }
@@ -179,13 +179,12 @@ class TimerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('BlocSignal Timer')),
-      body: Stack(
+      body: const Stack(
         children: [
-          const BackgroundGradient(),
+          BackgroundGradient(),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: const [
+            children: [
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(child: TimerText()),
@@ -213,7 +212,7 @@ class TimerText extends StatelessWidget {
     );
     final minutesStr =
         ((duration / 60) % 60).floor().toString().padLeft(2, '0');
-    final secondsStr = (duration % 60).floor().toString().padLeft(2, '0');
+    final secondsStr = (duration % 60).toString().padLeft(2, '0');
     return Text(
       '$minutesStr:$secondsStr',
       style: Theme.of(context).textTheme.displayLarge?.copyWith(

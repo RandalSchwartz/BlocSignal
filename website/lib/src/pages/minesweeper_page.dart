@@ -1,16 +1,15 @@
+import 'package:blocsignal_website/src/components/footer.dart';
+import 'package:blocsignal_website/src/components/minesweeper/minesweeper_component.dart';
+import 'package:blocsignal_website/src/components/navbar.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../components/footer.dart';
-import '../components/minesweeper/minesweeper_component.dart';
-import '../components/navbar.dart';
-import '../models/app_route.dart';
 
 class const MinesweeperPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
-    return div(classes: 'app-root', [
-      const Navbar(currentRoute: AppRoute.minesweeper),
+    return const div(classes: 'app-root', [
+      Navbar(currentRoute: AppRoute.minesweeper),
       main_([
         section(classes: 'minesweeper-hero-section', [
           div(classes: 'container', [
@@ -31,14 +30,14 @@ class const MinesweeperPage({super.key}) extends StatelessComponent {
               a(
                 href: 'https://github.com/RandalSchwartz/BlocSignal/tree/main/examples/mine_sweeper',
                 target: Target.blank,
-                attributes: const {'rel': 'noopener noreferrer'},
+                attributes: {'rel': 'noopener noreferrer'},
                 classes: 'btn-primary btn-github-source',
                 [Component.text('⭐ View Live Source Code on GitHub ↗')],
               ),
               a(
                 href: 'https://pub.dev/packages/bloc_signals',
                 target: Target.blank,
-                attributes: const {'rel': 'noopener noreferrer'},
+                attributes: {'rel': 'noopener noreferrer'},
                 classes: 'btn-secondary btn-pub',
                 [Component.text('📦 View on pub.dev ↗')],
               ),
@@ -48,7 +47,7 @@ class const MinesweeperPage({super.key}) extends StatelessComponent {
             ]),
 
             // Live Game Board Component
-            const MinesweeperComponent(),
+            MinesweeperComponent(),
 
             // Feature Cards Grid
             div(classes: 'ms-feature-grid', [
@@ -150,7 +149,7 @@ class MinesweeperCubit extends CubitSignal<MinesweeperState> {
                 a(
                   href: 'https://github.com/RandalSchwartz/BlocSignal/tree/main/examples/mine_sweeper',
                   target: Target.blank,
-                  attributes: const {'rel': 'noopener noreferrer'},
+                  attributes: {'rel': 'noopener noreferrer'},
                   classes: 'card-link',
                   [Component.text('View Full Flutter Example Repository ↗')],
                 ),
@@ -158,7 +157,7 @@ class MinesweeperCubit extends CubitSignal<MinesweeperState> {
                 a(
                   href: 'https://github.com/RandalSchwartz/BlocSignal/tree/main/website/lib/src/components/minesweeper',
                   target: Target.blank,
-                  attributes: const {'rel': 'noopener noreferrer'},
+                  attributes: {'rel': 'noopener noreferrer'},
                   classes: 'card-link',
                   [Component.text('View Web Jaspr Component Source ↗')],
                 ),
@@ -167,7 +166,7 @@ class MinesweeperCubit extends CubitSignal<MinesweeperState> {
           ]),
         ]),
       ]),
-      const Footer(),
+      Footer(),
     ]);
   }
 }

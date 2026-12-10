@@ -1,8 +1,7 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
+import 'package:riverpod_todos_example/models/todo.dart';
 import 'package:signals_core/signals_core.dart';
-
-import '../models/todo.dart';
 
 /// Cubit managing a collection of [Todo]s.
 ///
@@ -84,6 +83,8 @@ class TodosCubit extends CubitSignal<List<Todo>> {
   }
 
   /// Changes the active display [TodoFilter].
+  // Explicit method name matches Riverpod-style cubit action API.
+  // ignore: use_setters_to_change_properties
   void setFilter(TodoFilter newFilter) {
     filter.value = newFilter;
   }

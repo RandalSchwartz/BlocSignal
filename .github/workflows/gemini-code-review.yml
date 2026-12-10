@@ -31,12 +31,15 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: |
+          set -euo pipefail
           if [ -n "$INPUT_PR" ]; then
-            gh pr diff "$INPUT_PR" --repo "$GITHUB_REPOSITORY" > pr_diff.txt
+            gh pr diff "$INPUT_PR" --repo "$GITHUB_REPOSITORY" \
+              | awk '/^diff --git /{skip=($0 ~ /(^|[ /])extension\/devtools\/build\//)} !skip' \
+              > pr_diff.txt
           elif [ -n "$GITHUB_BASE_REF" ]; then
-            git diff "origin/$GITHUB_BASE_REF...HEAD" -- > pr_diff.txt
+            git diff "origin/$GITHUB_BASE_REF...HEAD" -- . ':(exclude)**/extension/devtools/build/**' > pr_diff.txt
           else
-            git diff HEAD~1..HEAD -- > pr_diff.txt
+            git diff HEAD~1..HEAD -- . ':(exclude)**/extension/devtools/build/**' > pr_diff.txt
           fi
 
       - name: Execute Gemini Code Review

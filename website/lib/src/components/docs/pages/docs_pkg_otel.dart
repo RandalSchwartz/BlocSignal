@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering OpenTelemetry distributed tracing with bloc_signals_otel.
 class const DocsPkgOtelPage({super.key}) extends StatelessComponent {
@@ -26,7 +25,7 @@ class const DocsPkgOtelPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_otel')]),
         p(classes: 'docs-lead', [
@@ -37,7 +36,7 @@ class const DocsPkgOtelPage({super.key}) extends StatelessComponent {
       ]),
 
       // 1. Overview & Installation
-      section(id: 'overview-install', classes: 'docs-section', [
+      const section(id: 'overview-install', classes: 'docs-section', [
         h2([Component.text('Overview & Installation')]),
         p([
           Component.text(
@@ -46,7 +45,7 @@ class const DocsPkgOtelPage({super.key}) extends StatelessComponent {
             'into standard OpenTelemetry Spans ready for export to Jaeger, Grafana Tempo, Datadog, or Cloud Trace.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'dart pub add bloc_signals_otel bloc_signals dartastic_opentelemetry dartastic_opentelemetry_api',
@@ -55,17 +54,16 @@ class const DocsPkgOtelPage({super.key}) extends StatelessComponent {
 
       // 2. OtelBlocSignalObserver
       section(id: 'otel-observer', classes: 'docs-section', [
-        h2([Component.text('OtelBlocSignalObserver Setup')]),
+        const h2([Component.text('OtelBlocSignalObserver Setup')]),
         p([
-          Component.text('Attach '),
+          const Component.text('Attach '),
           apiLink(DocSymbol.otelBlocSignalObserver),
-          Component.text(
+          const Component.text(
             ' to the global BlocSignalObserver delegate during app bootstrap:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/main.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_otel/bloc_signals_otel.dart';
@@ -88,7 +86,7 @@ Future<void> main() async {
       ]),
 
       // 3. Span Lifecycle & Hierarchy
-      section(id: 'span-lifecycle', classes: 'docs-section', [
+      const section(id: 'span-lifecycle', classes: 'docs-section', [
         h2([Component.text('Span Lifecycle & Hierarchy')]),
         p([
           Component.text(
@@ -120,7 +118,7 @@ Future<void> main() async {
       ]),
 
       // 4. Span Correlation on Errors
-      section(id: 'error-correlation', classes: 'docs-section', [
+      const section(id: 'error-correlation', classes: 'docs-section', [
         h2([Component.text('Span Correlation on Errors')]),
         p([
           Component.text(
@@ -129,7 +127,7 @@ Future<void> main() async {
             'strictly to the failing event span without closing unrelated concurrent spans.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Direct Error Tracing',
           children: [
@@ -143,7 +141,7 @@ Future<void> main() async {
       ]),
 
       // 5. Memory Leak Prevention
-      section(id: 'leak-prevention', classes: 'docs-section', [
+      const section(id: 'leak-prevention', classes: 'docs-section', [
         h2([Component.text('Memory Leak Prevention')]),
         p([
           Component.text(
@@ -156,16 +154,16 @@ Future<void> main() async {
 
       // 6. Data Safety & Metadata Normalization
       section(id: 'data-safety', classes: 'docs-section', [
-        h2([Component.text('Data Safety & Metadata Normalization')]),
+        const h2([Component.text('Data Safety & Metadata Normalization')]),
         p([
-          Component.text(
+          const Component.text(
             'Configure stateRedactor, eventRedactor, errorRedactor, stackTraceRedactor, maxAttributeLength, and '
             'maxStackTraceLength on OtelBlocSignalObserver (and on ',
           ),
           apiLink(DocSymbol.traced),
-          Component.text(' / '),
+          const Component.text(' / '),
           apiLink(DocSymbol.tracedBloc),
-          Component.text(
+          const Component.text(
             ', which also activate otel.Context.current.withSpan(span) across handler execution and tag bypassed or dropped invocations with bloc.contention = true) to scrub PII or secrets and bound attribute '
             'string lengths. Returning null from stateRedactor or eventRedactor omits the attribute, returning null '
             'from errorRedactor omits the span status description and records [REDACTED] for exception.message, and '
@@ -174,7 +172,7 @@ Future<void> main() async {
             'mixed numeric lists to List<double>, stringifying other iterables and objects, and applying maxAttributeLength).',
           ),
         ]),
-        DocsCodeBlock(
+        const DocsCodeBlock(
           filename: 'otel_redaction.dart',
           code: '''
 BlocSignalObserver.observer = OtelBlocSignalObserver(

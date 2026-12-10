@@ -14,9 +14,7 @@ void main() {
     HydratedStorage.storage = storage;
   });
 
-  tearDown(() {
-    HydratedStorage.reset();
-  });
+  tearDown(HydratedStorage.reset);
 
   testWidgets(
       'Full e-commerce flow: add item, undo snackbar, navigate to cart, update quantity, and undo',
@@ -41,8 +39,10 @@ void main() {
 
     // Badge updates to '1'
     expect(find.text('1'), findsOneWidget);
-    expect(find.text('Added Retro 3.5" Floppy Disk (1.44 MB) to cart'),
-        findsOneWidget);
+    expect(
+      find.text('Added Retro 3.5" Floppy Disk (1.44 MB) to cart'),
+      findsOneWidget,
+    );
 
     // Tap 'Undo' on the SnackBar
     await tester.tap(find.text('Undo'));
@@ -102,8 +102,8 @@ void main() {
           value: cubit,
           child: Builder(
             builder: (context) {
-              final canUndo = context.select(
-                (_ReactiveSelectReplayCubit c) => c.canUndo,
+              final canUndo = context.select<_ReactiveSelectReplayCubit, bool>(
+                (c) => c.canUndo,
               );
               return Text('canUndo:$canUndo');
             },

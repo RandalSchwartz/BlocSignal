@@ -1,6 +1,6 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../state/game_state.dart';
+import 'package:mine_sweeper_example/src/state/game_state.dart';
 
 /// Central reset button with smiley face icon reflecting game status.
 ///

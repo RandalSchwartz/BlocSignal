@@ -1,9 +1,8 @@
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/cubits/navigation_cubit.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../cubits/navigation_cubit.dart';
-import '../models/app_route.dart';
 
 class const Navbar({final AppRoute? currentRoute, super.key})
     extends StatefulComponent {
@@ -37,6 +36,8 @@ class _NavbarState() extends State<Navbar> {
             return context.select<NavigationCubit, AppRoute>(
               (c) => c.stateValue,
             );
+            // Intentional fallback when NavigationCubit is not mounted.
+            // ignore: avoid_catching_errors
           } on StateError catch (_) {
             return AppRoute.home;
           }
@@ -44,30 +45,35 @@ class _NavbarState() extends State<Navbar> {
 
     return header(classes: 'navbar', [
       div(classes: 'container nav-content', [
-        a(href: AppRoute.home.path, classes: 'brand', onClick: _closeDrawer, [
-          img(
-            src: '/assets/logo.png',
-            alt: 'BlocSignal Logo',
-            width: 36,
-            height: 36,
-          ),
-          span(classes: 'brand-title', [Component.text('BlocSignal')]),
-          span(classes: 'brand-badge', [Component.text('v1.11.0')]),
-        ]),
+        a(
+          href: AppRoute.home.path,
+          classes: 'brand',
+          onClick: _closeDrawer,
+          const [
+            img(
+              src: '/assets/logo.png',
+              alt: 'BlocSignal Logo',
+              width: 36,
+              height: 36,
+            ),
+            span(classes: 'brand-title', [Component.text('BlocSignal')]),
+            span(classes: 'brand-badge', [Component.text('v1.11.0')]),
+          ],
+        ),
 
         // Desktop Navigation Links
         nav(classes: 'nav-links nav-desktop', [
           a(
             href: AppRoute.home.path,
             classes: activeRoute == AppRoute.home ? 'nav-active' : '',
-            [Component.text('Home')],
+            const [Component.text('Home')],
           ),
           a(
             href: AppRoute.docs.path,
             classes: activeRoute == AppRoute.docs ? 'nav-active' : '',
-            [Component.text('Docs 📖')],
+            const [Component.text('Docs 📖')],
           ),
-          a(href: '/#architecture', [Component.text('Architecture')]),
+          const a(href: '/#architecture', [Component.text('Architecture')]),
           a(
             href: AppRoute.showcase.path,
             classes: activeRoute == AppRoute.showcase ? 'nav-active' : '',
@@ -93,16 +99,16 @@ class _NavbarState() extends State<Navbar> {
             classes: activeRoute == AppRoute.playground ? 'nav-active' : '',
             [Component.text(AppRoute.playground.label)],
           ),
-          a(
+          const a(
             href: 'https://pub.dev/packages/bloc_signals',
             target: Target.blank,
-            attributes: const {'rel': 'noopener noreferrer'},
+            attributes: {'rel': 'noopener noreferrer'},
             [Component.text('pub.dev')],
           ),
-          a(
+          const a(
             href: 'https://github.com/RandalSchwartz/BlocSignal',
             target: Target.blank,
-            attributes: const {'rel': 'noopener noreferrer'},
+            attributes: {'rel': 'noopener noreferrer'},
             classes: 'btn-github',
             [Component.text('GitHub ⭐️')],
           ),
@@ -116,7 +122,7 @@ class _NavbarState() extends State<Navbar> {
             'aria-label': 'Toggle navigation menu',
             'aria-expanded': '$_isOpen',
           },
-          [
+          const [
             span(classes: 'burger-line line-1', []),
             span(classes: 'burger-line line-2', []),
             span(classes: 'burger-line line-3', []),
@@ -129,19 +135,24 @@ class _NavbarState() extends State<Navbar> {
         div(
           classes: 'nav-drawer-backdrop',
           events: {'click': (_) => _closeDrawer()},
-          [],
+          const [],
         ),
         nav(
           classes: 'nav-drawer-panel',
-          attributes: {'role': 'dialog', 'aria-label': 'Mobile Navigation'},
+          attributes: const {
+            'role': 'dialog',
+            'aria-label': 'Mobile Navigation',
+          },
           [
             div(classes: 'drawer-header', [
-              span(classes: 'drawer-title', [Component.text('Navigation')]),
+              const span(classes: 'drawer-title', [
+                Component.text('Navigation'),
+              ]),
               button(
                 classes: 'drawer-close-btn',
                 onClick: _closeDrawer,
-                attributes: {'aria-label': 'Close Navigation'},
-                [Component.text('✕')],
+                attributes: const {'aria-label': 'Close Navigation'},
+                const [Component.text('✕')],
               ),
             ]),
             div(classes: 'drawer-links', [
@@ -150,7 +161,7 @@ class _NavbarState() extends State<Navbar> {
                 classes:
                     'drawer-link ${activeRoute == AppRoute.home ? "active" : ""}',
                 onClick: _closeDrawer,
-                [
+                const [
                   span(classes: 'drawer-link-icon', [Component.text('🏠')]),
                   span(classes: 'drawer-link-label', [Component.text('Home')]),
                 ],
@@ -160,7 +171,7 @@ class _NavbarState() extends State<Navbar> {
                 classes:
                     'drawer-link ${activeRoute == AppRoute.docs ? "active" : ""}',
                 onClick: _closeDrawer,
-                [
+                const [
                   span(classes: 'drawer-link-icon', [Component.text('📖')]),
                   span(classes: 'drawer-link-label', [Component.text('Docs')]),
                 ],
@@ -169,7 +180,7 @@ class _NavbarState() extends State<Navbar> {
                 href: '/#architecture',
                 classes: 'drawer-link',
                 onClick: _closeDrawer,
-                [
+                const [
                   span(classes: 'drawer-link-icon', [Component.text('⚡')]),
                   span(classes: 'drawer-link-label', [
                     Component.text('Architecture'),
@@ -182,7 +193,9 @@ class _NavbarState() extends State<Navbar> {
                     'drawer-link ${activeRoute == AppRoute.showcase ? "active" : ""}',
                 onClick: _closeDrawer,
                 [
-                  span(classes: 'drawer-link-icon', [Component.text('✨')]),
+                  const span(classes: 'drawer-link-icon', [
+                    Component.text('✨'),
+                  ]),
                   span(classes: 'drawer-link-label', [
                     Component.text(AppRoute.showcase.label),
                   ]),
@@ -194,7 +207,9 @@ class _NavbarState() extends State<Navbar> {
                     'drawer-link ${activeRoute == AppRoute.portedExamples ? "active" : ""}',
                 onClick: _closeDrawer,
                 [
-                  span(classes: 'drawer-link-icon', [Component.text('🔄')]),
+                  const span(classes: 'drawer-link-icon', [
+                    Component.text('🔄'),
+                  ]),
                   span(classes: 'drawer-link-label', [
                     Component.text(AppRoute.portedExamples.label),
                   ]),
@@ -205,7 +220,7 @@ class _NavbarState() extends State<Navbar> {
                 classes:
                     'drawer-link ${activeRoute == AppRoute.minesweeper ? "active" : ""}',
                 onClick: _closeDrawer,
-                [
+                const [
                   span(classes: 'drawer-link-icon', [Component.text('🎮')]),
                   span(classes: 'drawer-link-label', [
                     Component.text('Minesweeper'),
@@ -217,7 +232,7 @@ class _NavbarState() extends State<Navbar> {
                 classes:
                     'drawer-link ${activeRoute == AppRoute.publications ? "active" : ""}',
                 onClick: _closeDrawer,
-                [
+                const [
                   span(classes: 'drawer-link-icon', [Component.text('📚')]),
                   span(classes: 'drawer-link-label', [
                     Component.text('Publications'),
@@ -229,7 +244,7 @@ class _NavbarState() extends State<Navbar> {
                 classes:
                     'drawer-link ${activeRoute == AppRoute.playground ? "active" : ""}',
                 onClick: _closeDrawer,
-                [
+                const [
                   span(classes: 'drawer-link-icon', [Component.text('⚡')]),
                   span(classes: 'drawer-link-label', [
                     Component.text('Playground'),
@@ -237,18 +252,18 @@ class _NavbarState() extends State<Navbar> {
                 ],
               ),
             ]),
-            div(classes: 'drawer-actions', [
+            const div(classes: 'drawer-actions', [
               a(
                 href: 'https://pub.dev/packages/bloc_signals',
                 target: Target.blank,
-                attributes: const {'rel': 'noopener noreferrer'},
+                attributes: {'rel': 'noopener noreferrer'},
                 classes: 'drawer-btn drawer-btn-pub',
                 [Component.text('View on pub.dev ↗')],
               ),
               a(
                 href: 'https://github.com/RandalSchwartz/BlocSignal',
                 target: Target.blank,
-                attributes: const {'rel': 'noopener noreferrer'},
+                attributes: {'rel': 'noopener noreferrer'},
                 classes: 'drawer-btn drawer-btn-github',
                 [Component.text('GitHub Star ⭐️')],
               ),

@@ -1,8 +1,7 @@
+import 'package:blocsignal_website/src/components/playground/playground_cubit.dart';
+import 'package:blocsignal_website/src/components/playground/playground_scenarios.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import 'playground_cubit.dart';
-import 'playground_scenarios.dart';
 
 /// Interactive JSON editor and scenario controller for the A2UI playground.
 class const PlaygroundEditor({
@@ -14,7 +13,7 @@ class const PlaygroundEditor({
   Component build(BuildContext context) {
     return div(classes: 'playground-pane playground-editor-pane', [
       div(classes: 'pane-header', [
-        div(classes: 'pane-title-group', [
+        const div(classes: 'pane-title-group', [
           span(classes: 'pane-icon', [Component.text('📝')]),
           h2(classes: 'pane-title', [Component.text('A2UI Message Editor')]),
         ]),
@@ -25,7 +24,7 @@ class const PlaygroundEditor({
 
       // Scenario Selector & Description
       div(classes: 'scenario-selector-bar', [
-        label(classes: 'scenario-label', htmlFor: 'scenario-select', [
+        const label(classes: 'scenario-label', htmlFor: 'scenario-select', [
           Component.text('Preloaded Scenario:'),
         ]),
         select(
@@ -36,7 +35,7 @@ class const PlaygroundEditor({
                 ? (value.isNotEmpty ? value.first.toString() : '')
                 : value.toString();
             final match = PlaygroundScenarios.all.firstWhere(
-              (s) => s.id == valStr,
+              (scenario) => scenario.id == valStr,
               orElse: () => PlaygroundScenarios.flightBooking,
             );
             cubit.selectScenario(match);
@@ -58,7 +57,7 @@ class const PlaygroundEditor({
       // Syntax Error Banner
       if (state.parseError != null)
         div(classes: 'editor-error-banner', [
-          span(classes: 'error-icon', [Component.text('⚠️ ')]),
+          const span(classes: 'error-icon', [Component.text('⚠️ ')]),
           span(classes: 'error-text', [Component.text(state.parseError!)]),
         ]),
 
@@ -66,12 +65,12 @@ class const PlaygroundEditor({
       div(classes: 'editor-textarea-container', [
         textarea(
           classes: 'editor-textarea',
-          attributes: {
+          attributes: const {
             'aria-label': 'A2UI JSON Messages',
             'rows': '16',
             'spellcheck': 'false',
           },
-          onInput: (newVal) => cubit.updateJson(newVal),
+          onInput: cubit.updateJson,
           [Component.text(state.rawJson)],
         ),
       ]),
@@ -80,26 +79,24 @@ class const PlaygroundEditor({
       div(classes: 'editor-actions-bar', [
         button(
           classes: 'btn btn-primary btn-render',
-          onClick: () => cubit.renderInstant(),
-          [Component.text('Render Instant ⚡')],
+          onClick: cubit.renderInstant,
+          const [Component.text('Render Instant ⚡')],
         ),
         if (!state.isStreaming)
           button(
             classes: 'btn btn-secondary btn-stream',
-            onClick: () => cubit.startStreaming(),
-            [Component.text('Stream Chunks 🌊')],
+            onClick: cubit.startStreaming,
+            const [Component.text('Stream Chunks 🌊')],
           )
         else
           button(
             classes: 'btn btn-danger btn-cancel',
-            onClick: () => cubit.cancelStreaming(),
-            [Component.text('Cancel Stream ⏹')],
+            onClick: cubit.cancelStreaming,
+            const [Component.text('Cancel Stream ⏹')],
           ),
-        button(
-          classes: 'btn btn-ghost btn-reset',
-          onClick: () => cubit.reset(),
-          [Component.text('Reset 🔄')],
-        ),
+        button(classes: 'btn btn-ghost btn-reset', onClick: cubit.reset, const [
+          Component.text('Reset 🔄'),
+        ]),
       ]),
     ]);
   }

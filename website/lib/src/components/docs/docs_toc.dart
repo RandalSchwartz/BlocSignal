@@ -1,7 +1,7 @@
+import 'package:blocsignal_website/src/models/docs_models.dart' show TocHeading;
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-import '../../models/docs_models.dart' show TocHeading;
 export '../../models/docs_models.dart' show TocHeading;
 
 /// Renders the On-This-Page table of contents on the right sidebar.
@@ -13,11 +13,11 @@ class const DocsToc({
   @override
   Component build(BuildContext context) {
     if (headings.isEmpty) {
-      return div(classes: 'docs-toc-empty', []);
+      return const div(classes: 'docs-toc-empty', []);
     }
 
     return nav(classes: 'docs-toc-panel', [
-      div(classes: 'docs-toc-header', [
+      const div(classes: 'docs-toc-header', [
         span(classes: 'docs-toc-icon', [Component.text('📑')]),
         span(classes: 'docs-toc-title', [Component.text('On This Page')]),
       ]),
@@ -30,22 +30,22 @@ class const DocsToc({
           ]),
       ]),
       div(classes: 'docs-toc-community', [
-        div(classes: 'docs-toc-divider', []),
+        const div(classes: 'docs-toc-divider', []),
         a(
           href:
               'https://github.com/RandalSchwartz/BlocSignal/tree/main/$sourcePath',
           target: Target.blank,
           attributes: const {'rel': 'noopener noreferrer'},
           classes: 'docs-toc-meta-link',
-          [
+          const [
             span(classes: 'docs-toc-meta-icon', [Component.text('✏️')]),
             span([Component.text('Edit this page on GitHub')]),
           ],
         ),
-        a(
+        const a(
           href: 'https://github.com/RandalSchwartz/BlocSignal/issues/new',
           target: Target.blank,
-          attributes: const {'rel': 'noopener noreferrer'},
+          attributes: {'rel': 'noopener noreferrer'},
           classes: 'docs-toc-meta-link',
           [
             span(classes: 'docs-toc-meta-icon', [Component.text('💬')]),

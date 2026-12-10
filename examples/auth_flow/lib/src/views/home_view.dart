@@ -1,7 +1,7 @@
+import 'package:auth_flow_example/src/auth/auth_cubit.dart';
+import 'package:auth_flow_example/src/models/user.dart';
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../auth/auth_cubit.dart';
-import '../models/user.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key, required this.user});

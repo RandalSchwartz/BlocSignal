@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Flutter Integration: Dependency Injection and Scoping guide.
 class const DocsFlutterProvidersPage({super.key}) extends StatelessComponent {
@@ -27,7 +26,7 @@ class const DocsFlutterProvidersPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('Flutter Bindings & Architecture'),
         ]),
@@ -41,21 +40,21 @@ class const DocsFlutterProvidersPage({super.key}) extends StatelessComponent {
       ]),
 
       section(id: 'overview', classes: 'docs-section', [
-        h2([Component.text('1. Dependency Injection in Flutter')]),
+        const h2([Component.text('1. Dependency Injection in Flutter')]),
         p([
-          Component.text(
+          const Component.text(
             'In Flutter applications, managing where state containers are created, '
             'how they are accessed by descendant widgets, and when they are disposed '
             'is critical to preventing memory leaks. ',
           ),
           apiLink(DocSymbol.blocSignalProvider),
-          Component.text(
+          const Component.text(
             ' acts as a dependency injection bridge that binds a ',
           ),
           apiLink(DocSymbol.blocSignal),
-          Component.text(' or '),
+          const Component.text(' or '),
           apiLink(DocSymbol.cubitSignal),
-          Component.text(
+          const Component.text(
             ' to the Flutter widget hierarchy through an InheritedWidget.',
           ),
         ]),
@@ -74,7 +73,7 @@ class const DocsFlutterProvidersPage({super.key}) extends StatelessComponent {
         ),
       ]),
 
-      section(id: 'instance-creation', classes: 'docs-section', [
+      const section(id: 'instance-creation', classes: 'docs-section', [
         h2([Component.text('2. Creating & Auto-Disposing Instances')]),
         p([
           Component.text(
@@ -87,7 +86,7 @@ class const DocsFlutterProvidersPage({super.key}) extends StatelessComponent {
             ' is called automatically to free signal effects and memory.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Basic Provider Setup',
           dart313Code: '''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
@@ -139,7 +138,7 @@ class CounterApp extends StatelessWidget {
             ' in widget tests or at logout boundaries to flush retained instances immediately:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Graceful Deferred Disposal with retentionPeriod',
           dart313Code: '''
 BlocSignalProvider<SearchBloc>(
@@ -158,7 +157,7 @@ BlocSignalProvider<SearchBloc>(
         ),
       ]),
 
-      section(id: 'lazy-evaluation', classes: 'docs-section', [
+      const section(id: 'lazy-evaluation', classes: 'docs-section', [
         h2([Component.text('3. Lazy vs. Eager Loading')]),
         p([
           Component.text('By default, '),
@@ -174,7 +173,7 @@ BlocSignalProvider<SearchBloc>(
             'set lazy to false:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Eager Initialization',
           dart313Code: '''
 BlocSignalProvider<AuthBloc>(
@@ -195,7 +194,7 @@ BlocSignalProvider<AuthBloc>(
         ),
       ]),
 
-      section(id: 'value-scoping', classes: 'docs-section', [
+      const section(id: 'value-scoping', classes: 'docs-section', [
         h2([Component.text('4. Scoping Existing Instances with .value')]),
         p([
           Component.text(
@@ -208,7 +207,7 @@ BlocSignalProvider<AuthBloc>(
             ' to provide the existing instance without transferring disposal ownership. Switching between BlocSignalProvider(create: ...) and BlocSignalProvider.value(...) or toggling lazy across widget updates is handled cleanly in didUpdateWidget.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.important,
           title: 'No Auto-Disposal on .value',
           children: [
@@ -220,7 +219,7 @@ BlocSignalProvider<AuthBloc>(
             ]),
           ],
         ),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Route Scoping with .value',
           dart313Code: '''
 void openDetails(BuildContext context) {
@@ -256,14 +255,16 @@ void openDetails(BuildContext context) {
       ]),
 
       section(id: 'multi-provider', classes: 'docs-section', [
-        h2([Component.text('5. Composing Trees with MultiBlocSignalProvider')]),
+        const h2([
+          Component.text('5. Composing Trees with MultiBlocSignalProvider'),
+        ]),
         p([
-          Component.text(
+          const Component.text(
             'Nesting several individual providers causes excessive horizontal code indentation '
             '(the pyramid of doom). ',
           ),
           apiLink(DocSymbol.multiBlocSignalProvider),
-          Component.text(
+          const Component.text(
             ' flattens multiple providers into a single clean list.',
           ),
         ]),
@@ -304,7 +305,7 @@ MultiBlocSignalProvider(
         ),
       ]),
 
-      section(id: 'o1-lookup', classes: 'docs-section', [
+      const section(id: 'o1-lookup', classes: 'docs-section', [
         h2([Component.text('6. O(1) InheritedWidget Lookup Architecture')]),
         p([
           Component.text(
@@ -314,7 +315,7 @@ MultiBlocSignalProvider(
           strong([Component.text('O(1) constant time')]),
           Component.text(' by using Flutter’s element table lookup:'),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'O(1) Element Lookup Internals',
           dart313Code: '''
 // BlocSignal Flutter Internal Resolver

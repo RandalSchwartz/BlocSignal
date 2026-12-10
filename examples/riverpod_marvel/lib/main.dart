@@ -1,8 +1,8 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import 'blocs/marvel_character_bloc.dart';
-import 'screens/character_detail_screen.dart';
-import 'services/marvel_repository.dart';
+import 'package:riverpod_marvel_example/blocs/marvel_character_bloc.dart';
+import 'package:riverpod_marvel_example/screens/character_detail_screen.dart';
+import 'package:riverpod_marvel_example/services/marvel_repository.dart';
 
 void main() {
   runApp(const RiverpodMarvelApp());
@@ -68,11 +68,12 @@ class MarvelHomeScreen extends StatelessWidget {
                       child: CircularProgressIndicator(),
                     ),
                   MarvelError(message: final msg) => Center(
-                      child: Text('Error: $msg',
-                          style: const TextStyle(color: Colors.red)),
+                      child: Text(
+                        'Error: $msg',
+                        style: const TextStyle(color: Colors.red),
+                      ),
                     ),
-                  MarvelLoaded(characters: final characters) => characters
-                          .isEmpty
+                  MarvelLoaded(:final characters) => characters.isEmpty
                       ? const Center(
                           child: Text('No Marvel characters found.'),
                         )
@@ -88,7 +89,8 @@ class MarvelHomeScreen extends StatelessWidget {
                               title: Text(
                                 character.name,
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold),
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                               subtitle: Text(
                                 character.description,

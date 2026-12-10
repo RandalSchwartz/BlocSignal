@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Flutter Integration: Reactive Widgets guide.
 class const DocsFlutterWidgetsPage({super.key}) extends StatelessComponent {
@@ -20,26 +19,30 @@ class const DocsFlutterWidgetsPage({super.key}) extends StatelessComponent {
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
-        div(classes: 'docs-badge', [Component.text('Flutter Bindings & UI')]),
-        h1([Component.text('Flutter Reactive Widgets')]),
+        const div(classes: 'docs-badge', [
+          Component.text('Flutter Bindings & UI'),
+        ]),
+        const h1([Component.text('Flutter Reactive Widgets')]),
         p(classes: 'docs-lead', [
-          Component.text('Discover '),
+          const Component.text('Discover '),
           apiLink(DocSymbol.blocSignalBuilder),
-          Component.text(', '),
+          const Component.text(', '),
           apiLink(DocSymbol.blocSignalListener),
-          Component.text(', '),
+          const Component.text(', '),
           apiLink(DocSymbol.blocSignalConsumer),
-          Component.text(', and '),
+          const Component.text(', and '),
           apiLink(DocSymbol.blocSignalSelector),
-          Component.text(' for efficient, surgical Flutter UI rebuilding.'),
+          const Component.text(
+            ' for efficient, surgical Flutter UI rebuilding.',
+          ),
         ]),
       ]),
 
       section(id: 'builder', classes: 'docs-section', [
-        h2([Component.text('1. BlocSignalBuilder')]),
+        const h2([Component.text('1. BlocSignalBuilder')]),
         p([
           apiLink(DocSymbol.blocSignalBuilder),
-          Component.text(
+          const Component.text(
             ' subscribes to a BlocSignal or CubitSignal and rebuilds its child subtree '
             'whenever the container emits a new state value. By default, duplicate states '
             'are automatically suppressed by signal equality check.',
@@ -47,7 +50,7 @@ class const DocsFlutterWidgetsPage({super.key}) extends StatelessComponent {
         ]),
         const DocsCodeBlock(
           title: 'BlocSignalBuilder Example',
-          dart313Code: '''
+          dart313Code: r'''
 class CounterDisplay extends StatelessWidget {
   const CounterDisplay({super.key});
 
@@ -56,7 +59,7 @@ class CounterDisplay extends StatelessWidget {
     return BlocSignalBuilder<CounterCubit, int>(
       builder: (context, count) {
         return Text(
-          'Count: \$count',
+          'Count: $count',
           style: Theme.of(context).textTheme.headlineMedium,
         );
       },
@@ -64,7 +67,7 @@ class CounterDisplay extends StatelessWidget {
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 class CounterDisplay extends StatelessWidget {
   const CounterDisplay({Key? key}) : super(key: key);
 
@@ -73,7 +76,7 @@ class CounterDisplay extends StatelessWidget {
     return BlocSignalBuilder<CounterCubit, int>(
       builder: (BuildContext context, int count) {
         return Text(
-          'Count: \$count',
+          'Count: $count',
           style: Theme.of(context).textTheme.headlineMedium,
         );
       },
@@ -82,7 +85,7 @@ class CounterDisplay extends StatelessWidget {
 }
 ''',
         ),
-        p([
+        const p([
           Component.text('You can provide an optional '),
           code([Component.text('buildWhen')]),
           Component.text(
@@ -91,22 +94,22 @@ class CounterDisplay extends StatelessWidget {
         ]),
         const DocsCodeBlock(
           title: 'Conditional Rebuilding with buildWhen',
-          dart313Code: '''
+          dart313Code: r'''
 BlocSignalBuilder<CounterCubit, int>(
   buildWhen: (previous, current) => current.isEven,
-  builder: (context, count) => Text('Even Count: \$count'),
+  builder: (context, count) => Text('Even Count: $count'),
 )
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 BlocSignalBuilder<CounterCubit, int>(
   buildWhen: (int previous, int current) => current.isEven,
   builder: (BuildContext context, int count) {
-    return Text('Even Count: \$count');
+    return Text('Even Count: $count');
   },
 )
 ''',
         ),
-        p([
+        const p([
           Component.text('Use '),
           code([Component.text('BlocSignalBuilder.child')]),
           Component.text(
@@ -120,34 +123,34 @@ BlocSignalBuilder<CounterCubit, int>(
         ]),
         const DocsCodeBlock(
           title: 'Preserving a Static Subtree with .child',
-          dart313Code: '''
+          dart313Code: r'''
 BlocSignalBuilder<CounterCubit, int>.child(
   child: const Icon(Icons.add),
   builder: (context, count, child) {
     return Row(
       children: [
         if (child != null) child,
-        Text('Count: \$count'),
+        Text('Count: $count'),
       ],
     );
   },
 )
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 BlocSignalBuilder<CounterCubit, int>.child(
   child: const Icon(Icons.add),
   builder: (BuildContext context, int count, Widget? child) {
     return Row(
       children: <Widget>[
         if (child != null) child,
-        Text('Count: \$count'),
+        Text('Count: $count'),
       ],
     );
   },
 )
 ''',
         ),
-        p([
+        const p([
           Component.text(
             'For concise inline reactive widgets on any ReadonlySignal or BlocSignalBase, use the zero-allocation ',
           ),
@@ -158,9 +161,9 @@ BlocSignalBuilder<CounterCubit, int>.child(
         ]),
         const DocsCodeBlock(
           title: 'Fluent .build and .build.child Extensions',
-          dart313Code: '''
+          dart313Code: r'''
 // Direct inline signal or container builder:
-counterCubit.build((context, count) => Text('Count: \$count'));
+counterCubit.build((context, count) => Text('Count: $count'));
 
 // With static child subtree preservation:
 counterCubit.build.child(
@@ -168,14 +171,14 @@ counterCubit.build.child(
   (context, count, child) => Row(
     children: [
       if (child != null) child,
-      Text('Count: \$count'),
+      Text('Count: $count'),
     ],
   ),
 );
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 // Direct inline signal or container builder:
-counterCubit.build((BuildContext context, int count) => Text('Count: \$count'));
+counterCubit.build((BuildContext context, int count) => Text('Count: $count'));
 
 // With static child subtree preservation:
 counterCubit.build.child(
@@ -183,7 +186,7 @@ counterCubit.build.child(
   (BuildContext context, int count, Widget? child) => Row(
     children: <Widget>[
       if (child != null) child,
-      Text('Count: \$count'),
+      Text('Count: $count'),
     ],
   ),
 );
@@ -192,10 +195,10 @@ counterCubit.build.child(
       ]),
 
       section(id: 'listener', classes: 'docs-section', [
-        h2([Component.text('2. BlocSignalListener')]),
+        const h2([Component.text('2. BlocSignalListener')]),
         p([
           apiLink(DocSymbol.blocSignalListener),
-          Component.text(
+          const Component.text(
             ' is designed exclusively for executing one-off side effects in response '
             'to state changes, such as showing SnackBars, pushing routes, popping sheets, '
             'or presenting alert dialogs.',
@@ -260,12 +263,12 @@ class LoginScreen extends StatelessWidget {
 }
 ''',
         ),
-        h3([
+        const h3([
           Component.text(
             'Rate-Limiting (.debounce / .throttle) & Transitions (.transition)',
           ),
         ]),
-        p([
+        const p([
           Component.text('Use '),
           code([Component.text('BlocSignalListener.debounce')]),
           Component.text(' or '),
@@ -321,19 +324,19 @@ BlocSignalListener<AuthBloc, AuthState>.transition(
 );
 ''',
         ),
-        h3([Component.text('Execution Quotas (take and takeWhile)')]),
+        const h3([Component.text('Execution Quotas (take and takeWhile)')]),
         p([
-          Component.text('Use '),
-          code([Component.text('take')]),
-          Component.text(' and '),
-          code([Component.text('takeWhile')]),
-          Component.text(' on '),
+          const Component.text('Use '),
+          const code([Component.text('take')]),
+          const Component.text(' and '),
+          const code([Component.text('takeWhile')]),
+          const Component.text(' on '),
           apiLink(DocSymbol.blocSignalListener),
-          Component.text(
+          const Component.text(
             ' (default, .debounce, .throttle, and .transition) to cap listener execution automatically:',
           ),
         ]),
-        ul(classes: 'docs-list', [
+        const ul(classes: 'docs-list', [
           li([
             code([Component.text('listenWhen')]),
             Component.text(' and rate-limiting ('),
@@ -419,7 +422,7 @@ class OnboardingBanner extends StatelessWidget {
         ),
         const DocsCodeBlock(
           title: 'Predicate-Bounded Listener (takeWhile)',
-          dart313Code: '''
+          dart313Code: r'''
 class SessionFeedbackListener extends StatelessWidget {
   const SessionFeedbackListener({super.key});
 
@@ -429,7 +432,7 @@ class SessionFeedbackListener extends StatelessWidget {
       takeWhile: (current) => current is! AuthLoggedOut,
       listener: (context, state) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Auth update: \$state')),
+          SnackBar(content: Text('Auth update: $state')),
         );
       },
       child: const DashboardView(),
@@ -437,7 +440,7 @@ class SessionFeedbackListener extends StatelessWidget {
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 class SessionFeedbackListener extends StatelessWidget {
   const SessionFeedbackListener({Key? key}) : super(key: key);
 
@@ -447,7 +450,7 @@ class SessionFeedbackListener extends StatelessWidget {
       takeWhile: (AuthState current) => current is! AuthLoggedOut,
       listener: (BuildContext context, AuthState state) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Auth update: \$state')),
+          SnackBar(content: Text('Auth update: $state')),
         );
       },
       child: const DashboardView(),
@@ -459,14 +462,14 @@ class SessionFeedbackListener extends StatelessWidget {
       ]),
 
       section(id: 'consumer', classes: 'docs-section', [
-        h2([Component.text('3. BlocSignalConsumer')]),
+        const h2([Component.text('3. BlocSignalConsumer')]),
         p([
-          Component.text(
+          const Component.text(
             'When a widget needs both to rebuild UI and to trigger side-effect actions '
             '(such as showing a loading spinner while listening for errors), ',
           ),
           apiLink(DocSymbol.blocSignalConsumer),
-          Component.text(
+          const Component.text(
             ' combines builder and listener into a single widget without nesting.',
           ),
         ]),
@@ -501,7 +504,7 @@ BlocSignalConsumer<CartBloc, CartState>(
 )
 ''',
         ),
-        p([
+        const p([
           Component.text('Use '),
           code([Component.text('BlocSignalConsumer.child')]),
           Component.text(' to preserve a static '),
@@ -551,40 +554,44 @@ BlocSignalConsumer<CartBloc, CartState>.child(
         ),
         p([
           apiLink(DocSymbol.blocSignalConsumer),
-          Component.text(' (default, .transition, and .child) also supports '),
-          code([Component.text('take')]),
-          Component.text(' and '),
-          code([Component.text('takeWhile')]),
-          Component.text(
+          const Component.text(
+            ' (default, .transition, and .child) also supports ',
+          ),
+          const code([Component.text('take')]),
+          const Component.text(' and '),
+          const code([Component.text('takeWhile')]),
+          const Component.text(
             ' with the same filtering, synchronous detachment, and ',
           ),
-          code([Component.text('bloc')]),
-          Component.text('-swap / rebuild semantics. Quotas cap only '),
-          code([Component.text('listener')]),
-          Component.text(' while '),
-          code([Component.text('builder')]),
-          Component.text(
+          const code([Component.text('bloc')]),
+          const Component.text('-swap / rebuild semantics. Quotas cap only '),
+          const code([Component.text('listener')]),
+          const Component.text(' while '),
+          const code([Component.text('builder')]),
+          const Component.text(
             ' continues rebuilding on every state change (subject to ',
           ),
-          code([Component.text('buildWhen')]),
-          Component.text(').'),
+          const code([Component.text('buildWhen')]),
+          const Component.text(').'),
         ]),
       ]),
 
       section(id: 'selector', classes: 'docs-section', [
-        h2([Component.text('4. BlocSignalSelector')]),
+        const h2([Component.text('4. BlocSignalSelector')]),
         p([
-          Component.text(
+          const Component.text(
             'For complex, large state objects where only a small property is displayed, ',
           ),
           apiLink(DocSymbol.blocSignalSelector),
-          Component.text(
+          const Component.text(
             ' extracts a derived value via a selector function. The widget rebuilds ',
           ),
-          strong([
+          const strong([
             Component.text('only when the selected property value changes'),
           ]),
-          Component.text(', completely ignoring all other state emissions.'),
+          const Component.text(
+            ', completely ignoring all other state emissions.',
+          ),
         ]),
         const DocsCodeBlock(
           title: 'BlocSignalSelector Sub-State Extraction',
@@ -623,7 +630,7 @@ class UserAvatarHeader extends StatelessWidget {
 }
 ''',
         ),
-        p([
+        const p([
           Component.text('Use '),
           code([Component.text('BlocSignalSelector.child')]),
           Component.text(' to pass a pre-built static '),
@@ -636,7 +643,7 @@ class UserAvatarHeader extends StatelessWidget {
         ]),
         const DocsCodeBlock(
           title: 'BlocSignalSelector.child Static Subtree',
-          dart313Code: '''
+          dart313Code: r'''
 BlocSignalSelector<UserBloc, UserState, String>.child(
   selector: (state) => state.username,
   child: const Icon(Icons.person),
@@ -644,13 +651,13 @@ BlocSignalSelector<UserBloc, UserState, String>.child(
     return Row(
       children: [
         if (child != null) child,
-        Text('Username: \$username'),
+        Text('Username: $username'),
       ],
     );
   },
 )
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 BlocSignalSelector<UserBloc, UserState, String>.child(
   selector: (UserState state) => state.username,
   child: const Icon(Icons.person),
@@ -658,7 +665,7 @@ BlocSignalSelector<UserBloc, UserState, String>.child(
     return Row(
       children: <Widget>[
         if (child != null) child,
-        Text('Username: \$username'),
+        Text('Username: $username'),
       ],
     );
   },

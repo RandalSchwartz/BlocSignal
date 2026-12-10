@@ -1,9 +1,8 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+import 'package:fic_shopping_cart_example/src/cubit/shopping_cart_cubit.dart';
 import 'package:flutter/material.dart';
 
-import '../../cubit/shopping_cart_cubit.dart';
-
-/// Surgical reactive cart badge showing total items using [SignalBuilder].
+/// Surgical reactive cart badge showing total items using `SignalBuilder`.
 class CartBadge extends StatelessWidget {
   /// Creates a [CartBadge].
   const CartBadge({

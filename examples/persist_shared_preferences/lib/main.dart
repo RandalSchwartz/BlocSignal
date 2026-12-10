@@ -79,7 +79,7 @@ class SettingsPage extends StatelessWidget {
         title: const Text('Persistent App Settings'),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(24),
         child: Column(
           children: [
             BlocSignalBuilder<ThemeCubit, bool>(
@@ -106,7 +106,7 @@ class SettingsPage extends StatelessWidget {
               icon: const Icon(Icons.delete_outline),
               label: const Text('Clear Persisted State'),
               onPressed: () {
-                context.read<ThemeCubit>().clear();
+                context.read<ThemeCubit>().clear().ignore();
               },
             ),
           ],

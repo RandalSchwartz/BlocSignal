@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering signals graph reactivity, stateValue vs state, computed derivations, and reactions.
 class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
@@ -32,7 +31,7 @@ class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🧠 Core Concepts')]),
         h1([Component.text('Signals Graph Reactivity')]),
         p(classes: 'docs-lead', [
@@ -43,7 +42,7 @@ class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
       ]),
 
       // 1. stateValue vs. state
-      section(id: 'statevalue-vs-state', classes: 'docs-section', [
+      const section(id: 'statevalue-vs-state', classes: 'docs-section', [
         h2([Component.text('stateValue vs. state')]),
         p([
           Component.text(
@@ -69,7 +68,7 @@ class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
       ]),
 
       // 2. Signals Graph Architecture
-      section(id: 'signals-graph', classes: 'docs-section', [
+      const section(id: 'signals-graph', classes: 'docs-section', [
         h2([Component.text('Signals Graph Architecture')]),
         p([
           Component.text(
@@ -81,14 +80,14 @@ class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
       ]),
 
       // 3. Deriving State with computed()
-      section(id: 'computed-derivations', classes: 'docs-section', [
+      const section(id: 'computed-derivations', classes: 'docs-section', [
         h2([Component.text('Deriving State with computed()')]),
         p([
           Component.text(
             'You can derive combined state across multiple independent Cubits and Blocs without boilerplate orchestration blocs using computed():',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'computed_cart_example.dart',
           dart313Code: '''
 final cartCubit = CartCubit();
@@ -121,7 +120,7 @@ final checkoutSummary = computed(() {
 // Automatically re-evaluates ONLY when cart or user state changes!
 ''',
         ),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Coordinating Multi-Bloc Mutations with batch()',
           children: [
@@ -137,7 +136,7 @@ final checkoutSummary = computed(() {
       ]),
 
       // 4. Managing Side Effects with effect()
-      section(id: 'side-effects', classes: 'docs-section', [
+      const section(id: 'side-effects', classes: 'docs-section', [
         h2([Component.text('Managing Side Effects with effect()')]),
         p([
           Component.text(
@@ -145,20 +144,20 @@ final checkoutSummary = computed(() {
             'in response to signal graph mutations. The callback runs immediately upon initialization and re-runs whenever tracked signals mutate.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'effect_logging_example.dart',
-          dart313Code: '''
+          dart313Code: r'''
 final disposeEffect = effect(() {
   final currentCount = counterBloc.state.value;
-  print('Counter signal updated: \$currentCount');
+  print('Counter signal updated: $currentCount');
 });
 
 // Call disposeEffect() to cancel the subscription when no longer needed.
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 final disposeEffect = effect(() {
   final currentCount = counterBloc.state.value;
-  print('Counter signal updated: \$currentCount');
+  print('Counter signal updated: $currentCount');
 });
 
 // Call disposeEffect() to cancel the subscription when no longer needed.
@@ -167,7 +166,7 @@ final disposeEffect = effect(() {
       ]),
 
       // 5. 0ms Synchronous Frame Propagation
-      section(id: 'synchronous-propagation', classes: 'docs-section', [
+      const section(id: 'synchronous-propagation', classes: 'docs-section', [
         h2([Component.text('0ms Synchronous Frame Propagation')]),
         p([
           Component.text(
@@ -181,7 +180,7 @@ final disposeEffect = effect(() {
             'and widget builders are notified in the exact same execution frame, eliminating frame flickers and race conditions in complex UI workflows.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Immediate Test Verifications',
           children: [
@@ -196,32 +195,32 @@ final disposeEffect = effect(() {
 
       // 6. Adapting Signals, Futures & Streams to BlocSignal
       section(id: 'adapters', classes: 'docs-section', [
-        h2([
+        const h2([
           Component.text('Adapting Signals, Futures & Streams to BlocSignal'),
         ]),
-        p([
+        const p([
           Component.text(
             'You can seamlessly convert any ReadonlySignal (including raw signals, computed values, stream signals, and lifted primitives), '
             'asynchronous Future, or Stream into a BlocSignalBase state container using the .toBlocSignal() and .toAsyncBlocSignal() extensions:',
           ),
         ]),
         p([
-          Component.text(
+          const Component.text(
             'Both Future.toAsyncBlocSignal() and Stream.toAsyncBlocSignal() return an owned ',
           ),
           apiLink(DocSymbol.signalBlocSignal),
-          Component.text(
+          const Component.text(
             ' (with disposeSignalOnClose: true) that automatically disposes its internally created FutureSignal or StreamSignal, cancels explicit timeout timers, and guards against late settlements on close(). '
             'By contrast, signal.toBlocSignal() defaults to disposeSignalOnClose: false so caller-owned signals remain active after the adapter closes.',
           ),
         ]),
         const DocsCodeBlock(
           filename: 'adapters_example.dart',
-          dart313Code: '''
+          dart313Code: r'''
 // 1. Convert any ReadonlySignal (or lifted primitive) to a BlocSignalBase<T>
 final countSignal = signal(0);
 final countBloc = countSignal.toBlocSignal();
-final priceBloc = 49.99.\$.toBlocSignal();
+final priceBloc = 49.99.$.toBlocSignal();
 
 // 2. Convert a Future<T> to a raw BlocSignalBase<T> with required initialState
 final userBloc = api.fetchUser(id).toBlocSignal(initialState: User.anonymous());
@@ -236,15 +235,15 @@ BlocSignalBuilder(
   builder: (context, state) => switch (state) {
     AsyncData(:final value) => ProfileView(user: value),
     AsyncLoading() => const CircularProgressIndicator(),
-    AsyncError(:final error) => Text('Error: \$error'),
+    AsyncError(:final error) => Text('Error: $error'),
   },
 );
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 // 1. Convert any ReadonlySignal (or lifted primitive) to a BlocSignalBase<T>
 final countSignal = signal(0);
 final countBloc = countSignal.toBlocSignal();
-final priceBloc = 49.99.\$.toBlocSignal();
+final priceBloc = 49.99.$.toBlocSignal();
 
 // 2. Convert a Future<T> to a raw BlocSignalBase<T> with required initialState
 final userBloc = api.fetchUser(id).toBlocSignal(initialState: User.anonymous());
@@ -261,7 +260,7 @@ BlocSignalBuilder(
       return ProfileView(user: value);
     }
     if (state case AsyncError(:final error)) {
-      return Text('Error: \$error');
+      return Text('Error: $error');
     }
     return const CircularProgressIndicator();
   },

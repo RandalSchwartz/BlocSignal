@@ -126,19 +126,25 @@ class WizardBlocSignal extends BlocSignal<WizardEvent, WizardState> {
       computed(() => isStep1Valid.value && isStep2Valid.value);
 
   void _onStepChanged(
-      WizardStepChanged event, void Function(WizardState) emit) {
+    WizardStepChanged event,
+    void Function(WizardState) emit,
+  ) {
     if (event.step >= 0 && event.step <= 2) {
       emit(stateValue.copyWith(currentStep: event.step));
     }
   }
 
   void _onAccountUpdated(
-      AccountInfoUpdated event, void Function(WizardState) emit) {
+    AccountInfoUpdated event,
+    void Function(WizardState) emit,
+  ) {
     emit(stateValue.copyWith(username: event.username, email: event.email));
   }
 
   void _onProfileUpdated(
-      ProfileInfoUpdated event, void Function(WizardState) emit) {
+    ProfileInfoUpdated event,
+    void Function(WizardState) emit,
+  ) {
     emit(stateValue.copyWith(fullName: event.fullName, bio: event.bio));
   }
 
@@ -201,8 +207,10 @@ class WizardPage extends StatelessWidget {
                 children: [
                   const Icon(Icons.check_circle, color: Colors.green, size: 80),
                   const SizedBox(height: 16),
-                  Text('Welcome, ${state.fullName}!',
-                      style: Theme.of(context).textTheme.headlineMedium),
+                  Text(
+                    'Welcome, ${state.fullName}!',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text('Username: ${state.username} | Email: ${state.email}'),
                   const SizedBox(height: 24),
@@ -280,10 +288,12 @@ class _AccountStepViewState extends State<AccountStepView> {
   }
 
   void _onChanged() {
-    context.read<WizardBlocSignal>().add(AccountInfoUpdated(
-          username: _usernameController.text,
-          email: _emailController.text,
-        ));
+    context.read<WizardBlocSignal>().add(
+          AccountInfoUpdated(
+            username: _usernameController.text,
+            email: _emailController.text,
+          ),
+        );
   }
 
   @override
@@ -330,10 +340,12 @@ class _ProfileStepViewState extends State<ProfileStepView> {
   }
 
   void _onChanged() {
-    context.read<WizardBlocSignal>().add(ProfileInfoUpdated(
-          fullName: _nameController.text,
-          bio: _bioController.text,
-        ));
+    context.read<WizardBlocSignal>().add(
+          ProfileInfoUpdated(
+            fullName: _nameController.text,
+            bio: _bioController.text,
+          ),
+        );
   }
 
   @override

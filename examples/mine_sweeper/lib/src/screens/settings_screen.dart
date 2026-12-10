@@ -1,7 +1,7 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../models/difficulty.dart';
-import '../state/game_state.dart';
+import 'package:mine_sweeper_example/src/models/difficulty.dart';
+import 'package:mine_sweeper_example/src/state/game_state.dart';
 
 /// Settings screen for selecting game board difficulty.
 ///
@@ -21,7 +21,7 @@ class SettingsScreen extends StatelessWidget {
       body: Center(
         child: RadioGroup<GameDifficulty>(
           groupValue: currentDifficulty,
-          onChanged: (GameDifficulty? value) {
+          onChanged: (value) {
             if (value != null) {
               context.read<GameBlocSignal>().add(ResetGameEvent(value));
               Navigator.of(context).pop();

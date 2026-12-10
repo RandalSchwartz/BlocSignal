@@ -138,6 +138,41 @@ class ReadingChild extends StatelessComponent {
   }
 }
 
+/// Depends on the container's state through `context.value`.
+class ValueChild extends StatelessComponent {
+  /// Creates a [ValueChild].
+  const ValueChild({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    builds.add('value:${context.value<CounterCubit, int>()}');
+    return const Component.empty();
+  }
+}
+
+/// Mutates the bloc during `State.deactivate()`.
+class DeactivateMutator extends StatefulComponent {
+  /// Creates a [DeactivateMutator] that invokes [onDeactivate] on deactivate.
+  const DeactivateMutator({required this.onDeactivate, super.key});
+
+  /// Callback invoked during `deactivate()`.
+  final void Function() onDeactivate;
+
+  @override
+  State<DeactivateMutator> createState() => _DeactivateMutatorState();
+}
+
+class _DeactivateMutatorState extends State<DeactivateMutator> {
+  @override
+  void deactivate() {
+    component.onDeactivate();
+    super.deactivate();
+  }
+
+  @override
+  Component build(BuildContext context) => const Component.empty();
+}
+
 void main() {
   setUp(() {
     builds.clear();
@@ -531,5 +566,154 @@ void main() {
       await tester.pump();
       expect(factoryCalls, 1);
     });
+  });
+
+  group('(Issue #574: GlobalKey reparenting during sibling deactivate())', () {
+    for (final probeFirst in [true, false]) {
+      final orderLabel = probeFirst ? '[probe, mutator]' : '[mutator, probe]';
+
+      testComponents(
+          '(Issue #574: context.select) updates GlobalKey-reparented identical '
+          'StatelessComponent when sibling deactivate() mutates bloc '
+          '$orderLabel', (tester) async {
+        final cubit = CounterCubit();
+        addTearDown(cubit.close);
+
+        final probeKey = GlobalObjectKey('issue_574_select_probe_$orderLabel');
+        final probe = SelectingChild(key: probeKey);
+        final mutator = DeactivateMutator(onDeactivate: cubit.increment);
+
+        tester.pumpComponent(
+          Host(
+            (generation) => BlocSignalProvider<CounterCubit>.value(
+              value: cubit,
+              child: generation == 0
+                  ? Component.element(
+                      tag: 'div',
+                      children:
+                          probeFirst ? [probe, mutator] : [mutator, probe],
+                    )
+                  : Component.element(
+                      tag: 'section',
+                      children: [
+                        Component.element(
+                          tag: 'div',
+                          children: [
+                            if (generation == 1)
+                              probe
+                            else
+                              SelectingChild(key: probeKey),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(builds, ['select:0']);
+
+        HostState.current!.bump();
+        await tester.pump();
+        expect(builds, ['select:0', 'select:1']);
+
+        // Unrelated ancestor rebuild with unchanged bloc, selector, and equals
+        // must not re-evaluate the selector (_hasPendingUpdate was cleared).
+        final callsAfterReconcile = selectorCalls;
+        HostState.current!.bump();
+        await tester.pump();
+        expect(selectorCalls, callsAfterReconcile);
+        expect(builds, ['select:0', 'select:1', 'select:1']);
+
+        cubit.increment();
+        await tester.pump();
+        expect(builds, ['select:0', 'select:1', 'select:1', 'select:2']);
+      });
+
+      testComponents(
+          '(Issue #574: context.value) updates GlobalKey-reparented identical '
+          'StatelessComponent when sibling deactivate() mutates bloc '
+          '$orderLabel', (tester) async {
+        final cubit = CounterCubit();
+        addTearDown(cubit.close);
+
+        final probeKey = GlobalObjectKey('issue_574_value_probe_$orderLabel');
+        final probe = ValueChild(key: probeKey);
+        final mutator = DeactivateMutator(onDeactivate: cubit.increment);
+
+        tester.pumpComponent(
+          Host(
+            (generation) => BlocSignalProvider<CounterCubit>.value(
+              value: cubit,
+              child: generation == 0
+                  ? Component.element(
+                      tag: 'div',
+                      children:
+                          probeFirst ? [probe, mutator] : [mutator, probe],
+                    )
+                  : Component.element(
+                      tag: 'section',
+                      children: [
+                        Component.element(tag: 'div', children: [probe]),
+                      ],
+                    ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(builds, ['value:0']);
+
+        HostState.current!.bump();
+        await tester.pump();
+        expect(builds, ['value:0', 'value:1']);
+
+        cubit.increment();
+        await tester.pump();
+        expect(builds, ['value:0', 'value:1', 'value:2']);
+      });
+    }
+
+    for (final probeFirst in [true, false]) {
+      final orderLabel = probeFirst ? '[probe, mutator]' : '[mutator, probe]';
+
+      testComponents(
+          '(Issue #574: permanent unmount) disposes subscription in microtask '
+          'when sibling deactivate() mutates bloc during permanent unmount '
+          '$orderLabel', (tester) async {
+        final cubit = CounterCubit();
+        addTearDown(cubit.close);
+
+        final mutator = DeactivateMutator(onDeactivate: cubit.increment);
+
+        tester.pumpComponent(
+          Host(
+            (generation) => BlocSignalProvider<CounterCubit>.value(
+              value: cubit,
+              child: generation == 0
+                  ? Component.element(
+                      tag: 'div',
+                      children: probeFirst
+                          ? [const SelectingChild(), mutator]
+                          : [mutator, const SelectingChild()],
+                    )
+                  : const Component.empty(),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(builds, ['select:0']);
+        expect(selectorCalls, 1);
+
+        HostState.current!.bump();
+        await tester.pump();
+        expect(builds, ['select:0']);
+        final callsAfterUnmount = selectorCalls;
+
+        cubit.increment();
+        await tester.pump();
+        expect(builds, ['select:0']);
+        expect(selectorCalls, callsAfterUnmount);
+      });
+    }
   });
 }

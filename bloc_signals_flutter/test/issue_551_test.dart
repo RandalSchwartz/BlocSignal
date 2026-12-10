@@ -2,6 +2,7 @@ import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 // Preserves sdk: ^3.5.0 compatibility on Flutter <3.47.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -572,6 +573,270 @@ void main() {
       },
     );
   });
+
+  group('(Issue #574: GlobalKey reparenting during sibling deactivate())', () {
+    for (final probeFirst in [true, false]) {
+      final orderLabel = probeFirst ? '[probe, mutator]' : '[mutator, probe]';
+
+      testWidgets(
+        '(Issue #574: context.select) updates GlobalKey-reparented identical '
+        'StatelessWidget when sibling deactivate() mutates bloc $orderLabel',
+        (tester) async {
+          final user = _UserCubit('Alice');
+          addTearDown(user.close);
+
+          final probeKey = GlobalObjectKey('issue_574_fl_select_$orderLabel');
+          final probe = _ConstSelectUserProbe(key: probeKey);
+          final mutator = _DeactivateMutatorWidget(
+            onDeactivate: () => user.rename('Bob'),
+          );
+          late VoidCallback reparent;
+
+          await tester.pumpWidget(
+            BlocSignalProvider<_UserCubit>.value(
+              value: user,
+              child: _ReparentHost(
+                onCreated: (trigger) => reparent = trigger,
+                builder: (context, reparented) => !reparented
+                    ? Column(
+                        children:
+                            probeFirst ? [probe, mutator] : [mutator, probe],
+                      )
+                    : SizedBox(
+                        child: Column(
+                          children: [probe],
+                        ),
+                      ),
+              ),
+            ),
+          );
+          expect(find.text('select:Alice'), findsOneWidget);
+
+          reparent();
+          await tester.pump();
+          expect(find.text('select:Bob'), findsOneWidget);
+
+          user.rename('Charlie');
+          await tester.pump();
+          expect(find.text('select:Charlie'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        '(Issue #574: context.value) updates GlobalKey-reparented identical '
+        'StatelessWidget when sibling deactivate() mutates bloc $orderLabel',
+        (tester) async {
+          final user = _UserCubit('Alice');
+          addTearDown(user.close);
+
+          final probeKey = GlobalObjectKey('issue_574_fl_value_$orderLabel');
+          final probe = _ConstValueUserProbe(key: probeKey);
+          final mutator = _DeactivateMutatorWidget(
+            onDeactivate: () => user.rename('Bob'),
+          );
+          late VoidCallback reparent;
+
+          await tester.pumpWidget(
+            BlocSignalProvider<_UserCubit>.value(
+              value: user,
+              child: _ReparentHost(
+                onCreated: (trigger) => reparent = trigger,
+                builder: (context, reparented) => !reparented
+                    ? Column(
+                        children:
+                            probeFirst ? [probe, mutator] : [mutator, probe],
+                      )
+                    : SizedBox(
+                        child: Column(
+                          children: [probe],
+                        ),
+                      ),
+              ),
+            ),
+          );
+          expect(find.text('value:Alice'), findsOneWidget);
+
+          reparent();
+          await tester.pump();
+          expect(find.text('value:Bob'), findsOneWidget);
+
+          user.rename('Charlie');
+          await tester.pump();
+          expect(find.text('value:Charlie'), findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets(
+      '(Issue #574: coalescing & permanent unmount) coalesces multiple '
+      'emissions during locked frame and skips post-frame rebuild after '
+      'permanent unmount',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        const probeKey = GlobalObjectKey('issue_574_fl_coalesce');
+        const probe = _ConstSelectUserProbe(key: probeKey);
+        final mutator = _DeactivateMutatorWidget(
+          onDeactivate: () {
+            user
+              ..rename('Bob')
+              ..rename('Bobby');
+          },
+        );
+        late VoidCallback reparent;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _ReparentHost(
+              onCreated: (trigger) => reparent = trigger,
+              builder: (context, reparented) => !reparented
+                  ? Column(children: [mutator, probe])
+                  : const SizedBox(child: Column(children: [probe])),
+            ),
+          ),
+        );
+        expect(find.text('select:Alice'), findsOneWidget);
+
+        reparent();
+        await tester.pump();
+        expect(find.text('select:Bobby'), findsOneWidget);
+
+        // Now test permanent unmount with [mutator, unkeyedProbe].
+        final user2 = _UserCubit('One');
+        addTearDown(user2.close);
+        late VoidCallback unmount;
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user2,
+            child: _ReparentHost(
+              key: const ValueKey('unmount_host'),
+              onCreated: (trigger) => unmount = trigger,
+              builder: (context, removed) => !removed
+                  ? Column(
+                      children: [
+                        _DeactivateMutatorWidget(
+                          onDeactivate: () => user2.rename('Two'),
+                        ),
+                        const _ConstSelectUserProbe(),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        );
+        expect(find.text('select:One'), findsOneWidget);
+
+        unmount();
+        await tester.pump();
+        expect(find.text('select:Two'), findsNothing);
+
+        // Staying-mounted sibling updates via post-frame callback when
+        // mutator.deactivate() emits during locked frame:
+        // (a) multiple emissions in one persistentCallbacks pass coalesce into
+        //     a single post-frame rebuild;
+        // (b) a second persistentCallbacks pass triggers another rebuild
+        //     (verifying _rebuildScheduled resets to false).
+        final user3 = _UserCubit('Stay1');
+        addTearDown(user3.close);
+        var stayBuildCount = 0;
+        final stayProbe = _CountingSelectUserProbe(
+          onBuild: () => stayBuildCount++,
+        );
+        late void Function(int nextStep) setStep;
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user3,
+            child: _StepHost(
+              key: const ValueKey('staying_sibling_host'),
+              onCreated: (setter) => setStep = setter,
+              builder: (context, currentStep) => Column(
+                children: [
+                  if (currentStep == 0)
+                    _DeactivateMutatorWidget(
+                      key: const ValueKey('stay_mutator_1'),
+                      onDeactivate: () {
+                        user3
+                          ..rename('Stay2')
+                          ..rename('Stay3');
+                      },
+                    ),
+                  if (currentStep == 1)
+                    _DeactivateMutatorWidget(
+                      key: const ValueKey('stay_mutator_2'),
+                      onDeactivate: () => user3.rename('Stay4'),
+                    ),
+                  stayProbe,
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(find.text('stay:Stay1'), findsOneWidget);
+        expect(stayBuildCount, 1);
+
+        // First persistentCallbacks pass: 2 emissions coalesce into 1 rebuild.
+        setStep(1);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('stay:Stay3'), findsOneWidget);
+        expect(stayBuildCount, 2);
+
+        // Second persistentCallbacks pass: _rebuildScheduled was reset, so
+        // another post-frame rebuild is scheduled and runs.
+        setStep(2);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('stay:Stay4'), findsOneWidget);
+        expect(stayBuildCount, 3);
+      },
+    );
+
+    testWidgets(
+      '(Issue #574: debugBuilding reparenting) updates GlobalKey-reparented '
+      'identical StatelessWidget when sibling deactivate() mutates bloc '
+      'during buildScope with SchedulerPhase.idle [mutator, probe]',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        const probeKey = GlobalObjectKey('issue_574_fl_debug_building');
+        const probe = _ConstSelectUserProbe(key: probeKey);
+        final mutator = _DeactivateMutatorWidget(
+          onDeactivate: () => user.rename('Bob'),
+        );
+        late VoidCallback reparent;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _ReparentHost(
+              key: const ValueKey('idle_debug_building_host'),
+              onCreated: (trigger) => reparent = trigger,
+              builder: (context, reparented) => !reparented
+                  ? Column(children: [mutator, probe])
+                  : const SizedBox(child: Column(children: [probe])),
+            ),
+          ),
+        );
+        expect(find.text('select:Alice'), findsOneWidget);
+        expect(SchedulerBinding.instance.schedulerPhase, SchedulerPhase.idle);
+
+        // Drive buildScope directly while SchedulerPhase is idle and
+        // buildOwner.debugBuilding is true.
+        reparent();
+        tester.binding.buildOwner!.buildScope(tester.binding.rootElement!);
+        tester.binding.buildOwner!.finalizeTree();
+        await tester.pump();
+        expect(find.text('select:Bob'), findsOneWidget);
+
+        user.rename('Charlie');
+        await tester.pump();
+        expect(find.text('select:Charlie'), findsOneWidget);
+      },
+    );
+  });
 }
 
 class _ToggleThemeSelectHost extends StatefulWidget {
@@ -661,5 +926,120 @@ class _UnrebuiltAncestorToggleHostState
   @override
   Widget build(BuildContext context) {
     return widget.builder(context, _includeTheme);
+  }
+}
+
+class _ConstSelectUserProbe extends StatelessWidget {
+  const _ConstSelectUserProbe({super.key});
+
+  static String _selectUser(_UserCubit cubit) => cubit.stateValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = context.select<_UserCubit, String>(_selectUser);
+    return Text('select:$name', textDirection: TextDirection.ltr);
+  }
+}
+
+class _ConstValueUserProbe extends StatelessWidget {
+  const _ConstValueUserProbe({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = context.value<_UserCubit, String>();
+    return Text('value:$name', textDirection: TextDirection.ltr);
+  }
+}
+
+class _DeactivateMutatorWidget extends StatefulWidget {
+  const _DeactivateMutatorWidget({
+    required this.onDeactivate,
+    super.key,
+  });
+
+  final VoidCallback onDeactivate;
+
+  @override
+  State<_DeactivateMutatorWidget> createState() =>
+      _DeactivateMutatorWidgetState();
+}
+
+class _DeactivateMutatorWidgetState extends State<_DeactivateMutatorWidget> {
+  @override
+  void deactivate() {
+    widget.onDeactivate();
+    super.deactivate();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class _ReparentHost extends StatefulWidget {
+  const _ReparentHost({
+    required this.onCreated,
+    required this.builder,
+    super.key,
+  });
+
+  final void Function(VoidCallback trigger) onCreated;
+  final Widget Function(BuildContext context, bool reparented) builder;
+
+  @override
+  State<_ReparentHost> createState() => _ReparentHostState();
+}
+
+class _ReparentHostState extends State<_ReparentHost> {
+  bool _reparented = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onCreated(() => setState(() => _reparented = true));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _reparented);
+}
+
+class _StepHost extends StatefulWidget {
+  const _StepHost({
+    required this.onCreated,
+    required this.builder,
+    super.key,
+  });
+
+  final void Function(void Function(int step) setStep) onCreated;
+  final Widget Function(BuildContext context, int step) builder;
+
+  @override
+  State<_StepHost> createState() => _StepHostState();
+}
+
+class _StepHostState extends State<_StepHost> {
+  int _step = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onCreated((step) => setState(() => _step = step));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _step);
+}
+
+class _CountingSelectUserProbe extends StatelessWidget {
+  const _CountingSelectUserProbe({this.onBuild});
+
+  final VoidCallback? onBuild;
+
+  @override
+  Widget build(BuildContext context) {
+    onBuild?.call();
+    final name = context.select<_UserCubit, String>(
+      _ConstSelectUserProbe._selectUser,
+    );
+    return Text('stay:$name', textDirection: TextDirection.ltr);
   }
 }

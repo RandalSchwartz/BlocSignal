@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Fix (provider)**: Defer `markNeedsBuild()` to a post-frame callback when a `_SelectSubscription` emits during `SchedulerPhase.persistentCallbacks` or `BuildOwner.debugBuilding` (such as sibling `deactivate()` during `GlobalKey` reparenting) (#574).
+
 ## 1.6.1
 
 - **Fix (flutter)**: Restrict `BlocSignalProvider` retention pool reclamation to providers with a positive `retentionPeriod` and document parameterized `key:` isolation (#553).

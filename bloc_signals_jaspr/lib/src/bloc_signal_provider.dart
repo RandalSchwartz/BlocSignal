@@ -619,6 +619,8 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
   late R _selectedValue;
   late void Function() _dispose;
   bool _isDisposed = false;
+  bool _hasPendingUpdate = false;
+  int _subscriptionGeneration = 0;
 
   R get value => _selectedValue;
 
@@ -633,6 +635,7 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
   }
 
   void _initSubscription() {
+    _subscriptionGeneration++;
     final customEquals = _equals;
     var hasInitializedComputed = false;
     _computed = computed<Object?>(
@@ -669,7 +672,15 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
         untracked(() {
           if (_isDisposed) return;
           if (identical(val, _inactiveSelectorSentinel) || !_isActive()) {
-            dispose();
+            _hasPendingUpdate = true;
+            final gen = _subscriptionGeneration;
+            scheduleMicrotask(() {
+              if (!_isDisposed &&
+                  gen == _subscriptionGeneration &&
+                  !_isActive()) {
+                dispose();
+              }
+            });
             return;
           }
           if (customEquals != null) {
@@ -700,8 +711,11 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
     bool Function(R previous, R next)? equals,
   }) {
     if (_isDisposed) return;
+    final needsReconcile = _hasPendingUpdate;
+    _hasPendingUpdate = false;
     _inheritedRef = WeakReference(newInheritedElement);
-    if (!identical(_bloc, newBloc) ||
+    if (needsReconcile ||
+        !identical(_bloc, newBloc) ||
         _selector != newSelector ||
         _equals != equals) {
       this

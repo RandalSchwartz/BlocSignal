@@ -31,6 +31,7 @@ import 'package:bloc_signals_lint/src/rules/avoid_primitive_event_types.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_providing_existing_instance_with_create.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_pseudo_events_in_telemetry.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_raw_signal_effects_in_bloc.dart';
+import 'package:bloc_signals_lint/src/rules/avoid_shadow_state_fields.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_signal_creation_in_build.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_stream_transformers_on_bloc_signal.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_top_level_bloc_signal_instances.dart';
@@ -88,6 +89,7 @@ class BlocSignalsPlugin extends Plugin {
       ..registerWarningRule(AvoidSignalCreationInBuild())
       ..registerWarningRule(AvoidContextSelectOutsideBuild())
       ..registerWarningRule(AvoidUnmanagedSignalSubscription())
+      ..registerWarningRule(AvoidShadowStateFields())
       ..registerFixForRule(RequireSuperOnEvent.code, AddSuperOnEventFix.new)
       ..registerFixForRule(
         AvoidRawSignalEffectsInBloc.code,

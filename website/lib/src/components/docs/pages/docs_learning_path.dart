@@ -325,7 +325,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           li([
             DocsSectionLink(sectionId: 'pkg-lint', label: 'bloc_signals_lint'),
             Component.text(
-              ': 28 static analyzer rules and 17 automated IDE quick-fixes.',
+              ': 29 static analyzer rules and 17 automated IDE quick-fixes.',
             ),
           ]),
           li([

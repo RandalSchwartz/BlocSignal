@@ -36,6 +36,7 @@ import 'package:bloc_signals_lint/src/rules/avoid_primitive_event_types.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_providing_existing_instance_with_create.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_pseudo_events_in_telemetry.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_raw_signal_effects_in_bloc.dart';
+import 'package:bloc_signals_lint/src/rules/avoid_shadow_state_fields.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_signal_creation_in_build.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_stream_transformers_on_bloc_signal.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_top_level_bloc_signal_instances.dart';
@@ -72,7 +73,7 @@ class _RecordingPluginRegistry implements PluginRegistry {
 
 void main() {
   group('bloc_signals_lint plugin entrypoint', () {
-    test('plugin exposes BlocSignalsPlugin with 28 rules and 17 fixes', () {
+    test('plugin exposes BlocSignalsPlugin with 29 rules and 17 fixes', () {
       expect(plugin, isA<Plugin>());
       expect(plugin, isA<BlocSignalsPlugin>());
       expect(identical(main_entrypoint.plugin, plugin), isTrue);
@@ -82,7 +83,7 @@ void main() {
       plugin.register(registry);
 
       final rules = registry.warningRules;
-      expect(rules, hasLength(28));
+      expect(rules, hasLength(29));
       expect(rules, contains(isA<AvoidDuplicateEventHandlers>()));
       expect(rules, contains(isA<RequireSuperOnEvent>()));
       expect(rules, contains(isA<AvoidStreamTransformersOnBlocSignal>()));
@@ -111,6 +112,7 @@ void main() {
       expect(rules, contains(isA<AvoidSignalCreationInBuild>()));
       expect(rules, contains(isA<AvoidContextSelectOutsideBuild>()));
       expect(rules, contains(isA<AvoidUnmanagedSignalSubscription>()));
+      expect(rules, contains(isA<AvoidShadowStateFields>()));
 
       expect(registry.fixes, hasLength(16));
       final totalProducers = registry.fixes.values.fold<int>(
@@ -350,6 +352,14 @@ void main() {
       expect(
         rule.diagnosticCode.lowerCaseName,
         equals('avoid_unmanaged_signal_subscription'),
+      );
+    });
+
+    test('AvoidShadowStateFields code is properly configured', () {
+      final rule = AvoidShadowStateFields();
+      expect(
+        rule.diagnosticCode.lowerCaseName,
+        equals('avoid_shadow_state_fields'),
       );
     });
   });

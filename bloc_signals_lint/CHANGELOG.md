@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Feat (lint)**: add `avoid_shadow_state_fields` rule flagging mutable fields and writable `Signal` fields inside `BlocSignal` and `CubitSignal` containers (#534).
 - **Fix (lint)**: handle `PatternVariableDeclarationStatement` and sibling statement/guard `await` boundaries in `avoid_multiple_synchronous_emits` (#580).
 
 ## 2.1.1

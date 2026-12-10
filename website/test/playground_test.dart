@@ -14,7 +14,7 @@ void main() {
     test(
       'contains all 4 expected preloaded scenarios with non-empty metadata',
       () {
-        final scenarios = PlaygroundScenarios.all;
+        const scenarios = PlaygroundScenarios.all;
         expect(scenarios.length, equals(4));
 
         final ids = scenarios.map((s) => s.id).toList();
@@ -88,7 +88,7 @@ void main() {
               'Scenario ${scenario.id} resulted in SurfaceError: ${bloc.stateValue}',
         );
 
-        bloc.close();
+        await bloc.close();
       }
     });
   });
@@ -100,8 +100,8 @@ void main() {
       cubit = PlaygroundCubit();
     });
 
-    tearDown(() {
-      cubit.close();
+    tearDown(() async {
+      await cubit.close();
     });
 
     test(
@@ -240,7 +240,7 @@ void main() {
   });
 
   group('(Issue #398) Playground Components Instantiation', () {
-    test('PlaygroundPage, PlaygroundInspector, and PlaygroundEditor instantiate cleanly', () {
+    test('PlaygroundPage, PlaygroundInspector, and PlaygroundEditor instantiate cleanly', () async {
       const page = PlaygroundPage();
       expect(page, isNotNull);
 
@@ -251,7 +251,7 @@ void main() {
       final editor = PlaygroundEditor(cubit: cubit, state: cubit.stateValue);
       expect(editor, isNotNull);
 
-      cubit.close();
+      await cubit.close();
     });
   });
 

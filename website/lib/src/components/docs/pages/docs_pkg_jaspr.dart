@@ -1,8 +1,7 @@
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering Jaspr web component integration with bloc_signals_jaspr.
 class const DocsPkgJasprPage({super.key}) extends StatelessComponent {
@@ -19,7 +18,7 @@ class const DocsPkgJasprPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_jaspr')]),
@@ -39,7 +38,7 @@ class const DocsPkgJasprPage({super.key}) extends StatelessComponent {
             'Because BlocSignal operates without asynchronous stream microtasks, DOM component updates propagate in the exact same execution frame at over 100,000 state dispatches per second in browser JavaScript.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'dart pub add bloc_signals_jaspr bloc_signals',
@@ -54,9 +53,8 @@ class const DocsPkgJasprPage({super.key}) extends StatelessComponent {
             'Provide state containers down your Jaspr HTML component tree using BlocSignalProvider or MultiBlocSignalProvider:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/app.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
 import 'package:jaspr/dom.dart';
@@ -85,9 +83,8 @@ class const App({super.key}) extends StatelessComponent {
             'Rebuild HTML elements when state changes using BlocSignalBuilder, or coordinate side effects with BlocSignalListener and BlocSignalConsumer (supporting take and takeWhile execution quotas as well as BlocSignalListener.transition / BlocSignalConsumer.transition for (context, previous, current) callbacks). Like their Flutter counterparts, Jaspr builders track consecutive previous/current state pairs across suppressed buildWhen transitions, suppress initial-pass callbacks for non-reflexive equals, check mounted, detect container swaps via !identical(), and handle create:/.value and lazy transitions in BlocSignalProvider.didUpdateComponent:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/counter_view.dart',
-          language: 'dart',
           code: r'''
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
 import 'package:jaspr/dom.dart';
@@ -176,9 +173,9 @@ class const CounterView({super.key}) extends StatelessComponent {
             ),
           ]),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'context.value and context.state in Jaspr',
-          dart313Code: '''
+          dart313Code: r'''
 class const CounterStatsCard({super.key}) extends StatefulComponent {
   @override
   State<CounterStatsCard> createState() => _CounterStatsCardState();
@@ -196,8 +193,8 @@ class _CounterStatsCardState() extends State<CounterStatsCard> {
     final count = context.value<CounterCubit, int>();
 
     return div(classes: 'stats-card', [
-      p([Component.text('Count: \$count')]),
-      p([Component.text('Is Even: \${isEven.value}')]),
+      p([Component.text('Count: $count')]),
+      p([Component.text('Is Even: ${isEven.value}')]),
       button(
         onClick: () => context.read<CounterCubit>().increment(),
         [Component.text('Increment (+1)')],
@@ -205,7 +202,7 @@ class _CounterStatsCardState() extends State<CounterStatsCard> {
     ]);
   }
 }''',
-          dart35Code: '''
+          dart35Code: r'''
 class CounterStatsCard extends StatefulComponent {
   const CounterStatsCard({super.key});
 
@@ -225,8 +222,8 @@ class _CounterStatsCardState extends State<CounterStatsCard> {
     final int count = context.value<CounterCubit, int>();
 
     return div(classes: 'stats-card', [
-      p([Component.text('Count: \$count')]),
-      p([Component.text('Is Even: \${isEven.value}')]),
+      p([Component.text('Count: $count')]),
+      p([Component.text('Is Even: ${isEven.value}')]),
       button(
         onClick: () => context.read<CounterCubit>().increment(),
         [Component.text('Increment (+1)')],

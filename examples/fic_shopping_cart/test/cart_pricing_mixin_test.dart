@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// A minimal test-harness Cubit that mixes in [CartPricingMixin] directly.
 ///
 /// Demonstrates the "Write Once, Test Once" architectural principle:
-/// pricing logic and reactive [computed] signals can be tested in complete
+/// pricing logic and reactive `computed` signals can be tested in complete
 /// isolation without requiring hydrated storage, replay history, or UI widgets.
 class TestCartCubit extends CubitSignal<ShoppingCartState>
     with CartPricingMixin {
@@ -31,7 +31,6 @@ void main() {
       id: 'book',
       title: 'Design Patterns',
       price: 29.99,
-      quantity: 1,
     );
 
     const keyboard = CartItem(
@@ -59,11 +58,13 @@ void main() {
         addTearDown(cubit.close);
 
         // Add 1 book
-        cubit.updateState((
-          items: IMap({'book': book}),
-          promoCode: null,
-          isCheckingOut: false,
-        ));
+        cubit.updateState(
+          (
+            items: IMap(const {'book': book}),
+            promoCode: null,
+            isCheckingOut: false,
+          ),
+        );
 
         expect(cubit.isCartEmpty.value, isFalse);
         expect(cubit.totalItemCount.value, 1);
@@ -71,11 +72,13 @@ void main() {
         expect(cubit.grandTotal.value, 29.99);
 
         // Add keyboard (quantity 2)
-        cubit.updateState((
-          items: IMap({'book': book, 'keyboard': keyboard}),
-          promoCode: null,
-          isCheckingOut: false,
-        ));
+        cubit.updateState(
+          (
+            items: IMap(const {'book': book, 'keyboard': keyboard}),
+            promoCode: null,
+            isCheckingOut: false,
+          ),
+        );
 
         expect(cubit.totalItemCount.value, 3);
         expect(cubit.subtotal.value, closeTo(208.99, 0.001));
@@ -86,7 +89,7 @@ void main() {
     test('applies percentage promo codes accurately (SAVE10 & HALF)', () {
       final cubit = TestCartCubit(
         initialState: (
-          items: IMap({'book': book}), // 29.99
+          items: IMap(const {'book': book}), // 29.99
           promoCode: null,
           isCheckingOut: false,
         ),
@@ -94,20 +97,24 @@ void main() {
       addTearDown(cubit.close);
 
       // 10% discount
-      cubit.updateState((
-        items: cubit.stateValue.items,
-        promoCode: 'SAVE10',
-        isCheckingOut: false,
-      ));
+      cubit.updateState(
+        (
+          items: cubit.stateValue.items,
+          promoCode: 'SAVE10',
+          isCheckingOut: false,
+        ),
+      );
       expect(cubit.discountAmount.value, closeTo(2.999, 0.001));
       expect(cubit.grandTotal.value, closeTo(26.991, 0.001));
 
       // 50% discount
-      cubit.updateState((
-        items: cubit.stateValue.items,
-        promoCode: 'HALF',
-        isCheckingOut: false,
-      ));
+      cubit.updateState(
+        (
+          items: cubit.stateValue.items,
+          promoCode: 'HALF',
+          isCheckingOut: false,
+        ),
+      );
       expect(cubit.discountAmount.value, closeTo(14.995, 0.001));
       expect(cubit.grandTotal.value, closeTo(14.995, 0.001));
     });
@@ -115,12 +122,11 @@ void main() {
     test('applies flat discount (FREESHIP) and clamps grandTotal at 0.0', () {
       final cubit = TestCartCubit(
         initialState: (
-          items: IMap({
-            'cheap': const CartItem(
+          items: IMap(const {
+            'cheap': CartItem(
               id: 'cheap',
               title: 'Sticker',
-              price: 3.00,
-              quantity: 1,
+              price: 3,
             ),
           }),
           promoCode: 'FREESHIP',
@@ -137,7 +143,7 @@ void main() {
     test('ignores unknown or whitespace-only promo codes', () {
       final cubit = TestCartCubit(
         initialState: (
-          items: IMap({'book': book}),
+          items: IMap(const {'book': book}),
           promoCode: 'INVALID_CODE',
           isCheckingOut: false,
         ),
@@ -147,11 +153,13 @@ void main() {
       expect(cubit.discountAmount.value, 0.0);
       expect(cubit.grandTotal.value, 29.99);
 
-      cubit.updateState((
-        items: cubit.stateValue.items,
-        promoCode: '   ',
-        isCheckingOut: false,
-      ));
+      cubit.updateState(
+        (
+          items: cubit.stateValue.items,
+          promoCode: '   ',
+          isCheckingOut: false,
+        ),
+      );
       expect(cubit.discountAmount.value, 0.0);
       expect(cubit.grandTotal.value, 29.99);
     });

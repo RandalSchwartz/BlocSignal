@@ -1,14 +1,13 @@
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/components/docs/docs_content.dart';
+import 'package:blocsignal_website/src/components/docs/docs_sidebar.dart';
+import 'package:blocsignal_website/src/components/footer.dart';
+import 'package:blocsignal_website/src/components/navbar.dart';
+import 'package:blocsignal_website/src/cubits/docs_cubit.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
+import 'package:blocsignal_website/src/models/docs_models.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../components/docs/docs_content.dart';
-import '../components/docs/docs_sidebar.dart';
-import '../components/footer.dart';
-import '../components/navbar.dart';
-import '../cubits/docs_cubit.dart';
-import '../models/app_route.dart';
-import '../models/docs_models.dart';
 
 /// The top-level documentation hub page.
 class const DocsPage({super.key}) extends StatelessComponent {
@@ -38,7 +37,7 @@ class const _DocsLayout() extends StatelessComponent {
             div(
               classes: 'docs-drawer-backdrop',
               events: {'click': (_) => cubit.closeMobileDrawer()},
-              [],
+              const [],
             ),
 
           div(classes: 'container docs-shell', [
@@ -46,7 +45,7 @@ class const _DocsLayout() extends StatelessComponent {
             div(
               classes:
                   'docs-sidebar-wrapper ${state.isMobileDrawerOpen ? "open" : ""}',
-              [const DocsSidebar()],
+              const [DocsSidebar()],
             ),
 
             // Center Content + Right TOC

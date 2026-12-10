@@ -1,10 +1,9 @@
 import 'dart:js_interop';
 
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/models/docs_models.dart';
+import 'package:blocsignal_website/src/models/docs_registry.dart';
 import 'package:web/web.dart' as web;
-
-import '../models/docs_models.dart';
-import '../models/docs_registry.dart';
 
 @JS('trackGaPageView')
 external void _trackGaPageView(JSString path);

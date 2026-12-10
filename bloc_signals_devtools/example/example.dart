@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 
 void main() {
   runApp(
-    MaterialApp(
+    const MaterialApp(
       home: BlocSignalsDevToolsExtension(
-        instances: const [
+        instances: [
           {
             'hashCode': 101,
             'type': 'CounterCubit',
@@ -15,7 +15,7 @@ void main() {
             'isClosed': false,
           },
         ],
-        history: const [
+        history: [
           {
             'type': 'transition',
             'timestamp': '2026-07-23T12:00:00.000',

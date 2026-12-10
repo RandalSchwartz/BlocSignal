@@ -14,10 +14,10 @@ class const DocSectionItem({
   required final String path,
   required final String category,
   required final String description,
-  final String? badge,
   required final Component Function() builder,
   required final List<TocHeading> headings,
   required final String sourcePath,
+  final String? badge,
 });
 
 /// Represents a grouping category in the Docs navigation tree.

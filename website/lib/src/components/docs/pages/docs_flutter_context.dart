@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Flutter Integration: BuildContext Extensions guide.
 class const DocsFlutterContextPage({super.key}) extends StatelessComponent {
@@ -21,40 +20,44 @@ class const DocsFlutterContextPage({super.key}) extends StatelessComponent {
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
-        div(classes: 'docs-badge', [
+        const div(classes: 'docs-badge', [
           Component.text('Flutter Bindings & Extensions'),
         ]),
-        h1([Component.text('BuildContext Extensions')]),
+        const h1([Component.text('BuildContext Extensions')]),
         p(classes: 'docs-lead', [
-          Component.text(
+          const Component.text(
             'Master context.read, context.watch, context.select, context.value, and context.state on ',
           ),
           apiLink(DocSymbol.blocSignalProviderExtension, label: 'BuildContext'),
-          Component.text(
+          const Component.text(
             ' for clean, expressive state access and reactive signal composition throughout your Flutter widget tree.',
           ),
         ]),
       ]),
 
       section(id: 'read', classes: 'docs-section', [
-        h2([Component.text('1. context.read<B>()')]),
+        const h2([Component.text('1. context.read<B>()')]),
         p([
-          Component.text(
+          const Component.text(
             'Retrieves the nearest ancestor state container without registering a rebuild dependency. '
             'Always use ',
           ),
           apiLink(DocSymbol.contextRead, label: 'context.read<B>()'),
-          Component.text(
+          const Component.text(
             ' inside event handlers, callback closures, button presses, and gestures '
             'where you want to dispatch an action or read a one-off value without causing the enclosing '
             'build method to rebuild. If no matching provider exists, a structured ',
           ),
           apiLink(DocSymbol.blocSignalProviderNotFoundError),
-          Component.text(' (extending FlutterError) is thrown. Use '),
+          const Component.text(' (extending FlutterError) is thrown. Use '),
           apiLink(DocSymbol.contextMaybeRead, label: 'context.maybeRead<B>()'),
-          Component.text(' or '),
-          code([Component.text('BlocSignalProvider.maybeOf<B>(context)')]),
-          Component.text(' for optional lookups that return null when absent.'),
+          const Component.text(' or '),
+          const code([
+            Component.text('BlocSignalProvider.maybeOf<B>(context)'),
+          ]),
+          const Component.text(
+            ' for optional lookups that return null when absent.',
+          ),
         ]),
         const DocsCallout(
           type: CalloutType.caution,
@@ -105,10 +108,10 @@ class IncrementButton extends StatelessWidget {
       ]),
 
       section(id: 'watch', classes: 'docs-section', [
-        h2([Component.text('2. context.watch<B>()')]),
+        const h2([Component.text('2. context.watch<B>()')]),
         p([
           apiLink(DocSymbol.contextWatch, label: 'context.watch<B>()'),
-          Component.text(
+          const Component.text(
             ' resolves the container and registers the current widget’s Element '
             'as a listener on the InheritedWidget provider. It triggers a rebuild '
             'if the provided container instance itself is replaced in the widget tree. Use ',
@@ -117,29 +120,29 @@ class IncrementButton extends StatelessWidget {
             DocSymbol.contextMaybeWatch,
             label: 'context.maybeWatch<B>()',
           ),
-          Component.text(' when the provider is optional.'),
+          const Component.text(' when the provider is optional.'),
         ]),
         DocsCallout(
           type: CalloutType.warning,
           title: 'context.watch Tracks Provider Instance, Not State',
           children: [
             p([
-              Component.text(
+              const Component.text(
                 'Unlike classic flutter_bloc, context.watch in BlocSignal does NOT rebuild on state changes. '
                 'To reactively rebuild when state values mutate, use ',
               ),
               apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>()'),
-              Component.text(' or '),
+              const Component.text(' or '),
               apiLink(
                 DocSymbol.blocSignalBuilder,
                 label: 'BlocSignalBuilder<B, S>',
               ),
-              Component.text('.'),
+              const Component.text('.'),
             ]),
           ],
         ),
-        h3([Component.text('Primary Use Cases for context.watch<B>()')]),
-        ul([
+        const h3([Component.text('Primary Use Cases for context.watch<B>()')]),
+        const ul([
           li([
             strong([Component.text('Dynamic Instance Swapping: ')]),
             Component.text(
@@ -160,7 +163,7 @@ class IncrementButton extends StatelessWidget {
         ]),
         const DocsCodeBlock(
           title: 'context.watch for Dynamic Instance Swapping',
-          dart313Code: '''
+          dart313Code: r'''
 class ActiveRoomHeader extends StatelessWidget {
   const ActiveRoomHeader({super.key});
 
@@ -168,11 +171,11 @@ class ActiveRoomHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     // Rebuilds whenever the parent provider swaps the RoomBloc instance
     final roomBloc = context.watch<RoomBloc>();
-    return Text('Active Room: \${roomBloc.roomId}');
+    return Text('Active Room: ${roomBloc.roomId}');
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 class ActiveRoomHeader extends StatelessWidget {
   const ActiveRoomHeader({Key? key}) : super(key: key);
 
@@ -180,7 +183,7 @@ class ActiveRoomHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     // Rebuilds whenever the parent provider swaps the RoomBloc instance
     final RoomBloc roomBloc = context.watch<RoomBloc>();
-    return Text('Active Room: \${roomBloc.roomId}');
+    return Text('Active Room: ${roomBloc.roomId}');
   }
 }
 ''',
@@ -188,30 +191,30 @@ class ActiveRoomHeader extends StatelessWidget {
       ]),
 
       section(id: 'select', classes: 'docs-section', [
-        h2([Component.text('3. context.select<B, R>()')]),
+        const h2([Component.text('3. context.select<B, R>()')]),
         p([
           apiLink(
             DocSymbol.contextSelect,
             label: 'context.select<B, R>((bloc) => ...)',
           ),
-          Component.text(
+          const Component.text(
             ' listens to a specific derived property of a state container. '
             'The calling widget rebuilds ',
           ),
-          strong([
+          const strong([
             Component.text('only when the selected return value R changes'),
           ]),
-          Component.text(
+          const Component.text(
             '. This provides fine-grained selector ergonomics directly from BuildContext, and accepts an optional ',
           ),
-          code([Component.text('equals')]),
-          Component.text(
+          const code([Component.text('equals')]),
+          const Component.text(
             ' comparator for custom value equality on derived collections or models.',
           ),
         ]),
         const DocsCodeBlock(
           title: 'context.select Fine-Grained Filtering',
-          dart313Code: '''
+          dart313Code: r'''
 class UsernameDisplay extends StatelessWidget {
   const UsernameDisplay({super.key});
 
@@ -222,11 +225,11 @@ class UsernameDisplay extends StatelessWidget {
       (bloc) => bloc.stateValue.username,
     );
 
-    return Text('Logged in as: \$username');
+    return Text('Logged in as: $username');
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 class UsernameDisplay extends StatelessWidget {
   const UsernameDisplay({Key? key}) : super(key: key);
 
@@ -236,14 +239,14 @@ class UsernameDisplay extends StatelessWidget {
       (UserBloc bloc) => bloc.stateValue.username,
     );
 
-    return Text('Logged in as: \$username');
+    return Text('Logged in as: $username');
   }
 }
 ''',
         ),
       ]),
 
-      section(id: 'value', classes: 'docs-section', [
+      const section(id: 'value', classes: 'docs-section', [
         h2([Component.text('4. context.value<B, S>()')]),
         p([
           code([Component.text('context.value<B, S>()')]),
@@ -261,7 +264,7 @@ class UsernameDisplay extends StatelessWidget {
             ' with zero closure churn across rebuilds, providing clean single-line state access.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Ideal for build() Methods & Scoped Builders',
           children: [
@@ -274,9 +277,9 @@ class UsernameDisplay extends StatelessWidget {
             ]),
           ],
         ),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'context.value in build() Methods',
-          dart313Code: '''
+          dart313Code: r'''
 class CounterDisplay extends StatelessWidget {
   const CounterDisplay({super.key});
 
@@ -285,11 +288,11 @@ class CounterDisplay extends StatelessWidget {
     // Rebuilds this element whenever CounterCubit emits a new state:
     final count = context.value<CounterCubit, int>();
 
-    return Text('Count: \$count');
+    return Text('Count: $count');
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 class CounterDisplay extends StatelessWidget {
   const CounterDisplay({Key? key}) : super(key: key);
 
@@ -298,14 +301,14 @@ class CounterDisplay extends StatelessWidget {
     // Rebuilds this element whenever CounterCubit emits a new state:
     final int count = context.value<CounterCubit, int>();
 
-    return Text('Count: \$count');
+    return Text('Count: $count');
   }
 }
 ''',
         ),
       ]),
 
-      section(id: 'state', classes: 'docs-section', [
+      const section(id: 'state', classes: 'docs-section', [
         h2([Component.text('5. context.state<B, S>()')]),
         p([
           code([Component.text('context.state<B, S>()')]),
@@ -316,7 +319,7 @@ class CounterDisplay extends StatelessWidget {
             'It is designed specifically for reactive signal graph composition.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.important,
           title: 'Signal Graph Composition (computed & effect)',
           children: [
@@ -329,9 +332,9 @@ class CounterDisplay extends StatelessWidget {
             ]),
           ],
         ),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'context.state in computed Signals',
-          dart313Code: '''
+          dart313Code: r'''
 class OrderSummaryBadge extends StatelessWidget {
   const OrderSummaryBadge({super.key});
 
@@ -344,12 +347,12 @@ class OrderSummaryBadge extends StatelessWidget {
     // 2. Reactively evaluate inside Watch without allocating unmanaged computed signals:
     return Watch((context) {
       final total = cartSignal.value.subtotal - promoSignal.value.discountAmount;
-      return Text('Total: \$total');
+      return Text('Total: $total');
     });
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 class OrderSummaryBadge extends StatelessWidget {
   const OrderSummaryBadge({Key? key}) : super(key: key);
 
@@ -365,7 +368,7 @@ class OrderSummaryBadge extends StatelessWidget {
     return Watch((context) {
       final double total =
           cartSignal.value.subtotal - promoSignal.value.discountAmount;
-      return Text('Total: \$total');
+      return Text('Total: $total');
     });
   }
 }

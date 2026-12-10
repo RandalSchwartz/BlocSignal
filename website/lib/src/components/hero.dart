@@ -75,7 +75,7 @@ class _HeroBannerContentState() extends State<_HeroBannerContent> {
 
         return section(classes: 'hero-section', [
           div(classes: 'container hero-container', [
-            div(classes: 'hero-logo-wrapper', [
+            const div(classes: 'hero-logo-wrapper', [
               img(
                 src: '/assets/logo.png',
                 alt: 'BlocSignal Official Logo',
@@ -84,32 +84,32 @@ class _HeroBannerContentState() extends State<_HeroBannerContent> {
                 height: 140,
               ),
             ]),
-            div(classes: 'hero-badge-tag', [
+            const div(classes: 'hero-badge-tag', [
               span(classes: 'hero-badge-dot', []),
               Component.text(
                 '⚡ v1.11.0 Released — 0ms Latency State Management for Dart & Flutter',
               ),
             ]),
-            h1(classes: 'hero-title', [
+            const h1(classes: 'hero-title', [
               Component.text('The Rigor of BLoC.'),
               br(),
               span(classes: 'highlight-text', [
                 Component.text('The Flex & Speed of Signal.'),
               ]),
             ]),
-            p(classes: 'hero-motto', [
+            const p(classes: 'hero-motto', [
               Component.text(
                 'Enterprise-grade state management for Dart & Flutter with 0ms microtask latency, 100% docstring coverage, OpenTelemetry tracing, and universal ecosystem bridges.',
               ),
             ]),
-            div(classes: 'hero-actions', [
+            const div(classes: 'hero-actions', [
               a(href: '#visualizer', classes: 'btn-primary', [
                 Component.text('Try Live Visualizer ⚡'),
               ]),
               a(
                 href: 'https://pub.dev/packages/bloc_signals',
                 target: Target.blank,
-                attributes: const {'rel': 'noopener noreferrer'},
+                attributes: {'rel': 'noopener noreferrer'},
                 classes: 'btn-secondary',
                 [Component.text('View on pub.dev ↗')],
               ),
@@ -131,7 +131,7 @@ class _HeroBannerContentState() extends State<_HeroBannerContent> {
                 button(
                   classes: 'btn-copy-install ${_isCopied ? "copied" : ""}',
                   onClick: () => _copyCommand(activeCommand),
-                  attributes: {'aria-label': 'Copy installation command'},
+                  attributes: const {'aria-label': 'Copy installation command'},
                   [
                     span(classes: 'copy-icon', [
                       Component.text(_isCopied ? '✓' : '📋'),
@@ -143,7 +143,7 @@ class _HeroBannerContentState() extends State<_HeroBannerContent> {
                 ),
               ]),
               div(classes: 'install-terminal-body', [
-                span(classes: 'terminal-prompt', [Component.text('\$ ')]),
+                const span(classes: 'terminal-prompt', [Component.text(r'$ ')]),
                 code(classes: 'terminal-command', [
                   Component.text(activeCommand),
                 ]),
@@ -151,7 +151,7 @@ class _HeroBannerContentState() extends State<_HeroBannerContent> {
             ]),
 
             // Side-by-Side "Before & After" Architecture Comparison
-            div(classes: 'hero-comparison-wrapper', [
+            const div(classes: 'hero-comparison-wrapper', [
               h3(classes: 'comparison-headline', [
                 Component.text('Why Bridge BLoC with Signals?'),
               ]),

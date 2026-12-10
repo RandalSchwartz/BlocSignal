@@ -1,9 +1,8 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering handling one-shot presentation side-effects.
 class const DocsRecipeOneShotPage({super.key}) extends StatelessComponent {
@@ -23,7 +22,7 @@ class const DocsRecipeOneShotPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('🛠️ Architecture Recipes'),
@@ -60,9 +59,8 @@ class const DocsRecipeOneShotPage({super.key}) extends StatelessComponent {
             'The recommended approach in BlocSignal is to model terminal outcomes using sealed state classes and react to them with BlocSignalListener:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/auth_state.dart',
-          language: 'dart',
           code: '''
 sealed class AuthState {}
 final class AuthInitial extends AuthState {}
@@ -95,9 +93,8 @@ final class AuthFailure extends AuthState {
       // 4. Complete Flutter Example
       section(id: 'flutter-example', classes: 'docs-section', [
         h2([Component.text('Complete Flutter Example')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/login_view.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
@@ -132,7 +129,7 @@ class LoginView extends StatelessWidget {
       // 5. Anti-Patterns to Avoid
       section(id: 'anti-patterns', classes: 'docs-section', [
         h2([Component.text('Anti-Patterns to Avoid')]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.warning,
           title: 'Avoid Boolean Reset Flags',
           children: [

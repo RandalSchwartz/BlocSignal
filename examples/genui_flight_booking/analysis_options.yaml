@@ -1,4 +1,8 @@
 analyzer:
+  errors:
+    # Preserves Flutter <3.50 compatibility (CI pin); material.dart is
+    # deprecated only on Flutter 3.50+.
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**

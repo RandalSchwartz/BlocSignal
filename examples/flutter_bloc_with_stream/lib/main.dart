@@ -33,8 +33,8 @@ class SensorStreamService {
 class SensorCubitSignal extends CubitSignal<SensorReading> {
   SensorCubitSignal({SensorStreamService service = const SensorStreamService()})
       : super(
-            initialState:
-                SensorReading(timestamp: DateTime.now(), value: 0.0)) {
+          initialState: SensorReading(timestamp: DateTime.now(), value: 0),
+        ) {
     _subscription = service.createSensorStream().listen((val) {
       emit(SensorReading(timestamp: DateTime.now(), value: val));
     });
@@ -44,7 +44,7 @@ class SensorCubitSignal extends CubitSignal<SensorReading> {
 
   @override
   Future<void> close() {
-    _subscription?.cancel();
+    _subscription?.cancel().ignore();
     return super.close();
   }
 }
@@ -81,7 +81,7 @@ class StreamInteropPage extends StatefulWidget {
 
 class _StreamInteropPageState extends State<StreamInteropPage> {
   StreamSubscription<SensorReading>? _streamSub;
-  double _lastStreamVal = 0.0;
+  double _lastStreamVal = 0;
 
   @override
   void initState() {
@@ -97,7 +97,7 @@ class _StreamInteropPageState extends State<StreamInteropPage> {
 
   @override
   void dispose() {
-    _streamSub?.cancel();
+    _streamSub?.cancel().ignore();
     super.dispose();
   }
 
@@ -106,14 +106,14 @@ class _StreamInteropPageState extends State<StreamInteropPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Stream Interop Example')),
       body: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Card(
               child: Padding(
-                padding: EdgeInsets.all(16.0),
+                padding: EdgeInsets.all(16),
                 child: Text(
                   'Demonstrates wrapping external Dart streams into BlocSignal containers, and exporting BlocSignal states via .toStream() extension.',
                   textAlign: TextAlign.center,
@@ -126,11 +126,13 @@ class _StreamInteropPageState extends State<StreamInteropPage> {
             Card(
               color: Colors.teal.shade50,
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    const Text('Reactive Signal View (BlocSignalBuilder)',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Reactive Signal View (BlocSignalBuilder)',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     const SizedBox(height: 8),
                     BlocSignalBuilder<SensorCubitSignal, SensorReading>(
                       builder: (context, state) {
@@ -150,11 +152,13 @@ class _StreamInteropPageState extends State<StreamInteropPage> {
             Card(
               color: Colors.amber.shade50,
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    const Text('Broadcast Stream Consumer (.toStream())',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Broadcast Stream Consumer (.toStream())',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       '${_lastStreamVal.toStringAsFixed(1)} °C',

@@ -1,6 +1,6 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../posts/posts_bloc.dart';
+import 'package:infinite_scroll_example/src/posts/posts_bloc.dart';
 
 class PostsView extends StatefulWidget {
   const PostsView({super.key});
@@ -44,8 +44,7 @@ class _PostsViewState extends State<PostsView> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Search posts...',
@@ -80,7 +79,7 @@ class _PostsViewState extends State<PostsView> {
                 itemBuilder: (context, index) {
                   if (index >= state.posts.length) {
                     return const Padding(
-                      padding: EdgeInsets.all(16.0),
+                      padding: EdgeInsets.all(16),
                       child: Center(child: CircularProgressIndicator()),
                     );
                   }

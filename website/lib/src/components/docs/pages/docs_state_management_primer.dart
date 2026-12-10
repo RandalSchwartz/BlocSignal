@@ -1,11 +1,10 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 /// Documentation page introducing state management fundamentals, signals
 /// reactivity, core BlocSignal building blocks, and a beginner glossary.
@@ -32,7 +31,7 @@ class const DocsStateManagementPrimerPage({super.key})
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🚀 Getting Started')]),
         h1([Component.text('New to State Management?')]),
         p(classes: 'docs-lead', [
@@ -45,7 +44,7 @@ class const DocsStateManagementPrimerPage({super.key})
       ]),
 
       // 1. What Is State Management?
-      section(id: 'what-is-state', classes: 'docs-section', [
+      const section(id: 'what-is-state', classes: 'docs-section', [
         h2([Component.text('What Is State Management?')]),
         p([
           Component.text(
@@ -95,7 +94,7 @@ class const DocsStateManagementPrimerPage({super.key})
       ]),
 
       // 2. How Reactivity Works (Signals)
-      section(id: 'how-reactivity-works', classes: 'docs-section', [
+      const section(id: 'how-reactivity-works', classes: 'docs-section', [
         h2([Component.text('How Reactivity Works (Signals)')]),
         p([
           Component.text(
@@ -146,7 +145,7 @@ class const DocsStateManagementPrimerPage({super.key})
             ),
           ]),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Synchronous Same-Frame Updates vs. Async Streams',
           children: [
@@ -165,8 +164,8 @@ class const DocsStateManagementPrimerPage({super.key})
 
       // 3. Core BlocSignal Building Blocks
       section(id: 'core-building-blocks', classes: 'docs-section', [
-        h2([Component.text('Core BlocSignal Building Blocks')]),
-        p([
+        const h2([Component.text('Core BlocSignal Building Blocks')]),
+        const p([
           Component.text(
             'Raw signals are great for individual values, while structured '
             'features benefit from a dedicated ',
@@ -180,42 +179,46 @@ class const DocsStateManagementPrimerPage({super.key})
         ul(classes: 'docs-list', [
           li([
             apiLink(DocSymbol.cubitSignal),
-            Component.text(
+            const Component.text(
               ': The simplest starting point. You expose ordinary Dart methods '
               '(for example ',
             ),
-            code([Component.text('increment()')]),
-            Component.text(') that call '),
+            const code([Component.text('increment()')]),
+            const Component.text(') that call '),
             apiLink(DocSymbol.blocSignalEmit, label: 'emit()'),
-            Component.text(' with the next state.'),
+            const Component.text(' with the next state.'),
           ]),
           li([
             apiLink(DocSymbol.blocSignal),
-            Component.text(
+            const Component.text(
               ': Designed for complex flows and concurrency control. Instead '
               'of calling methods directly, the UI dispatches typed event '
               'objects via ',
             ),
             apiLink(DocSymbol.blocSignalAdd, label: 'add()'),
-            Component.text(', and registered '),
+            const Component.text(', and registered '),
             apiLink(DocSymbol.blocSignalOn, label: 'on<Event>()'),
-            Component.text(' handlers emit new states.'),
+            const Component.text(' handlers emit new states.'),
           ]),
         ]),
         p([
-          Component.text('Inside any container, read the current value with '),
-          code([Component.text('value')]),
-          Component.text(' (or its permanent alias '),
+          const Component.text(
+            'Inside any container, read the current value with ',
+          ),
+          const code([Component.text('value')]),
+          const Component.text(' (or its permanent alias '),
           apiLink(DocSymbol.blocSignalStateValue),
-          Component.text('), push a new snapshot with '),
+          const Component.text('), push a new snapshot with '),
           apiLink(DocSymbol.blocSignalEmit, label: 'emit()'),
-          Component.text(', and expose the reactive '),
-          code([Component.text('ReadonlySignal')]),
-          Component.text(' to listeners via '),
+          const Component.text(', and expose the reactive '),
+          const code([Component.text('ReadonlySignal')]),
+          const Component.text(' to listeners via '),
           apiLink(DocSymbol.blocSignalState),
-          Component.text('. Data always flows in one predictable direction:'),
+          const Component.text(
+            '. Data always flows in one predictable direction:',
+          ),
         ]),
-        div(classes: 'docs-architecture-card', [
+        const div(classes: 'docs-architecture-card', [
           div(classes: 'docs-arch-step', [
             span(classes: 'docs-arch-badge', [
               Component.text('1. User Action'),
@@ -260,7 +263,7 @@ class const DocsStateManagementPrimerPage({super.key})
         ]),
         const DocsCodeBlock(
           title: 'counter_cubit.dart',
-          dart313Code: '''
+          dart313Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:signals_core/signals_core.dart';
 
@@ -276,15 +279,15 @@ class CounterCubit() extends CubitSignal<int> {
 
 Future<void> main() async {
   final counter = CounterCubit();
-  print('Count: \${counter.value}, even: \${counter.isEven.value}'); // 0, true
+  print('Count: ${counter.value}, even: ${counter.isEven.value}'); // 0, true
 
   counter.increment();
-  print('Count: \${counter.value}, even: \${counter.isEven.value}'); // 1, false
+  print('Count: ${counter.value}, even: ${counter.isEven.value}'); // 1, false
 
   await counter.close();
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:signals_core/signals_core.dart';
 
@@ -300,10 +303,10 @@ class CounterCubit extends CubitSignal<int> {
 
 Future<void> main() async {
   final counter = CounterCubit();
-  print('Count: \${counter.value}, even: \${counter.isEven.value}'); // 0, true
+  print('Count: ${counter.value}, even: ${counter.isEven.value}'); // 0, true
 
   counter.increment();
-  print('Count: \${counter.value}, even: \${counter.isEven.value}'); // 1, false
+  print('Count: ${counter.value}, even: ${counter.isEven.value}'); // 1, false
 
   await counter.close();
 }
@@ -313,8 +316,8 @@ Future<void> main() async {
 
       // 4. Connecting State to Your UI
       section(id: 'connecting-to-ui', classes: 'docs-section', [
-        h2([Component.text('Connecting State to Your UI')]),
-        p([
+        const h2([Component.text('Connecting State to Your UI')]),
+        const p([
           Component.text('In Flutter (with '),
           code([Component.text('bloc_signals_flutter')]),
           Component.text(
@@ -325,23 +328,23 @@ Future<void> main() async {
         ul(classes: 'docs-list', [
           li([
             apiLink(DocSymbol.blocSignalProvider),
-            Component.text(
+            const Component.text(
               ' makes a container available to descendant widgets and '
               'automatically calls ',
             ),
             apiLink(DocSymbol.blocSignalClose, label: 'close()'),
-            Component.text(' when the provider leaves the widget tree.'),
+            const Component.text(' when the provider leaves the widget tree.'),
           ]),
           li([
             apiLink(DocSymbol.blocSignalBuilder),
-            Component.text(
+            const Component.text(
               ' rebuilds its builder subtree whenever the container emits a '
               'new state.',
             ),
           ]),
           li([
             apiLink(DocSymbol.blocSignalListener),
-            Component.text(
+            const Component.text(
               ' runs one-off side effects in response to state changes (for '
               'example showing a snackbar or navigating) without rebuilding '
               'its child widget.',
@@ -349,16 +352,16 @@ Future<void> main() async {
           ]),
           li([
             apiLink(DocSymbol.contextRead, label: 'context.read<T>()'),
-            Component.text(
+            const Component.text(
               ' fetches the container once without subscribing—ideal inside '
               'button ',
             ),
-            code([Component.text('onPressed')]),
-            Component.text(' callbacks.'),
+            const code([Component.text('onPressed')]),
+            const Component.text(' callbacks.'),
           ]),
           li([
             apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>()'),
-            Component.text(
+            const Component.text(
               ' subscribes a widget to a single derived slice of state and '
               'rebuilds only when that slice changes.',
             ),
@@ -369,31 +372,33 @@ Future<void> main() async {
           title: 'Why Not context.watch<T>() for State Rebuilds?',
           children: [
             p([
-              Component.text('In '),
-              code([Component.text('bloc_signals_flutter')]),
-              Component.text(', '),
+              const Component.text('In '),
+              const code([Component.text('bloc_signals_flutter')]),
+              const Component.text(', '),
               apiLink(DocSymbol.contextWatch, label: 'context.watch<T>()'),
-              Component.text(
+              const Component.text(
                 ' only listens for the container instance itself being replaced '
                 'in an ancestor ',
               ),
               apiLink(DocSymbol.blocSignalProvider),
-              Component.text('—it does '),
-              strong([Component.text('not')]),
-              Component.text(
+              const Component.text('—it does '),
+              const strong([Component.text('not')]),
+              const Component.text(
                 ' rebuild when the state inside the container changes. Always '
                 'use ',
               ),
               apiLink(DocSymbol.blocSignalBuilder),
-              Component.text(' or '),
+              const Component.text(' or '),
               apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>()'),
-              Component.text(' to react to state updates in your widgets.'),
+              const Component.text(
+                ' to react to state updates in your widgets.',
+              ),
             ]),
           ],
         ),
         const DocsCodeBlock(
           title: 'counter_view.dart',
-          dart313Code: '''
+          dart313Code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 
@@ -419,7 +424,7 @@ class const CounterView({super.key}) extends StatelessWidget {
       body: Center(
         child: BlocSignalBuilder<CounterCubit, int>(
           builder: (context, count) {
-            return Text('Count: \$count (\${isEven ? "even" : "odd"})');
+            return Text('Count: $count (${isEven ? "even" : "odd"})');
           },
         ),
       ),
@@ -431,7 +436,7 @@ class const CounterView({super.key}) extends StatelessWidget {
   }
 }
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 
@@ -461,7 +466,7 @@ class CounterView extends StatelessWidget {
       body: Center(
         child: BlocSignalBuilder<CounterCubit, int>(
           builder: (context, count) {
-            return Text('Count: \$count (\${isEven ? "even" : "odd"})');
+            return Text('Count: $count (${isEven ? "even" : "odd"})');
           },
         ),
       ),
@@ -478,8 +483,8 @@ class CounterView extends StatelessWidget {
 
       // 5. Core Terminology Glossary
       section(id: 'glossary', classes: 'docs-section', [
-        h2([Component.text('Core Terminology Glossary')]),
-        p([
+        const h2([Component.text('Core Terminology Glossary')]),
+        const p([
           Component.text(
             'Use this quick reference whenever you encounter an unfamiliar '
             'term in the Quickstart, Decision Matrix, or package guides:',
@@ -487,14 +492,14 @@ class CounterView extends StatelessWidget {
         ]),
         div(classes: 'docs-table-wrapper', [
           table(classes: 'docs-table', [
-            thead([
+            const thead([
               tr([
                 th([Component.text('Term')]),
                 th([Component.text('What It Means')]),
               ]),
             ]),
             tbody([
-              tr([
+              const tr([
                 td([
                   strong([Component.text('State')]),
                 ]),
@@ -505,7 +510,7 @@ class CounterView extends StatelessWidget {
                   ),
                 ]),
               ]),
-              tr([
+              const tr([
                 td([
                   strong([Component.text('State Container')]),
                 ]),
@@ -516,7 +521,7 @@ class CounterView extends StatelessWidget {
                   ),
                 ]),
               ]),
-              tr([
+              const tr([
                 td([
                   code([Component.text('signal()')]),
                 ]),
@@ -527,7 +532,7 @@ class CounterView extends StatelessWidget {
                   ),
                 ]),
               ]),
-              tr([
+              const tr([
                 td([
                   code([Component.text('computed()')]),
                 ]),
@@ -538,7 +543,7 @@ class CounterView extends StatelessWidget {
                   ),
                 ]),
               ]),
-              tr([
+              const tr([
                 td([
                   code([Component.text('effect()')]),
                 ]),
@@ -551,7 +556,7 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.cubitSignal)]),
-                td([
+                const td([
                   Component.text(
                     'A lightweight state container whose state transitions '
                     'are triggered by calling ordinary Dart methods.',
@@ -560,7 +565,7 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.blocSignal)]),
-                td([
+                const td([
                   Component.text(
                     'An event-driven state container that maps incoming '
                     'events to state transitions with built-in concurrency '
@@ -569,21 +574,21 @@ class CounterView extends StatelessWidget {
                 ]),
               ]),
               tr([
-                td([
+                const td([
                   strong([Component.text('Event')]),
                 ]),
                 td([
-                  Component.text(
+                  const Component.text(
                     'An immutable message describing a user action or '
                     'external trigger dispatched to a BlocSignal via ',
                   ),
                   apiLink(DocSymbol.blocSignalAdd, label: 'add()'),
-                  Component.text('.'),
+                  const Component.text('.'),
                 ]),
               ]),
               tr([
                 td([apiLink(DocSymbol.blocSignalEmit, label: 'emit()')]),
-                td([
+                const td([
                   Component.text(
                     'Publishes a new state synchronously within the same '
                     'frame; identical consecutive states are automatically '
@@ -593,11 +598,11 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([
-                  code([Component.text('value')]),
-                  Component.text(' / '),
+                  const code([Component.text('value')]),
+                  const Component.text(' / '),
                   apiLink(DocSymbol.blocSignalStateValue),
                 ]),
-                td([
+                const td([
                   Component.text(
                     'Synchronous getters returning the current raw state '
                     'snapshot inside or outside a container.',
@@ -606,7 +611,7 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.blocSignalState)]),
-                td([
+                const td([
                   Component.text(
                     'The underlying ReadonlySignal exposing reactive '
                     'subscriptions for widgets, computed signals, and effects.',
@@ -615,7 +620,7 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.blocSignalProvider)]),
-                td([
+                const td([
                   Component.text(
                     'A Flutter widget that provides a state container to its '
                     'descendants and closes it automatically on disposal.',
@@ -624,7 +629,7 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.blocSignalBuilder)]),
-                td([
+                const td([
                   Component.text(
                     'A Flutter widget that rebuilds its UI whenever the '
                     'provided state container emits a new state.',
@@ -633,7 +638,7 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.blocSignalListener)]),
-                td([
+                const td([
                   Component.text(
                     'A Flutter widget that invokes a side-effect callback on '
                     'state changes without rebuilding its child.',
@@ -642,7 +647,7 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.contextRead, label: 'context.read')]),
-                td([
+                const td([
                   Component.text(
                     'Looks up a provided state container once without '
                     'subscribing to updates (used in event callbacks).',
@@ -651,14 +656,14 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([apiLink(DocSymbol.contextSelect, label: 'context.select')]),
-                td([
+                const td([
                   Component.text(
                     'Subscribes a widget to a specific derived slice of state '
                     'so it only rebuilds when that slice changes.',
                   ),
                 ]),
               ]),
-              tr([
+              const tr([
                 td([
                   code([Component.text('batch()')]),
                 ]),
@@ -671,12 +676,12 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([
-                  strong([Component.text('Hydration')]),
-                  Component.text(' ('),
+                  const strong([Component.text('Hydration')]),
+                  const Component.text(' ('),
                   apiLink(DocSymbol.hydratedMixin),
-                  Component.text(')'),
+                  const Component.text(')'),
                 ]),
-                td([
+                const td([
                   Component.text(
                     'Automatic persistence that saves state to storage and '
                     'restores it synchronously on frame 1 after app restart.',
@@ -685,12 +690,12 @@ class CounterView extends StatelessWidget {
               ]),
               tr([
                 td([
-                  strong([Component.text('Replay')]),
-                  Component.text(' ('),
+                  const strong([Component.text('Replay')]),
+                  const Component.text(' ('),
                   apiLink(DocSymbol.replayMixin),
-                  Component.text(')'),
+                  const Component.text(')'),
                 ]),
-                td([
+                const td([
                   Component.text(
                     'Built-in history stack tracking that adds undo and redo '
                     'support to any CubitSignal or BlocSignal.',
@@ -708,7 +713,7 @@ class CounterView extends StatelessWidget {
               Component.text(
                 'Now that the core vocabulary is clear, jump into the ',
               ),
-              const DocsSectionLink(
+              DocsSectionLink(
                 sectionId: 'quickstart',
                 label: 'Quickstart Guide',
               ),
@@ -716,7 +721,7 @@ class CounterView extends StatelessWidget {
                 ' to build and test your first BlocSignal app in 5 minutes, '
                 'or explore the ',
               ),
-              const DocsSectionLink(
+              DocsSectionLink(
                 sectionId: 'decision-matrix',
                 label: 'Architectural Decision Matrix',
               ),

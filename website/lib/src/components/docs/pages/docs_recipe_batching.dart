@@ -1,9 +1,8 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering state atomicity and the role of batch() in BlocSignal.
 class const DocsRecipeBatchingPage({super.key}) extends StatelessComponent {
@@ -33,7 +32,7 @@ class const DocsRecipeBatchingPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('🛠️ Architecture Recipes'),
@@ -85,9 +84,8 @@ class const DocsRecipeBatchingPage({super.key}) extends StatelessComponent {
             '. State is modeled as a unified, immutable object rather than separate loose variables:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'user_profile_state.dart',
-          language: 'dart',
           code: '''
 class UserProfileState {
   const UserProfileState({
@@ -132,9 +130,8 @@ class UserProfileState {
             'A common misconception is attempting to wrap sequential calls to emit() inside batch() within a single event handler:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'anti_pattern_batch.dart',
-          language: 'dart',
           code: '''
 // ❌ ANTI-PATTERN: Do not wrap multiple synchronous emits in batch()
 on<ResetAndInitialize>((event, emit) {
@@ -144,7 +141,7 @@ on<ResetAndInitialize>((event, emit) {
   });
 });''',
         ),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.warning,
           title: 'Why Batching Synchronous Emits Is Harmful',
           children: [
@@ -205,7 +202,7 @@ on<ResetAndInitialize>((event, emit) {
           ]),
           Component.text(':'),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'logout_action.dart',
           dart313Code: '''
 import 'package:flutter/widgets.dart';
@@ -247,7 +244,7 @@ void onLogout(BuildContext context) {
           Component.text(
             'Suppose your application header or dashboard computes derived values depending on both authBloc.state and cartBloc.state. '
             'Without batch(), authBloc emits first, triggering dependent widgets and computed signals to re-evaluate while cartBloc '
-            'still holds the previous user\'s cart data (a temporary torn read). Wrapping the dispatches in batch() ensures all three '
+            "still holds the previous user's cart data (a temporary torn read). Wrapping the dispatches in batch() ensures all three "
             'state containers update before downstream listeners re-evaluate, guaranteeing atomic cross-bloc updates.',
           ),
         ]),
@@ -262,7 +259,7 @@ void onLogout(BuildContext context) {
             'that feed into an internal computed derivation or effect:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'search_repository.dart',
           dart313Code: '''
 import 'package:bloc_signals/bloc_signals.dart';

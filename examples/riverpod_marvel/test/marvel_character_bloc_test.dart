@@ -30,8 +30,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
       expect(bloc.stateValue, isA<MarvelLoaded>());
       final loadedState = bloc.stateValue as MarvelLoaded;
-      expect(loadedState.characters.every((c) => c.name.contains('Spider')),
-          isTrue);
+      expect(
+        loadedState.characters.every((c) => c.name.contains('Spider')),
+        isTrue,
+      );
     });
   });
 }

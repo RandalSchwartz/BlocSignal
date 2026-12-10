@@ -1,8 +1,7 @@
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
-
-import '../models/app_route.dart';
-import 'navigation_browser_stub.dart'
+import 'package:blocsignal_website/src/cubits/navigation_browser_stub.dart'
     if (dart.library.js_interop) 'navigation_browser_web.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
 
 /// Cubit managing client-side navigation route state and browser history.
 class NavigationCubit._(final NavigationBrowserBridge _browser)

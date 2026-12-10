@@ -3,9 +3,8 @@ import 'dart:convert';
 
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
+import 'package:blocsignal_website/src/components/playground/playground_scenarios.dart';
 import 'package:meta/meta.dart';
-
-import 'playground_scenarios.dart';
 
 /// Represents a captured user interaction or action response in the playground.
 @immutable
@@ -173,7 +172,7 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
     emit(stateValue.copyWith(clearParseError: true));
 
     // Reset surface bloc to clean slate before reapplying
-    surfaceBloc.add(ResetSurface());
+    surfaceBloc.add(const ResetSurface());
 
     for (final item in messages) {
       if (item is Map) {
@@ -204,10 +203,10 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
     emit(stateValue.copyWith(isStreaming: true, clearParseError: true));
 
     // Reset surface bloc to start fresh stream
-    surfaceBloc.add(ResetSurface());
+    surfaceBloc.add(const ResetSurface());
 
     // Stream each message envelope with simulated network delay
-    () async {
+    unawaited(() async {
       try {
         for (final item in messages) {
           if (_isCanceled || isClosed) break;
@@ -236,9 +235,9 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
           completer.complete();
         }
       }
-    }();
+    }());
 
-    return completer.future;
+    await completer.future;
   }
 
   /// Cancels in-flight simulated streaming.
@@ -293,6 +292,6 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
     await _actionSub?.cancel();
     _actionSub = null;
     await surfaceBloc.close();
-    return super.close();
+    await super.close();
   }
 }

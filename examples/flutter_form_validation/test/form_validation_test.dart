@@ -22,14 +22,18 @@ void main() {
     test('invalid email returns error', () {
       bloc.add(const EmailChanged('invalid-email'));
       expect(
-          bloc.emailError.value, equals('Please enter a valid email address'));
+        bloc.emailError.value,
+        equals('Please enter a valid email address'),
+      );
       expect(bloc.isValid.value, isFalse);
     });
 
     test('short password returns error', () {
       bloc.add(const PasswordChanged('123'));
-      expect(bloc.passwordError.value,
-          equals('Password must be at least 6 characters long'));
+      expect(
+        bloc.passwordError.value,
+        equals('Password must be at least 6 characters long'),
+      );
       expect(bloc.isValid.value, isFalse);
     });
 
@@ -47,7 +51,7 @@ void main() {
       bloc.add(const PasswordChanged('secret123'));
       bloc.add(const FormSubmitted());
 
-      await Future.delayed(const Duration(milliseconds: 600));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(bloc.stateValue.isSuccess, isTrue);
     });
   });

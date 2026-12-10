@@ -24,7 +24,7 @@ void main() {
 
     test('SearchQueryChanged fetches matching repositories', () async {
       bloc.add(const SearchQueryChanged('bloc'));
-      await Future.delayed(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
       expect(bloc.stateValue, isA<SearchSuccess>());
       final s = bloc.stateValue as SearchSuccess;
       expect(s.items.length, greaterThanOrEqualTo(1));
@@ -32,7 +32,7 @@ void main() {
 
     test('SearchQueryChanged error query emits SearchError', () async {
       bloc.add(const SearchQueryChanged('error'));
-      await Future.delayed(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
       expect(bloc.stateValue, isA<SearchError>());
     });
   });

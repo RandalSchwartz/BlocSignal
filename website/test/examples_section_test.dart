@@ -13,6 +13,7 @@ void _collectDomTextAndLinks(
   }
   if (component is StatelessComponent) {
     final element = component.createElement();
+    // Calling build() directly on StatelessComponent in unit test.
     // ignore: invalid_use_of_protected_member
     final built = component.build(element);
     _collectDomTextAndLinks(built, textBuffer, anchorAttributes);
@@ -34,7 +35,6 @@ void main() {
     test('renders Community Showcase with dog_ceo_signals_app and secure link attributes', () {
       const component = ExamplesSection();
       final element = component.createElement();
-      // ignore: invalid_use_of_protected_member
       final built = component.build(element);
 
       final textBuffer = StringBuffer();

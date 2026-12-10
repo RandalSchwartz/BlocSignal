@@ -1,6 +1,5 @@
+import 'package:blocsignal_website/src/app.dart';
 import 'package:jaspr/jaspr.dart';
-
-import 'src/app.dart';
 
 void main() {
   runApp(const App());

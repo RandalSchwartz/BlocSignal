@@ -191,12 +191,16 @@ class TodosBlocSignal extends BlocSignal<TodosEvent, TodosState> {
   }
 
   void _onFilterChanged(
-      TodosFilterChanged event, void Function(TodosState) emit) {
+    TodosFilterChanged event,
+    void Function(TodosState) emit,
+  ) {
     emit(stateValue.copyWith(filter: event.filter));
   }
 
   void _onCompletedCleared(
-      CompletedCleared event, void Function(TodosState) emit) {
+    CompletedCleared event,
+    void Function(TodosState) emit,
+  ) {
     final active = stateValue.todos.where((t) => !t.isCompleted).toList();
     emit(stateValue.copyWith(todos: active));
   }
@@ -229,15 +233,18 @@ class TodosApp extends StatelessWidget {
         create: (_) => TodosBlocSignal(
           initialTodos: const [
             Todo(
-                id: '1',
-                title: 'Explore BlocSignal reactive primitives',
-                isCompleted: true),
+              id: '1',
+              title: 'Explore BlocSignal reactive primitives',
+              isCompleted: true,
+            ),
             Todo(
-                id: '2',
-                title: 'Build clean Flutter examples',
-                isCompleted: false),
+              id: '2',
+              title: 'Build clean Flutter examples',
+            ),
             Todo(
-                id: '3', title: 'Write 100% test coverage', isCompleted: false),
+              id: '3',
+              title: 'Write 100% test coverage',
+            ),
           ],
         ),
         child: const TodosHomePage(),
@@ -295,7 +302,7 @@ class _TodosHomePageState extends State<TodosHomePage> {
 
   void _showAddTodoDialog(BuildContext context) {
     final controller = TextEditingController();
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -324,7 +331,7 @@ class _TodosHomePageState extends State<TodosHomePage> {
           ],
         );
       },
-    );
+    ).ignore();
   }
 }
 
@@ -391,13 +398,15 @@ class FilterSegmentedControl extends StatelessWidget {
       (bloc) => bloc.stateValue.filter,
     );
     return Padding(
-      padding: const EdgeInsets.all(8.0),
+      padding: const EdgeInsets.all(8),
       child: SegmentedButton<TodosFilter>(
         segments: const [
           ButtonSegment(value: TodosFilter.all, label: Text('All')),
           ButtonSegment(value: TodosFilter.activeOnly, label: Text('Active')),
           ButtonSegment(
-              value: TodosFilter.completedOnly, label: Text('Completed')),
+            value: TodosFilter.completedOnly,
+            label: Text('Completed'),
+          ),
         ],
         selected: {currentFilter},
         onSelectionChanged: (selection) {

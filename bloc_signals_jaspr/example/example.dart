@@ -37,7 +37,7 @@ class CounterView extends StatelessComponent {
       ),
       button(
         onClick: () => context.read<CounterCubit>().increment(),
-        [Component.text('Increment')],
+        const [Component.text('Increment')],
       ),
     ]);
   }

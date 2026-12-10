@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Testing Guide: Declarative testing with bloc_signals_test.
 class const DocsTestingGuidePage({super.key}) extends StatelessComponent {
@@ -34,7 +33,7 @@ class const DocsTestingGuidePage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [
           Component.text('Unit Testing & Quality Gates'),
         ]),
@@ -48,16 +47,16 @@ class const DocsTestingGuidePage({super.key}) extends StatelessComponent {
       ]),
 
       section(id: 'overview', classes: 'docs-section', [
-        h2([Component.text('1. Declarative Testing Overview')]),
+        const h2([Component.text('1. Declarative Testing Overview')]),
         p([
-          Component.text(
+          const Component.text(
             'Testing reactive state containers requires validating synchronous state emissions, '
             'asynchronous operations, error handling paths, and lifecycle cleanup. ',
           ),
-          code([Component.text('package:bloc_signals_test')]),
-          Component.text(' provides the '),
+          const code([Component.text('package:bloc_signals_test')]),
+          const Component.text(' provides the '),
           apiLink(DocSymbol.blocSignalTest),
-          Component.text(
+          const Component.text(
             ' helper function to write expressive, deterministic tests with zero boilerplate.',
           ),
         ]),
@@ -76,7 +75,7 @@ dev_dependencies:
         ),
       ]),
 
-      section(id: 'cubit-testing', classes: 'docs-section', [
+      const section(id: 'cubit-testing', classes: 'docs-section', [
         h2([Component.text('2. Testing CubitSignal')]),
         p([
           Component.text(
@@ -87,7 +86,7 @@ dev_dependencies:
           code([Component.text('expect:')]),
           Component.text(':'),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Cubit Unit Test',
           dart313Code: '''
 import 'package:bloc_signals_test/bloc_signals_test.dart';
@@ -128,7 +127,7 @@ void main() {
         ),
       ]),
 
-      section(id: 'state-seeding', classes: 'docs-section', [
+      const section(id: 'state-seeding', classes: 'docs-section', [
         h2([Component.text('3. State Seeding & Computed Assertions')]),
         p([
           Component.text(
@@ -147,7 +146,7 @@ void main() {
           code([Component.text('Matcher')]),
           Component.text(' predicates.'),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Constructor & seed: Parity',
           children: [
@@ -158,7 +157,7 @@ void main() {
             ]),
           ],
         ),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Seeding Initial State & Asserting Computed Signals',
           dart313Code: '''
 blocSignalTest<CounterCubit, int>(
@@ -188,8 +187,8 @@ blocSignalTest<CounterCubit, int>(
       ]),
 
       section(id: 'bloc-async-testing', classes: 'docs-section', [
-        h2([Component.text('4. Testing BlocSignal & Async Handlers')]),
-        p([
+        const h2([Component.text('4. Testing BlocSignal & Async Handlers')]),
+        const p([
           Component.text(
             'When testing event-driven BlocSignal instances that execute asynchronous operations '
             '(such as network requests or database queries), use the ',
@@ -230,23 +229,25 @@ blocSignalTest<UserBloc, UserState>(
 );
 ''',
         ),
-        h3([Component.text('Virtual-Time Testing with fakeAsync & elapse')]),
+        const h3([
+          Component.text('Virtual-Time Testing with fakeAsync & elapse'),
+        ]),
         p([
-          Component.text('For timer-driven flows such as '),
+          const Component.text('For timer-driven flows such as '),
           apiLink(DocSymbol.debounce),
-          Component.text(' or '),
+          const Component.text(' or '),
           apiLink(DocSymbol.throttle),
-          Component.text(', pass '),
-          code([Component.text('fakeAsync: true')]),
-          Component.text(
+          const Component.text(', pass '),
+          const code([Component.text('fakeAsync: true')]),
+          const Component.text(
             ' to run inside a virtual clock and advance time deterministically with ',
           ),
-          code([Component.text('wait:')]),
-          Component.text(', '),
+          const code([Component.text('wait:')]),
+          const Component.text(', '),
           apiLink(DocSymbol.elapse),
-          Component.text(', and '),
+          const Component.text(', and '),
           apiLink(DocSymbol.flushMicrotasks),
-          Component.text(' without wall-clock waiting:'),
+          const Component.text(' without wall-clock waiting:'),
         ]),
         const DocsCodeBlock(
           title: 'Virtual-Time Debounce Testing with fakeAsync',
@@ -281,7 +282,7 @@ blocSignalTest<SearchBloc, SearchState>(
         ),
       ]),
 
-      section(id: 'error-testing', classes: 'docs-section', [
+      const section(id: 'error-testing', classes: 'docs-section', [
         h2([Component.text('5. Error Handling & Routing')]),
         p([
           Component.text(
@@ -290,7 +291,7 @@ blocSignalTest<SearchBloc, SearchState>(
           code([Component.text('errors:')]),
           Component.text(':'),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Asserting Error Captures',
           dart313Code: '''
 blocSignalTest<UserBloc, UserState>(
@@ -311,7 +312,7 @@ blocSignalTest<UserBloc, UserState>(
         ),
       ]),
 
-      section(id: 'observer-verification', classes: 'docs-section', [
+      const section(id: 'observer-verification', classes: 'docs-section', [
         h2([Component.text('6. Observer Scoping & Lifecycle Verification')]),
         p([
           code([Component.text('blocSignalTest')]),
@@ -331,7 +332,7 @@ blocSignalTest<UserBloc, UserState>(
         ]),
       ]),
 
-      section(id: 'widget-golden-mocking', classes: 'docs-section', [
+      const section(id: 'widget-golden-mocking', classes: 'docs-section', [
         h2([Component.text('7. Mocking & Faking (Widget & Golden Tests)')]),
         p([
           Component.text(
@@ -375,7 +376,7 @@ blocSignalTest<UserBloc, UserState>(
           code([Component.text('S')]),
           Component.text(' snapshot.'),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Prefer Lightweight Fakes or Constructor Seeding Over Mocks',
           children: [
@@ -386,7 +387,7 @@ blocSignalTest<UserBloc, UserState>(
             ]),
           ],
         ),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Idiomatic Fake Cubit for Widget & Golden Tests',
           dart313Code: '''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
@@ -504,7 +505,7 @@ void main() {
           code([Component.text('addTearDown(mockCubit.close)')]),
           Component.text(':'),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Stubbing with mocktail and a Backing Signal',
           dart313Code: '''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';

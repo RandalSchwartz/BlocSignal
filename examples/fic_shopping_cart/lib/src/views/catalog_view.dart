@@ -1,10 +1,9 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+import 'package:fic_shopping_cart_example/src/catalog/sample_products.dart';
+import 'package:fic_shopping_cart_example/src/cubit/shopping_cart_cubit.dart';
+import 'package:fic_shopping_cart_example/src/views/cart_view.dart';
+import 'package:fic_shopping_cart_example/src/views/widgets/cart_badge.dart';
 import 'package:flutter/material.dart';
-
-import '../catalog/sample_products.dart';
-import '../cubit/shopping_cart_cubit.dart';
-import 'cart_view.dart';
-import 'widgets/cart_badge.dart';
 
 /// The product catalog screen displaying available products.
 class CatalogView extends StatelessWidget {

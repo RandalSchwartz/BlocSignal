@@ -30,9 +30,9 @@ class ColorState {
   final int green;
   final int blue;
 
-  Color get color => Color.fromRGBO(red, green, blue, 1.0);
+  Color get color => Color.fromRGBO(red, green, blue, 1);
   Color get complementary =>
-      Color.fromRGBO(255 - red, 255 - green, 255 - blue, 1.0);
+      Color.fromRGBO(255 - red, 255 - green, 255 - blue, 1);
 
   ColorState copyWith({int? red, int? green, int? blue}) {
     return ColorState(
@@ -126,7 +126,9 @@ class ColorbandHomePage extends StatelessWidget {
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 12),
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: state.complementary,
                         borderRadius: BorderRadius.circular(12),
@@ -148,7 +150,7 @@ class ColorbandHomePage extends StatelessWidget {
 
           // Channel Sliders
           Padding(
-            padding: const EdgeInsets.all(24.0),
+            padding: const EdgeInsets.all(24),
             child: Column(
               children: [
                 _ChannelSlider(

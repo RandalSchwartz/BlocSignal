@@ -2,12 +2,11 @@ import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 import 'package:bloc_signals_hydrate/shared_preferences.dart';
 import 'package:flutter/material.dart';
+import 'package:mine_sweeper_example/src/screens/settings_screen.dart';
+import 'package:mine_sweeper_example/src/state/game_state.dart';
+import 'package:mine_sweeper_example/src/widgets/board_widget.dart';
+import 'package:mine_sweeper_example/src/widgets/header_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'src/screens/settings_screen.dart';
-import 'src/state/game_state.dart';
-import 'src/widgets/board_widget.dart';
-import 'src/widgets/header_widget.dart';
 
 /// Entry point for the Minesweeper application.
 ///
@@ -61,7 +60,7 @@ class GameScreen extends StatelessWidget {
             icon: const Icon(Icons.settings),
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(
+                MaterialPageRoute<void>(
                   builder: (context) => const SettingsScreen(),
                 ),
               );
@@ -71,7 +70,7 @@ class GameScreen extends StatelessWidget {
       ),
       body: const SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(8.0),
+          padding: EdgeInsets.all(8),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [HeaderWidget(), SizedBox(height: 20), BoardWidget()],

@@ -1,11 +1,10 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering bidirectional classic BLoC interop with bloc_signals_bloc.
 class const DocsPkgBlocPage({super.key}) extends StatelessComponent {
@@ -36,7 +35,7 @@ class const DocsPkgBlocPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_bloc')]),
         p(classes: 'docs-lead', [
@@ -47,7 +46,7 @@ class const DocsPkgBlocPage({super.key}) extends StatelessComponent {
       ]),
 
       // 1. Overview & Installation
-      section(id: 'overview-install', classes: 'docs-section', [
+      const section(id: 'overview-install', classes: 'docs-section', [
         h2([Component.text('Overview & Installation')]),
         p([
           Component.text(
@@ -56,7 +55,7 @@ class const DocsPkgBlocPage({super.key}) extends StatelessComponent {
             'or adapt modern BlocSignals into classic Blocs to power legacy Flutter UI widgets.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'flutter pub add bloc_signals_bloc bloc_signals bloc',
@@ -65,25 +64,24 @@ class const DocsPkgBlocPage({super.key}) extends StatelessComponent {
 
       // 2. Classic Bloc to BlocSignal
       section(id: 'classic-to-signals', classes: 'docs-section', [
-        h2([
+        const h2([
           Component.text(
             'Classic Bloc to BlocSignal (.toBlocSignal & Event Dispatching)',
           ),
         ]),
         p([
-          Component.text('Wrap any classic '),
-          code([Component.text('bloc.Bloc<Event, State>')]),
-          Component.text(' using the '),
+          const Component.text('Wrap any classic '),
+          const code([Component.text('bloc.Bloc<Event, State>')]),
+          const Component.text(' using the '),
           apiLink(DocSymbol.classicBlocToBlocSignalX, label: '.toBlocSignal()'),
-          Component.text(' extension. The returned '),
+          const Component.text(' extension. The returned '),
           apiLink(DocSymbol.classicBlocSignal),
-          Component.text(
+          const Component.text(
             ' provides synchronous state access, reactive signal subscriptions, and forwards events directly into the underlying classic Bloc:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/classic_bloc_bridge.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc/bloc.dart' as bloc;
 import 'package:bloc_signals_bloc/bloc_signals_bloc.dart';
@@ -114,30 +112,29 @@ void main() {
 
       // 3. Classic Cubit to CubitSignal
       section(id: 'cubit-to-signals', classes: 'docs-section', [
-        h2([
+        const h2([
           Component.text(
             'Classic Cubit to CubitSignal (Typed .cubit Mutation Access)',
           ),
         ]),
         p([
-          Component.text('Wrap any classic '),
-          code([Component.text('bloc.Cubit<State>')]),
-          Component.text(' using the '),
+          const Component.text('Wrap any classic '),
+          const code([Component.text('bloc.Cubit<State>')]),
+          const Component.text(' using the '),
           apiLink(
             DocSymbol.classicCubitToBlocSignalX,
             label: '.toBlocSignal()',
           ),
-          Component.text(' extension. The returned '),
+          const Component.text(' extension. The returned '),
           apiLink(DocSymbol.classicCubitSignal),
-          Component.text(
+          const Component.text(
             ' provides synchronous state access, reactive signals, and typed access to the underlying Cubit instance via the ',
           ),
-          code([Component.text('.cubit')]),
-          Component.text(' property:'),
+          const code([Component.text('.cubit')]),
+          const Component.text(' property:'),
         ]),
         const DocsCodeBlock(
           title: 'lib/classic_cubit_bridge.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc/bloc.dart' as bloc;
 import 'package:bloc_signals_bloc/bloc_signals_bloc.dart';
@@ -163,46 +160,45 @@ void main() {
 
       // 4. BlocSignal to Classic Bloc
       section(id: 'signals-to-classic', classes: 'docs-section', [
-        h2([
+        const h2([
           Component.text(
             'BlocSignal to Classic Bloc (.toClassicBloc & flutter_bloc UI)',
           ),
         ]),
         p([
-          Component.text(
+          const Component.text(
             'When writing new state containers with modern, streamless ',
           ),
           apiLink(DocSymbol.blocSignal),
-          Component.text(' or '),
+          const Component.text(' or '),
           apiLink(DocSymbol.cubitSignal),
-          Component.text(
+          const Component.text(
             ', you can adapt them back into classic Blocs and Cubits using ',
           ),
           apiLink(
             DocSymbol.blocSignalToClassicBlocX,
             label: '.toClassicBloc()',
           ),
-          Component.text(' or '),
+          const Component.text(' or '),
           apiLink(
             DocSymbol.cubitSignalToClassicCubitX,
             label: '.toClassicCubit()',
           ),
-          Component.text(
+          const Component.text(
             '. This allows existing Flutter UI widgets (for example ',
           ),
-          code([Component.text('BlocBuilder')]),
-          Component.text(', '),
-          code([Component.text('BlocListener')]),
-          Component.text(', and '),
-          code([Component.text('BlocConsumer')]),
-          Component.text(
+          const code([Component.text('BlocBuilder')]),
+          const Component.text(', '),
+          const code([Component.text('BlocListener')]),
+          const Component.text(', and '),
+          const code([Component.text('BlocConsumer')]),
+          const Component.text(
             ') to consume modern BlocSignals without refactoring UI code first:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/signal_to_flutter_bloc.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_bloc/bloc_signals_bloc.dart';
 import 'package:flutter/material.dart';
@@ -259,7 +255,7 @@ class _LegacyBlocViewState extends State<LegacyBlocView> {
       builder: (context, count) {
         return ElevatedButton(
           onPressed: () => _classicAdapter.add(IncrementEvent()),
-          child: Text('Count: \$count'),
+          child: Text('Count: $count'),
         );
       },
     );
@@ -270,7 +266,7 @@ class _LegacyBlocViewState extends State<LegacyBlocView> {
       ]),
 
       // 5. 3-Phase Strangler Fig Migration
-      section(id: 'strangler-fig', classes: 'docs-section', [
+      const section(id: 'strangler-fig', classes: 'docs-section', [
         h2([Component.text('3-Phase Strangler Fig Migration')]),
         p([
           Component.text(
@@ -308,7 +304,7 @@ class _LegacyBlocViewState extends State<LegacyBlocView> {
             ]),
           ]),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Zero Downtime Migrations',
           children: [
@@ -324,44 +320,43 @@ class _LegacyBlocViewState extends State<LegacyBlocView> {
 
       // 6. Lifecycle & Auto-Disposal
       section(id: 'lifecycle-disposal', classes: 'docs-section', [
-        h2([Component.text('Lifecycle & Auto-Disposal')]),
+        const h2([Component.text('Lifecycle & Auto-Disposal')]),
         p([
-          Component.text('By default, '),
-          code([Component.text('autoClose')]),
-          Component.text(' defaults to '),
-          code([Component.text('false')]),
-          Component.text(
+          const Component.text('By default, '),
+          const code([Component.text('autoClose')]),
+          const Component.text(' defaults to '),
+          const code([Component.text('false')]),
+          const Component.text(
             ' across all bidirectional adapters so closing an adapter does not accidentally terminate a classic Bloc or Cubit still owned by an outer provider. Pass ',
           ),
-          code([Component.text('toBlocSignal(autoClose: true)')]),
-          Component.text(
+          const code([Component.text('toBlocSignal(autoClose: true)')]),
+          const Component.text(
             ' only when transferring ownership so closing the adapted ',
           ),
           apiLink(DocSymbol.classicBlocSignal),
-          Component.text(
+          const Component.text(
             ' also closes the underlying classic Bloc. ClassicBlocSignal.add isolates BlocSignalObserver.onEvent exceptions via onError while pairing onEventCompleted in a finally block, and ',
           ),
-          code([Component.text('Bloc.observer')]),
-          Component.text(' and '),
-          code([Component.text('BlocSignalObserver.observer')]),
-          Component.text(
+          const code([Component.text('Bloc.observer')]),
+          const Component.text(' and '),
+          const code([Component.text('BlocSignalObserver.observer')]),
+          const Component.text(
             ' run independently during coexistence. Conversely, when adapting a modern BlocSignalBase with ',
           ),
           apiLink(DocSymbol.blocSignalToClassicBloc),
-          Component.text(' or '),
+          const Component.text(' or '),
           apiLink(DocSymbol.blocSignalToClassicCubit),
-          Component.text(
+          const Component.text(
             ', closing the wrapped BlocSignalBase automatically closes the classic adapter cleanly regardless of autoClose, and repeated or reentrant close() calls share a cached completion Future. For the full incremental rollout guide (including RepositoryProvider, observers, and buildWhen/listenWhen), see ',
           ),
           const DocsSectionLink(
             sectionId: 'migration-bloc',
             label: 'Migrating from package:bloc',
           ),
-          Component.text('.'),
+          const Component.text('.'),
         ]),
         const DocsCodeBlock(
           title: 'lib/lifecycle_example.dart',
-          language: 'dart',
           code: '''
 final classicBloc = CounterBloc();
 

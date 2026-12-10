@@ -99,25 +99,31 @@ class CalculatorBloc extends BlocSignal<CalculatorEvent, CalculatorState> {
       final isNew = stateValue.isNewOperand;
 
       if (isNew || currentDisplay == '0') {
-        emit(stateValue.copyWith(
-          display: event.digit,
-          isNewOperand: false,
-        ));
+        emit(
+          stateValue.copyWith(
+            display: event.digit,
+            isNewOperand: false,
+          ),
+        );
       } else {
-        emit(stateValue.copyWith(
-          display: currentDisplay + event.digit,
-          isNewOperand: false,
-        ));
+        emit(
+          stateValue.copyWith(
+            display: currentDisplay + event.digit,
+            isNewOperand: false,
+          ),
+        );
       }
     });
 
     on<OperatorPressed>((event, emit) {
       final currentValue = double.tryParse(stateValue.display) ?? 0.0;
-      emit(stateValue.copyWith(
-        firstOperand: currentValue,
-        operator: event.op,
-        isNewOperand: true,
-      ));
+      emit(
+        stateValue.copyWith(
+          firstOperand: currentValue,
+          operator: event.op,
+          isNewOperand: true,
+        ),
+      );
     });
 
     on<EqualsPressed>((event, emit) {
@@ -127,7 +133,7 @@ class CalculatorBloc extends BlocSignal<CalculatorEvent, CalculatorState> {
 
       if (first == null || op == null) return;
 
-      double result = 0.0;
+      var result = 0.0;
       switch (op) {
         case '+':
           result = first + second;
@@ -145,12 +151,11 @@ class CalculatorBloc extends BlocSignal<CalculatorEvent, CalculatorState> {
               ? result.toInt().toString()
               : result.toString();
 
-      emit(CalculatorState(
-        display: displayStr,
-        firstOperand: null,
-        operator: null,
-        isNewOperand: true,
-      ));
+      emit(
+        CalculatorState(
+          display: displayStr,
+        ),
+      );
     });
 
     on<ClearPressed>((event, emit) {
@@ -202,7 +207,7 @@ class CalculatorHomePage extends StatelessWidget {
           Expanded(
             child: Container(
               alignment: Alignment.bottomRight,
-              padding: const EdgeInsets.all(32.0),
+              padding: const EdgeInsets.all(32),
               child:
                   BlocSignalSelector<CalculatorBloc, CalculatorState, String>(
                 selector: (state) => state.display,
@@ -220,7 +225,7 @@ class CalculatorHomePage extends StatelessWidget {
 
           // Keypad Buttons
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 _buildRow(context, ['7', '8', '9', '÷']),
@@ -243,7 +248,7 @@ class CalculatorHomePage extends StatelessWidget {
         final isClear = label == 'C';
         return Expanded(
           child: Padding(
-            padding: const EdgeInsets.all(6.0),
+            padding: const EdgeInsets.all(6),
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 20),

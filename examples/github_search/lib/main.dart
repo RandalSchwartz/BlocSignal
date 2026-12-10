@@ -37,44 +37,50 @@ class GithubRepository {
 
   static const List<RepositoryItem> _kMockRepos = [
     RepositoryItem(
-        name: 'bloc',
-        owner: 'felangel',
-        stars: 11200,
-        description:
-            'A predictable state management library for Dart & Flutter'),
+      name: 'bloc',
+      owner: 'felangel',
+      stars: 11200,
+      description: 'A predictable state management library for Dart & Flutter',
+    ),
     RepositoryItem(
-        name: 'signals.dart',
-        owner: 'rodydavis',
-        stars: 1500,
-        description: 'Reactive state management primitives for Dart & Flutter'),
+      name: 'signals.dart',
+      owner: 'rodydavis',
+      stars: 1500,
+      description: 'Reactive state management primitives for Dart & Flutter',
+    ),
     RepositoryItem(
-        name: 'bloc_signals',
-        owner: 'RandalSchwartz',
-        stars: 850,
-        description: 'Bridging BLoC pattern with synchronous signals v7'),
+      name: 'bloc_signals',
+      owner: 'RandalSchwartz',
+      stars: 850,
+      description: 'Bridging BLoC pattern with synchronous signals v7',
+    ),
     RepositoryItem(
-        name: 'flutter',
-        owner: 'flutter',
-        stars: 165000,
-        description: 'Build fast multi-platform apps from a single codebase'),
+      name: 'flutter',
+      owner: 'flutter',
+      stars: 165000,
+      description: 'Build fast multi-platform apps from a single codebase',
+    ),
   ];
 
   Future<List<RepositoryItem>> search(String query) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     final q = query.trim().toLowerCase();
     if (q == 'error') {
       throw Exception('GitHub API rate limit exceeded');
     }
     return _kMockRepos
-        .where((item) =>
-            item.name.toLowerCase().contains(q) ||
-            item.description.toLowerCase().contains(q) ||
-            item.owner.toLowerCase().contains(q))
+        .where(
+          (item) =>
+              item.name.toLowerCase().contains(q) ||
+              item.description.toLowerCase().contains(q) ||
+              item.owner.toLowerCase().contains(q),
+        )
         .toList();
   }
 }
 
 /// Sealed Search State.
+@immutable
 sealed class GithubSearchState {
   const GithubSearchState();
 }
@@ -142,9 +148,9 @@ final class SearchQueryChanged {
 /// - Requires zero Rx Streams or RxDart dependencies.
 class GithubSearchBlocSignal
     extends BlocSignal<SearchQueryChanged, GithubSearchState> {
-  GithubSearchBlocSignal(
-      {GithubRepository repository = const GithubRepository()})
-      : _repository = repository,
+  GithubSearchBlocSignal({
+    GithubRepository repository = const GithubRepository(),
+  })  : _repository = repository,
         super(initialState: const SearchEmpty()) {
     on<SearchQueryChanged>(
       _onQueryChanged,
@@ -155,7 +161,9 @@ class GithubSearchBlocSignal
   final GithubRepository _repository;
 
   Future<void> _onQueryChanged(
-      SearchQueryChanged event, void Function(GithubSearchState) emit) async {
+    SearchQueryChanged event,
+    void Function(GithubSearchState) emit,
+  ) async {
     final query = event.query.trim();
     if (query.isEmpty) {
       emit(const SearchEmpty());
@@ -208,7 +216,7 @@ class GithubSearchPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('GitHub Search')),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             TextField(
@@ -227,7 +235,8 @@ class GithubSearchPage extends StatelessWidget {
                 builder: (context, state) {
                   return switch (state) {
                     SearchEmpty() => const Center(
-                        child: Text('Type a query to search GitHub.')),
+                        child: Text('Type a query to search GitHub.'),
+                      ),
                     SearchLoading() =>
                       const Center(child: CircularProgressIndicator()),
                     SearchSuccess(:final items) => ListView.builder(
@@ -242,8 +251,11 @@ class GithubSearchPage extends StatelessWidget {
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.star,
-                                      color: Colors.amber, size: 18),
+                                  const Icon(
+                                    Icons.star,
+                                    color: Colors.amber,
+                                    size: 18,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text('${item.stars}'),
                                 ],

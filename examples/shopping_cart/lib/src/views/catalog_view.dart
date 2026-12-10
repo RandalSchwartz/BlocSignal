@@ -1,8 +1,8 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../cart/cart_bloc.dart';
-import '../catalog/catalog_cubit.dart';
-import '../models/models.dart';
+import 'package:shopping_cart_example/src/cart/cart_bloc.dart';
+import 'package:shopping_cart_example/src/catalog/catalog_cubit.dart';
+import 'package:shopping_cart_example/src/models/models.dart';
 
 class CatalogView extends StatelessWidget {
   const CatalogView({super.key});

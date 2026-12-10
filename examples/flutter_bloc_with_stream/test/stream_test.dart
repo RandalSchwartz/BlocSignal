@@ -19,7 +19,7 @@ void main() {
     });
 
     test('stream updates sensor values over time', () async {
-      await Future.delayed(const Duration(milliseconds: 600));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(cubit.stateValue.value, greaterThan(0.0));
     });
 

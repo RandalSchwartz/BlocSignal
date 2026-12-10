@@ -43,7 +43,7 @@ class PagingScrollController extends ScrollController
     if (_isControllerDisposed) return;
     _isControllerDisposed = true;
     removeListener(_onScrollChanged);
-    close();
+    close().ignore();
     super.dispose();
   }
 

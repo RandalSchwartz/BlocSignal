@@ -23,14 +23,14 @@ void main() {
     }
 
     testWidgets('T3.1: BoardWidget renders the correct number of cells', (
-      WidgetTester tester,
+      tester,
     ) async {
       tester.view.physicalSize = const Size(2000, 2000);
       tester.view.devicePixelRatio = 1.0;
 
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
-      final beginner = GameDifficulty.beginner;
+      const beginner = GameDifficulty.beginner;
       expect(
         find.byType(CellWidget),
         findsNWidgets(beginner.rows * beginner.cols),
@@ -39,7 +39,7 @@ void main() {
     });
 
     testWidgets('T3.2: Tapping a covered cell uncovers it', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
@@ -53,7 +53,7 @@ void main() {
     });
 
     testWidgets('T3.3: Tapping a blank cell uncovers adjacent cells', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
@@ -65,7 +65,7 @@ void main() {
     });
 
     testWidgets('T3.4: Tapping a mine reveals all mines', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
@@ -73,10 +73,10 @@ void main() {
       await tester.pump();
 
       final grid = bloc.stateValue.grid;
-      int mineRow = -1;
-      int mineCol = -1;
-      for (int r = 0; r < grid.length; r++) {
-        for (int c = 0; c < grid[r].length; c++) {
+      var mineRow = -1;
+      var mineCol = -1;
+      for (var r = 0; r < grid.length; r++) {
+        for (var c = 0; c < grid[r].length; c++) {
           if (grid[r][c].isMine) {
             mineRow = r;
             mineCol = c;

@@ -148,7 +148,9 @@ class ComplexListBlocSignal
   }
 
   void _onSelectAllToggled(
-      SelectAllToggled event, void Function(ComplexListState) emit) {
+    SelectAllToggled event,
+    void Function(ComplexListState) emit,
+  ) {
     final allSel = isAllSelected.value;
     final updated =
         stateValue.items.map((i) => i.copyWith(isSelected: !allSel)).toList();
@@ -156,7 +158,9 @@ class ComplexListBlocSignal
   }
 
   void _onBatchDeleted(
-      BatchDeleted event, void Function(ComplexListState) emit) {
+    BatchDeleted event,
+    void Function(ComplexListState) emit,
+  ) {
     final remaining = stateValue.items.where((i) => !i.isSelected).toList();
     emit(stateValue.copyWith(items: remaining));
   }

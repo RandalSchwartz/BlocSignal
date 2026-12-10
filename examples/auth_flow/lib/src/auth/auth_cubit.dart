@@ -1,6 +1,8 @@
+import 'dart:async';
+
+import 'package:auth_flow_example/src/models/user.dart';
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 import 'package:flutter/foundation.dart';
-import '../models/user.dart';
 
 @immutable
 sealed class AuthState {
@@ -44,7 +46,7 @@ class AuthCubit extends HydratedCubitSignal<AuthState> {
   }
 
   void logout() {
-    clear();
+    unawaited(clear());
   }
 
   @override

@@ -62,9 +62,8 @@ Future<void> main() async {
 
   print('🗺️ Generating static route fallbacks for ${routes.length} routes...');
   for (final route in routes) {
-    final routeDir = Directory('${buildWww.path}/$route');
-    routeDir.createSync(recursive: true);
-    indexHtml.copySync('${routeDir.path}/index.html');
+    Directory('${buildWww.path}/$route').createSync(recursive: true);
+    indexHtml.copySync('${buildWww.path}/$route/index.html');
   }
 
   print('🎉 Static build complete! Output ready in build/www/');

@@ -6,7 +6,6 @@ analyzer:
     # on Flutter 3.50+ deprecated_member_use compatibility guards.
     unnecessary_ignore: ignore
   exclude:
-    - example/**
     - build/**
     - android/**
     - ios/**

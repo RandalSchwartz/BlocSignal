@@ -1,11 +1,10 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering incremental migration from package:bloc and flutter_bloc.
 class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
@@ -43,7 +42,7 @@ class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🔄 Migration Guides')]),
         h1([Component.text('Migrating from package:bloc')]),
         p(classes: 'docs-lead', [
@@ -54,7 +53,7 @@ class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
       ]),
 
       // 1. Overview & Key Differences
-      section(id: 'overview-differences', classes: 'docs-section', [
+      const section(id: 'overview-differences', classes: 'docs-section', [
         h2([Component.text('Overview & Key Differences')]),
         p([
           Component.text(
@@ -82,7 +81,7 @@ class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
             ),
           ]),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Incremental Migration with bloc_signals_bloc',
           children: [
@@ -97,7 +96,7 @@ class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
               Component.text(
                 ' bridge package to adapt classic Blocs and Cubits into BlocSignals (.toBlocSignal()) or modern BlocSignals into classic Blocs and Cubits (.toClassicBloc() / .toClassicCubit()) for a seamless 3-phase Strangler Fig migration. You can also follow the ',
               ),
-              const DocsSectionLink(
+              DocsSectionLink(
                 sectionId: 'learning-path',
                 label: 'Classic-BLoC Learning Track',
               ),
@@ -109,56 +108,57 @@ class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
 
       // 2. Side-by-Side Coexistence (Strangler Fig)
       section(id: 'coexistence-strangler-fig', classes: 'docs-section', [
-        h2([Component.text('Side-by-Side Coexistence (Strangler Fig)')]),
-        p([
+        const h2([Component.text('Side-by-Side Coexistence (Strangler Fig)')]),
+        const p([
           Component.text(
             'Production applications rarely stop feature delivery for a big-bang rewrite. With ',
           ),
-          const DocsSectionLink(
-            sectionId: 'pkg-bloc',
-            label: 'bloc_signals_bloc',
-          ),
+          DocsSectionLink(sectionId: 'pkg-bloc', label: 'bloc_signals_bloc'),
           Component.text(
             ', classic flutter_bloc screens and modern BlocSignal screens coexist safely in the same widget tree across three incremental phases:',
           ),
         ]),
         ol([
           li([
-            strong([Component.text('Phase 1 — Adapt Classic Blocs & Cubits')]),
-            Component.text(': Wrap an existing classic Bloc or Cubit with '),
+            const strong([
+              Component.text('Phase 1 — Adapt Classic Blocs & Cubits'),
+            ]),
+            const Component.text(
+              ': Wrap an existing classic Bloc or Cubit with ',
+            ),
             apiLink(
               DocSymbol.classicBlocToBlocSignalX,
               label: '.toBlocSignal()',
             ),
-            Component.text(' (returning '),
+            const Component.text(' (returning '),
             apiLink(DocSymbol.classicBlocSignal),
-            Component.text(' or '),
+            const Component.text(' or '),
             apiLink(DocSymbol.classicCubitSignal),
-            Component.text(
+            const Component.text(
               ' with typed .cubit access) and provide it to modernized subtrees via ',
             ),
-            code([Component.text('BlocSignalProvider.value')]),
-            Component.text('.'),
+            const code([Component.text('BlocSignalProvider.value')]),
+            const Component.text('.'),
           ]),
           li([
-            strong([
+            const strong([
               Component.text('Phase 2 — Migrate Containers First, UI Later'),
             ]),
-            Component.text(
+            const Component.text(
               ': Rewrite a container to BlocSignal or CubitSignal and expose it to untouched legacy BlocBuilder widgets via ',
             ),
             apiLink(
               DocSymbol.blocSignalToClassicBlocX,
               label: '.toClassicBloc()',
             ),
-            Component.text(' or '),
+            const Component.text(' or '),
             apiLink(
               DocSymbol.cubitSignalToClassicCubitX,
               label: '.toClassicCubit()',
             ),
-            Component.text('.'),
+            const Component.text('.'),
           ]),
-          li([
+          const li([
             strong([Component.text('Phase 3 — Remove the Bridge')]),
             Component.text(
               ': Once both container and UI use BlocSignal, delete the adapter calls and drop package:bloc_signals_bloc and package:flutter_bloc.',
@@ -167,7 +167,6 @@ class const DocsMigrationBlocPage({super.key}) extends StatelessComponent {
         ]),
         const DocsCodeBlock(
           title: 'coexistence_adapters.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_bloc/bloc_signals_bloc.dart';
@@ -224,8 +223,10 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
             ]),
           ],
         ),
-        h3([Component.text('Raw Stream Fallback (Without bloc_signals_bloc)')]),
-        p([
+        const h3([
+          Component.text('Raw Stream Fallback (Without bloc_signals_bloc)'),
+        ]),
+        const p([
           Component.text(
             'If you only need one-way read interoperability with an arbitrary Dart Stream or legacy BLoC without adding bloc_signals_bloc, core ',
           ),
@@ -242,9 +243,9 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
 
       // 3. Concept Translation Matrix
       section(id: 'translation-matrix', classes: 'docs-section', [
-        h2([Component.text('Concept Translation Matrix')]),
+        const h2([Component.text('Concept Translation Matrix')]),
         table(classes: 'docs-table', [
-          thead([
+          const thead([
             tr([
               th([Component.text('classic package:bloc / flutter_bloc')]),
               th([Component.text('bloc_signals ecosystem')]),
@@ -252,13 +253,13 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
           ]),
           tbody([
             tr([
-              td([
+              const td([
                 code([Component.text('Cubit<State>')]),
               ]),
               td([apiLink(DocSymbol.cubitSignal, label: 'CubitSignal<State>')]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('Bloc<Event, State>')]),
               ]),
               td([
@@ -269,7 +270,7 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('BlocProvider<B>')]),
               ]),
               td([
@@ -280,7 +281,7 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('MultiBlocProvider')]),
               ]),
               td([
@@ -290,7 +291,7 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                 ),
               ]),
             ]),
-            tr([
+            const tr([
               td([
                 code([Component.text('RepositoryProvider<T>')]),
               ]),
@@ -302,7 +303,7 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                 Component.text(' / '),
                 code([Component.text('get_it')]),
                 Component.text(' (see '),
-                const DocsSectionLink(
+                DocsSectionLink(
                   sectionId: 'flutter-providers',
                   label: 'Providers & DI',
                 ),
@@ -310,25 +311,25 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('BlocObserver / Bloc.observer')]),
               ]),
               td([
                 apiLink(DocSymbol.blocSignalObserver),
-                Component.text(' / '),
-                code([Component.text('addObserver')]),
-                Component.text(' / '),
+                const Component.text(' / '),
+                const code([Component.text('addObserver')]),
+                const Component.text(' / '),
                 apiLink(DocSymbol.compositeBlocSignalObserver),
-                Component.text(' (see '),
+                const Component.text(' (see '),
                 const DocsSectionLink(
                   sectionId: 'lifecycle-and-observers',
                   label: 'Lifecycle & Observers',
                 ),
-                Component.text(')'),
+                const Component.text(')'),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('BlocBuilder<B, S>(buildWhen:)')]),
               ]),
               td([
@@ -336,14 +337,14 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                   DocSymbol.blocSignalBuilder,
                   label: 'BlocSignalBuilder<B, S>(buildWhen:)',
                 ),
-                Component.text(', '),
+                const Component.text(', '),
                 apiLink(DocSymbol.blocSignalSelector),
-                Component.text(', or '),
+                const Component.text(', or '),
                 apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>'),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('BlocListener<B, S>(listenWhen:)')]),
               ]),
               td([
@@ -351,28 +352,28 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                   DocSymbol.blocSignalListener,
                   label: 'BlocSignalListener<B, S>',
                 ),
-                Component.text(' (+ '),
-                code([Component.text('take')]),
-                Component.text(', '),
-                code([Component.text('takeWhile')]),
-                Component.text(', '),
-                code([Component.text('.transition')]),
-                Component.text(')'),
+                const Component.text(' (+ '),
+                const code([Component.text('take')]),
+                const Component.text(', '),
+                const code([Component.text('takeWhile')]),
+                const Component.text(', '),
+                const code([Component.text('.transition')]),
+                const Component.text(')'),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('MultiBlocListener')]),
               ]),
               td([
                 apiLink(DocSymbol.multiBlocSignalListener),
-                Component.text(' (no placeholder '),
-                code([Component.text('child:')]),
-                Component.text(' needed)'),
+                const Component.text(' (no placeholder '),
+                const code([Component.text('child:')]),
+                const Component.text(' needed)'),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('BlocConsumer<B, S>')]),
               ]),
               td([
@@ -380,16 +381,16 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                   DocSymbol.blocSignalConsumer,
                   label: 'BlocSignalConsumer<B, S>',
                 ),
-                Component.text(' (see '),
+                const Component.text(' (see '),
                 const DocsSectionLink(
                   sectionId: 'flutter-widgets',
                   label: 'Builders & Listeners',
                 ),
-                Component.text(')'),
+                const Component.text(')'),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('BlocSelector<B, S, T>')]),
               ]),
               td([
@@ -400,13 +401,13 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('context.read<B>()')]),
               ]),
               td([apiLink(DocSymbol.contextRead, label: 'context.read<B>()')]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('context.select<B, T>((b) => ...)')]),
               ]),
               td([
@@ -417,27 +418,27 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('context.watch<B>().state')]),
               ]),
               td([
-                Component.text('Use '),
+                const Component.text('Use '),
                 apiLink(
                   DocSymbol.contextSelect,
                   label: 'context.select<B, R>()',
                 ),
-                Component.text(' or '),
+                const Component.text(' or '),
                 apiLink(
                   DocSymbol.blocSignalBuilder,
                   label: 'BlocSignalBuilder<B, S>',
                 ),
-                Component.text(
+                const Component.text(
                   ' (context.watch in BlocSignal tracks provider instance only)',
                 ),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('hydrated_bloc')]),
               ]),
               td([
@@ -445,15 +446,15 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                   sectionId: 'pkg-hydrate',
                   label: 'bloc_signals_hydrate',
                 ),
-                Component.text(' ('),
+                const Component.text(' ('),
                 apiLink(DocSymbol.hydratedCubitSignal),
-                Component.text(' / '),
+                const Component.text(' / '),
                 apiLink(DocSymbol.hydratedBlocSignal),
-                Component.text(')'),
+                const Component.text(')'),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('replay_bloc')]),
               ]),
               td([
@@ -461,15 +462,15 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                   sectionId: 'pkg-replay',
                   label: 'bloc_signals_replay',
                 ),
-                Component.text(' ('),
+                const Component.text(' ('),
                 apiLink(DocSymbol.replayCubit),
-                Component.text(' / '),
+                const Component.text(' / '),
                 apiLink(DocSymbol.replayBloc),
-                Component.text(')'),
+                const Component.text(')'),
               ]),
             ]),
             tr([
-              td([
+              const td([
                 code([Component.text('blocTest<B, S>(seed: ...)')]),
               ]),
               td([
@@ -477,8 +478,10 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
                   DocSymbol.blocSignalTest,
                   label: 'blocSignalTest<B, S>(seed: ...)',
                 ),
-                Component.text(' or '),
-                code([Component.text('build: () => B(initialState: ...)')]),
+                const Component.text(' or '),
+                const code([
+                  Component.text('build: () => B(initialState: ...)'),
+                ]),
               ]),
             ]),
           ]),
@@ -487,23 +490,24 @@ fb.BlocBuilder<fb.Bloc<CartEvent, CartState>, CartState>(
 
       // 4. Cubit Migration
       section(id: 'cubit-migration', classes: 'docs-section', [
-        h2([Component.text('Cubit Migration')]),
+        const h2([Component.text('Cubit Migration')]),
         p([
-          Component.text('Pass initial state via the required named '),
-          code([Component.text('initialState:')]),
-          Component.text(' parameter, and read the raw current state via '),
-          code([Component.text('value')]),
-          Component.text(' (the preferred modern getter) or '),
+          const Component.text('Pass initial state via the required named '),
+          const code([Component.text('initialState:')]),
+          const Component.text(
+            ' parameter, and read the raw current state via ',
+          ),
+          const code([Component.text('value')]),
+          const Component.text(' (the preferred modern getter) or '),
           apiLink(DocSymbol.blocSignalStateValue),
-          Component.text(' (permanent alias). '),
+          const Component.text(' (permanent alias). '),
           apiLink(DocSymbol.blocSignalState),
-          Component.text(' exposes the underlying '),
-          code([Component.text('ReadonlySignal<S>')]),
-          Component.text('.'),
+          const Component.text(' exposes the underlying '),
+          const code([Component.text('ReadonlySignal<S>')]),
+          const Component.text('.'),
         ]),
         const DocsCodeBlock(
           title: 'Side-by-Side: Cubit',
-          language: 'dart',
           dart313Code: '''
 // --- BEFORE: package:bloc ---
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -542,11 +546,10 @@ class CounterCubit extends CubitSignal<int> {
       ]),
 
       // 5. Bloc & Event Migration
-      section(id: 'bloc-migration', classes: 'docs-section', [
+      const section(id: 'bloc-migration', classes: 'docs-section', [
         h2([Component.text('Bloc & Event Migration')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Side-by-Side: Bloc with Transformers',
-          language: 'dart',
           dart313Code: '''
 // --- BEFORE: package:bloc ---
 import 'package:bloc_concurrency/bloc_concurrency.dart';
@@ -602,19 +605,19 @@ class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
 
       // 6. RepositoryProvider & DI Migration
       section(id: 'repository-provider-migration', classes: 'docs-section', [
-        h2([Component.text('RepositoryProvider & Dependency Injection')]),
+        const h2([Component.text('RepositoryProvider & Dependency Injection')]),
         p([
           apiLink(DocSymbol.blocSignalProvider),
-          Component.text(' enforces the type constraint '),
-          code([Component.text('T extends BlocSignalBase<dynamic>')]),
-          Component.text(
+          const Component.text(' enforces the type constraint '),
+          const code([Component.text('T extends BlocSignalBase<dynamic>')]),
+          const Component.text(
             '. Unlike flutter_bloc (which re-exports package:provider for arbitrary repositories), bloc_signals_flutter intentionally does not ship a RepositoryProvider or MultiRepositoryProvider so state-container scoping stays focused and dependency-free.',
           ),
         ]),
-        ul([
+        const ul([
           li([
             strong([Component.text('Step 1 (During Coexistence)')]),
-            Component.text(': Keep flutter_bloc\'s '),
+            Component.text(": Keep flutter_bloc's "),
             code([Component.text('RepositoryProvider')]),
             Component.text(' / '),
             code([Component.text('MultiRepositoryProvider')]),
@@ -642,7 +645,7 @@ class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
             code([Component.text('BlocSignalProvider(create: ...)')]),
             Component.text(' (avoiding '),
             code([Component.text('BlocSignalProviderExtension.read')]),
-            Component.text('\'s '),
+            Component.text("'s "),
             code([Component.text('T extends BlocSignalBase<dynamic>')]),
             Component.text(' bound).'),
           ]),
@@ -661,7 +664,6 @@ class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
         ]),
         const DocsCodeBlock(
           title: 'repository_provider_migration.dart',
-          language: 'dart',
           dart313Code: '''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
@@ -746,24 +748,24 @@ Widget buildPostMigrationTree(OrdersRepository ordersRepo) {
 
       // 7. BlocObserver -> BlocSignalObserver Migration & Coexistence
       section(id: 'observer-migration', classes: 'docs-section', [
-        h2([
+        const h2([
           Component.text('BlocObserver to BlocSignalObserver & Coexistence'),
         ]),
         p([
-          Component.text('Classic '),
-          code([Component.text('Bloc.observer')]),
-          Component.text(' and '),
+          const Component.text('Classic '),
+          const code([Component.text('Bloc.observer')]),
+          const Component.text(' and '),
           apiLink(DocSymbol.blocSignalObserver),
-          Component.text(
+          const Component.text(
             ' occupy completely independent static slots. During incremental migration, register both in ',
           ),
-          code([Component.text('main()')]),
-          Component.text(
+          const code([Component.text('main()')]),
+          const Component.text(
             ' so legacy BLoCs keep reporting to your existing BlocObserver while newly migrated containers report to BlocSignalObserver with zero interference.',
           ),
         ]),
         ul([
-          li([
+          const li([
             strong([Component.text('Full 8-Hook Lifecycle')]),
             Component.text(': '),
             code([
@@ -774,40 +776,39 @@ Widget buildPostMigrationTree(OrdersRepository ordersRepo) {
             Component.text('.'),
           ]),
           li([
-            strong([Component.text('onTransition Signature')]),
-            Component.text(': Global '),
-            code([
+            const strong([Component.text('onTransition Signature')]),
+            const Component.text(': Global '),
+            const code([
               Component.text(
                 'BlocSignalObserver.onTransition(BlocSignalBase bloc, Object? event, Object? state)',
               ),
             ]),
-            Component.text(
+            const Component.text(
               ' receives the event and next state directly (whereas classic BlocObserver takes a Transition object). Local ',
             ),
-            code([Component.text('BlocSignal.onTransition')]),
-            Component.text(' overrides still receive '),
+            const code([Component.text('BlocSignal.onTransition')]),
+            const Component.text(' overrides still receive '),
             apiLink(DocSymbol.transition),
-            Component.text('.'),
+            const Component.text('.'),
           ]),
           li([
-            strong([Component.text('Composable Registration')]),
-            Component.text(': Assign '),
-            code([Component.text('BlocSignalObserver.observer')]),
-            Component.text(', attach/detach dynamically with '),
-            code([Component.text('BlocSignalObserver.addObserver')]),
-            Component.text(' / '),
-            code([Component.text('removeObserver')]),
-            Component.text(', or compose multiple observers via '),
+            const strong([Component.text('Composable Registration')]),
+            const Component.text(': Assign '),
+            const code([Component.text('BlocSignalObserver.observer')]),
+            const Component.text(', attach/detach dynamically with '),
+            const code([Component.text('BlocSignalObserver.addObserver')]),
+            const Component.text(' / '),
+            const code([Component.text('removeObserver')]),
+            const Component.text(', or compose multiple observers via '),
             apiLink(DocSymbol.compositeBlocSignalObserver),
-            Component.text(
+            const Component.text(
               '. Observer exceptions are isolated and forwarded to onError without aborting state transitions.',
             ),
           ]),
         ]),
         const DocsCodeBlock(
           title: 'observer_coexistence.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 import 'package:bloc/bloc.dart' as classic;
 import 'package:bloc_signals/bloc_signals.dart';
 
@@ -815,19 +816,19 @@ class AppBlocSignalObserver extends BlocSignalObserver {
   @override
   void onCreate(BlocSignalBase<dynamic> bloc) {
     super.onCreate(bloc);
-    log('Created: \${bloc.runtimeType}');
+    log('Created: ${bloc.runtimeType}');
   }
 
   @override
   void onEvent(BlocSignalBase<dynamic> bloc, Object? event) {
     super.onEvent(bloc, event);
-    log('Event: \${bloc.runtimeType} -> \$event');
+    log('Event: ${bloc.runtimeType} -> $event');
   }
 
   @override
   void onEventCompleted(BlocSignalBase<dynamic> bloc, Object? event) {
     super.onEventCompleted(bloc, event);
-    log('Completed: \${bloc.runtimeType} -> \$event');
+    log('Completed: ${bloc.runtimeType} -> $event');
   }
 
   @override
@@ -837,13 +838,13 @@ class AppBlocSignalObserver extends BlocSignalObserver {
     Object? state,
   ) {
     super.onTransition(bloc, event, state);
-    log('Transition: \${bloc.runtimeType} (\$event -> \$state)');
+    log('Transition: ${bloc.runtimeType} ($event -> $state)');
   }
 
   @override
   void onChange(BlocSignalBase<dynamic> bloc, Change<dynamic> change) {
     super.onChange(bloc, change);
-    log('Change: \${bloc.runtimeType} \$change');
+    log('Change: ${bloc.runtimeType} $change');
   }
 
   @override
@@ -870,7 +871,7 @@ class AppBlocSignalObserver extends BlocSignalObserver {
   @override
   void onClose(BlocSignalBase<dynamic> bloc) {
     super.onClose(bloc);
-    log('Closed: \${bloc.runtimeType}');
+    log('Closed: ${bloc.runtimeType}');
   }
 }
 
@@ -891,9 +892,9 @@ void main() {
       ]),
 
       // 8. Flutter UI Migration
-      section(id: 'ui-migration', classes: 'docs-section', [
+      const section(id: 'ui-migration', classes: 'docs-section', [
         h2([Component.text('Flutter UI Migration')]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.warning,
           title: 'Migration Trap: context.watch vs State Changes',
           children: [
@@ -906,10 +907,9 @@ void main() {
             ]),
           ],
         ),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Side-by-Side: Flutter Widgets & Context Extensions Migration',
-          language: 'dart',
-          code: '''
+          code: r'''
 // --- BEFORE: flutter_bloc ---
 // 1. Reading actions
 context.read<CounterBloc>().add(Increment());
@@ -919,7 +919,7 @@ final count = context.watch<CounterBloc>().state;
 
 // 3. Declarative builder
 BlocBuilder<CounterCubit, int>(
-  builder: (context, count) => Text('\$count'),
+  builder: (context, count) => Text('$count'),
 );
 
 // --- AFTER: bloc_signals_flutter ---
@@ -931,71 +931,75 @@ final count = context.select<CounterBloc, int>((b) => b.value);
 
 // 3. Declarative builder
 BlocSignalBuilder<CounterCubit, int>(
-  builder: (context, count) => Text('\$count'),
+  builder: (context, count) => Text('$count'),
 );''',
         ),
       ]),
 
       // 9. buildWhen & listenWhen Mapping
       section(id: 'build-when-listen-when', classes: 'docs-section', [
-        h2([Component.text('buildWhen & listenWhen Mapping')]),
+        const h2([Component.text('buildWhen & listenWhen Mapping')]),
         p([
-          Component.text('Both '),
-          code([Component.text('buildWhen')]),
-          Component.text(' and '),
-          code([Component.text('listenWhen')]),
-          Component.text(' carry over directly into '),
+          const Component.text('Both '),
+          const code([Component.text('buildWhen')]),
+          const Component.text(' and '),
+          const code([Component.text('listenWhen')]),
+          const Component.text(' carry over directly into '),
           apiLink(DocSymbol.blocSignalBuilder),
-          Component.text(', '),
+          const Component.text(', '),
           apiLink(DocSymbol.blocSignalListener),
-          Component.text(', and '),
+          const Component.text(', and '),
           apiLink(DocSymbol.blocSignalConsumer),
-          Component.text(
+          const Component.text(
             '—with extra signal-native options that often remove predicate boilerplate altogether.',
           ),
         ]),
         ul([
           li([
-            strong([Component.text('buildWhen vs Fine-Grained Selectors')]),
-            Component.text(': '),
-            code([
+            const strong([
+              Component.text('buildWhen vs Fine-Grained Selectors'),
+            ]),
+            const Component.text(': '),
+            const code([
               Component.text(
                 'BlocSignalBuilder(buildWhen: (previous, current) => ...)',
               ),
             ]),
-            Component.text(
+            const Component.text(
               ' tracks consecutive state transitions across suppressed rebuilds just like BlocBuilder. For single-field rebuild filtering, prefer ',
             ),
             apiLink(DocSymbol.blocSignalSelector),
-            Component.text(', '),
+            const Component.text(', '),
             apiLink(DocSymbol.contextSelect, label: 'context.select<B, R>'),
-            Component.text(', or '),
-            code([Component.text('late final ... = computed(...)')]),
-            Component.text(' on the container.'),
+            const Component.text(', or '),
+            const code([Component.text('late final ... = computed(...)')]),
+            const Component.text(' on the container.'),
           ]),
           li([
-            strong([Component.text('listenWhen & Declarative Modifiers')]),
-            Component.text(': '),
+            const strong([
+              Component.text('listenWhen & Declarative Modifiers'),
+            ]),
+            const Component.text(': '),
             apiLink(DocSymbol.blocSignalListener),
-            Component.text(' and '),
+            const Component.text(' and '),
             apiLink(DocSymbol.blocSignalConsumer),
-            Component.text(' support '),
-            code([Component.text('listenWhen')]),
-            Component.text(' plus '),
-            code([Component.text('take')]),
-            Component.text(', '),
-            code([Component.text('takeWhile')]),
-            Component.text(', '),
-            code([Component.text('debounce')]),
-            Component.text(', '),
-            code([Component.text('throttle')]),
-            Component.text(', and the '),
-            code([Component.text('.transition')]),
-            Component.text(
+            const Component.text(' support '),
+            const code([Component.text('listenWhen')]),
+            const Component.text(' plus '),
+            const code([Component.text('take')]),
+            const Component.text(', '),
+            const code([Component.text('takeWhile')]),
+            const Component.text(', '),
+            const code([Component.text('debounce')]),
+            const Component.text(', '),
+            const code([Component.text('throttle')]),
+            const Component.text(', and the '),
+            const code([Component.text('.transition')]),
+            const Component.text(
               ' constructor receiving (context, previous, current).',
             ),
           ]),
-          li([
+          const li([
             strong([Component.text('MultiBlocSignalListener')]),
             Component.text(
               ': Nest multiple listeners cleanly without passing dummy child: placeholders on inner BlocSignalListener entries.',
@@ -1004,8 +1008,7 @@ BlocSignalBuilder<CounterCubit, int>(
         ]),
         const DocsCodeBlock(
           title: 'build_when_and_listen_when.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 
@@ -1018,7 +1021,7 @@ BlocSignalBuilder<CheckoutBloc, CheckoutState>(
 // 2. Fine-grained alternatives when filtering by a single derived field:
 BlocSignalSelector<CheckoutBloc, CheckoutState, int>(
   selector: (state) => state.items.length,
-  builder: (context, count) => Text('Items: \$count'),
+  builder: (context, count) => Text('Items: $count'),
 );
 
 final totalLabel = context.select<CheckoutBloc, String>(
@@ -1042,7 +1045,7 @@ MultiBlocSignalListener(
       takeWhile: (current) => !current.isCompleted,
       debounce: const Duration(milliseconds: 250),
       listener: (context, previous, current) {
-        debugPrint('Checkout moved from \${previous.step} to \${current.step}');
+        debugPrint('Checkout moved from ${previous.step} to ${current.step}');
       },
     ),
     BlocSignalListener<AnalyticsCubit, AnalyticsState>(
@@ -1061,16 +1064,15 @@ MultiBlocSignalListener(
       ]),
 
       // 10. Unit Test Migration
-      section(id: 'testing-migration', classes: 'docs-section', [
+      const section(id: 'testing-migration', classes: 'docs-section', [
         h2([Component.text('Unit Test Migration')]),
         p([
           Component.text(
             'bloc_signals_test supports both constructor seeding in build and a dedicated seed: parameter, plus expectComputed: for derived signals and Matcher predicates in isTelemetry:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Side-by-Side: Unit Tests',
-          language: 'dart',
           code: '''
 // --- BEFORE: bloc_test ---
 blocTest<CounterCubit, int>(

@@ -1,7 +1,7 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
-import '../models/pub_package.dart';
-import '../services/pub_repository.dart';
+import 'package:riverpod_pub_example/models/pub_package.dart';
+import 'package:riverpod_pub_example/services/pub_repository.dart';
 
 /// Base sealed event for Pub search.
 @immutable

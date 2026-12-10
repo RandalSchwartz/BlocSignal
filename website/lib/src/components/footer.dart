@@ -4,7 +4,7 @@ import 'package:jaspr/jaspr.dart';
 class const Footer({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
-    return footer(classes: 'site-footer', [
+    return const footer(classes: 'site-footer', [
       div(classes: 'container footer-content', [
         p([
           Component.text(
@@ -15,14 +15,14 @@ class const Footer({super.key}) extends StatelessComponent {
           a(
             href: 'https://pub.dev/packages/bloc_signals',
             target: Target.blank,
-            attributes: const {'rel': 'noopener noreferrer'},
+            attributes: {'rel': 'noopener noreferrer'},
             [Component.text('pub.dev')],
           ),
           Component.text(' • '),
           a(
             href: 'https://github.com/RandalSchwartz/BlocSignal',
             target: Target.blank,
-            attributes: const {'rel': 'noopener noreferrer'},
+            attributes: {'rel': 'noopener noreferrer'},
             [Component.text('GitHub')],
           ),
           Component.text(' • '),

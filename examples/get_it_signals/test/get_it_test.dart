@@ -2,9 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it_signals_example/main.dart';
 
 void main() {
-  setUp(() {
-    setupServiceLocator();
-  });
+  setUp(setupServiceLocator);
 
   testWidgets('GetItApp updates state managed by GetIt singleton',
       (tester) async {

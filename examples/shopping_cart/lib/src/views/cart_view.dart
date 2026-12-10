@@ -1,6 +1,6 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../cart/cart_bloc.dart';
+import 'package:shopping_cart_example/src/cart/cart_bloc.dart';
 
 class CartView extends StatelessWidget {
   const CartView({super.key});
@@ -49,7 +49,7 @@ class CartView extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.all(16),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [

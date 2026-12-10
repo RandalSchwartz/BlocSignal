@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
-import '../models/cell.dart';
+import 'package:mine_sweeper_example/src/models/cell.dart';
 
 /// Renders a single cell tile on the Minesweeper board.
 class CellWidget extends StatelessWidget {
+  const CellWidget({
+    super.key,
+    required this.cell,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
   /// The immutable state data for this cell.
   final Cell cell;
 
@@ -11,13 +18,6 @@ class CellWidget extends StatelessWidget {
 
   /// Callback executed when the cell is long-pressed (for flagging).
   final VoidCallback onLongPress;
-
-  const CellWidget({
-    super.key,
-    required this.cell,
-    required this.onTap,
-    required this.onLongPress,
-  });
 
   @override
   Widget build(BuildContext context) {

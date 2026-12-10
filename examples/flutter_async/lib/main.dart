@@ -8,6 +8,8 @@
 /// while guaranteeing frame-1 synchronous reactivity.
 library;
 
+import 'dart:async';
+
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:signals_core/signals_core.dart';
@@ -19,6 +21,7 @@ import 'package:signals_core/signals_core.dart';
 /// User domain model.
 ///
 /// Note: This state class could also use `package:equatable` (extending `Equatable` with `props`) for concise equality.
+@immutable
 class UserProfile {
   const UserProfile({required this.id, required this.name, required this.role});
 
@@ -53,14 +56,22 @@ class UserCubit extends CubitSignal<AsyncState<UserProfile>> {
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     if (shouldFail) {
-      emit(AsyncError(
-          Exception('Failed to connect to user service'), StackTrace.current));
+      emit(
+        AsyncError(
+          Exception('Failed to connect to user service'),
+          StackTrace.current,
+        ),
+      );
     } else {
-      emit(const AsyncData(UserProfile(
-        id: 'usr_789',
-        name: 'Samantha Reed',
-        role: 'Principal Systems Architect',
-      )));
+      emit(
+        const AsyncData(
+          UserProfile(
+            id: 'usr_789',
+            name: 'Samantha Reed',
+            role: 'Principal Systems Architect',
+          ),
+        ),
+      );
     }
   }
 }
@@ -81,7 +92,7 @@ class AsyncApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocSignalProvider<UserCubit>(
       lazy: false,
-      create: (context) => UserCubit()..fetchUser(),
+      create: (context) => UserCubit()..fetchUser().ignore(),
       child: MaterialApp(
         title: 'BlocSignal Async State',
         theme: ThemeData(
@@ -106,7 +117,7 @@ class UserProfilePage extends StatelessWidget {
       ),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24),
           child: BlocSignalBuilder<UserCubit, AsyncState<UserProfile>>(
             builder: (context, state) {
               return switch (state) {
@@ -121,11 +132,16 @@ class UserProfilePage extends StatelessWidget {
                 AsyncError(:final error) => Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline,
-                          color: Colors.red, size: 48),
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.red,
+                        size: 48,
+                      ),
                       const SizedBox(height: 12),
-                      Text('Error: $error',
-                          style: const TextStyle(color: Colors.red)),
+                      Text(
+                        'Error: $error',
+                        style: const TextStyle(color: Colors.red),
+                      ),
                       const SizedBox(height: 16),
                       ElevatedButton(
                         onPressed: () => context.read<UserCubit>().fetchUser(),

@@ -9,7 +9,7 @@ void main() {
       bloc.add(const TaskEvent(id: 2, durationMs: 100));
 
       expect(bloc.stateValue.activeTasks, contains(1));
-      await Future.delayed(const Duration(milliseconds: 250));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
       expect(bloc.stateValue.completedTaskIds, equals([1, 2]));
       await bloc.close();
     });
@@ -21,7 +21,7 @@ void main() {
       bloc.add(const TaskEvent(id: 1, durationMs: 200));
       bloc.add(const TaskEvent(id: 2, durationMs: 200));
 
-      await Future.delayed(const Duration(milliseconds: 250));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
       expect(bloc.stateValue.completedTaskIds, equals([1]));
       await bloc.close();
     });
@@ -31,10 +31,10 @@ void main() {
     test('restarts task on new event', () async {
       final bloc = RestartableVisualizerBloc();
       bloc.add(const TaskEvent(id: 1, durationMs: 200));
-      await Future.delayed(const Duration(milliseconds: 50));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       bloc.add(const TaskEvent(id: 2, durationMs: 100));
 
-      await Future.delayed(const Duration(milliseconds: 200));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
       expect(bloc.stateValue.completedTaskIds, equals([2]));
       await bloc.close();
     });

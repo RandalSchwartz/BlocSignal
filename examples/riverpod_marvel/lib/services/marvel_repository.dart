@@ -1,4 +1,4 @@
-import '../models/marvel_character.dart';
+import 'package:riverpod_marvel_example/models/marvel_character.dart';
 
 /// Repository supplying Marvel character datasets.
 class MarvelRepository {
@@ -45,9 +45,11 @@ class MarvelRepository {
     }
     final filter = query.trim().toLowerCase();
     return _mockCharacters
-        .where((c) =>
-            c.name.toLowerCase().contains(filter) ||
-            c.description.toLowerCase().contains(filter))
+        .where(
+          (c) =>
+              c.name.toLowerCase().contains(filter) ||
+              c.description.toLowerCase().contains(filter),
+        )
         .toList();
   }
 

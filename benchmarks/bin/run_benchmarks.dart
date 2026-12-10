@@ -16,7 +16,20 @@ class _BenchmarkRunner(final String name, final Object benchmark) {
   }
 }
 
-Future<void> main() async {
+Future<void> main([List<String> args = const []]) async {
+  String? outputPath;
+  var dryRun = false;
+
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--dry-run') {
+      dryRun = true;
+    } else if (arg.startsWith('--output=')) {
+      outputPath = arg.substring('--output='.length);
+    } else if (arg == '--output' && i + 1 < args.length) {
+      outputPath = args[++i];
+    }
+  }
   final runners = <_BenchmarkRunner>[
     _BenchmarkRunner(
       'Raw Signals (signal.value)',
@@ -130,10 +143,13 @@ Future<void> main() async {
   final markdown = buffer.toString();
   print(markdown);
 
-  final resultsFile = File(
-    Directory.current.path.endsWith('benchmarks')
-        ? 'RESULTS.md'
-        : 'benchmarks/RESULTS.md',
-  )..writeAsStringSync(markdown);
-  print('Saved benchmark report to ${resultsFile.path}');
+  if (!dryRun) {
+    final targetPath =
+        outputPath ??
+        (Directory.current.path.endsWith('benchmarks')
+            ? 'RESULTS.md'
+            : 'benchmarks/RESULTS.md');
+    final resultsFile = File(targetPath)..writeAsStringSync(markdown);
+    print('Saved benchmark report to ${resultsFile.path}');
+  }
 }

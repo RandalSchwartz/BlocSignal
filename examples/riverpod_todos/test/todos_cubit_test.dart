@@ -8,7 +8,7 @@ void main() {
 
     setUp(() {
       cubit = TodosCubit(const [
-        Todo(id: '1', description: 'First todo', completed: false),
+        Todo(id: '1', description: 'First todo'),
         Todo(id: '2', description: 'Second todo', completed: true),
       ]);
     });

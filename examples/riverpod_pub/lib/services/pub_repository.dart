@@ -1,4 +1,4 @@
-import '../models/pub_package.dart';
+import 'package:riverpod_pub_example/models/pub_package.dart';
 
 /// Repository handling package search queries against pub.dev.
 class PubRepository {
@@ -51,9 +51,11 @@ class PubRepository {
     if (trimmed.isEmpty) return _mockPackages;
 
     return _mockPackages
-        .where((pkg) =>
-            pkg.name.toLowerCase().contains(trimmed) ||
-            pkg.description.toLowerCase().contains(trimmed))
+        .where(
+          (pkg) =>
+              pkg.name.toLowerCase().contains(trimmed) ||
+              pkg.description.toLowerCase().contains(trimmed),
+        )
         .toList();
   }
 }

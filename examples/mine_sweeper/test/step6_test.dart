@@ -31,7 +31,7 @@ void main() {
 
   group('Step 6: Settings and Difficulty Selection', () {
     testWidgets('T6.1: Settings screen can be opened from the game screen', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const GameScreen()));
 
@@ -47,7 +47,7 @@ void main() {
     });
 
     testWidgets('T6.2: Selecting a new difficulty changes the board size', (
-      WidgetTester tester,
+      tester,
     ) async {
       tester.view.physicalSize = const Size(2000, 2000);
       tester.view.devicePixelRatio = 1.0;
@@ -70,7 +70,7 @@ void main() {
           (widget) =>
               widget is RadioListTile &&
               widget.title is Text &&
-              (widget.title as Text).data == 'Intermediate',
+              (widget.title! as Text).data == 'Intermediate',
         ),
       );
       await tester.pump();
@@ -87,7 +87,7 @@ void main() {
     });
 
     testWidgets('T6.3: Mine counter updates after changing difficulty', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const GameScreen()));
 
@@ -102,7 +102,7 @@ void main() {
           (widget) =>
               widget is RadioListTile &&
               widget.title is Text &&
-              (widget.title as Text).data == 'Expert',
+              (widget.title! as Text).data == 'Expert',
         ),
       );
       await tester.pump();
@@ -113,7 +113,7 @@ void main() {
     });
 
     testWidgets('T6.4: Correct radio button is selected by default', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const GameScreen()));
 

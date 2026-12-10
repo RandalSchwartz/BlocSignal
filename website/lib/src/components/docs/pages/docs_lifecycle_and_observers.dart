@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering lifecycle hooks and global observers in BlocSignal.
 class const DocsLifecycleAndObserversPage({super.key})
@@ -28,111 +27,111 @@ class const DocsLifecycleAndObserversPage({super.key})
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
-        div(classes: 'docs-badge', [Component.text('🧠 Core Concepts')]),
-        h1([Component.text('Lifecycle & Observers')]),
+        const div(classes: 'docs-badge', [Component.text('🧠 Core Concepts')]),
+        const h1([Component.text('Lifecycle & Observers')]),
         p(classes: 'docs-lead', [
-          Component.text(
+          const Component.text(
             'Monitor, trace, and instrument state containers across your application using ',
           ),
           apiLink(DocSymbol.blocSignalObserver),
-          Component.text(', OpenTelemetry spans, and DevTools hooks.'),
+          const Component.text(', OpenTelemetry spans, and DevTools hooks.'),
         ]),
       ]),
 
       // 1. BlocSignalObserver Contract
       section(id: 'observer-contract', classes: 'docs-section', [
-        h2([Component.text('BlocSignalObserver Contract')]),
+        const h2([Component.text('BlocSignalObserver Contract')]),
         p([
           apiLink(DocSymbol.blocSignalObserver),
-          Component.text(
+          const Component.text(
             ' provides a global inspection interface to observe container creation, event dispatching, '
             'state changes, transitions, errors, and disposal across the entire application lifecycle.',
           ),
         ]),
         const DocsCodeBlock(
           filename: 'app_observer.dart',
-          dart313Code: '''
+          dart313Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 
 class AppBlocObserver extends BlocSignalObserver {
   @override
   void onCreate(BlocSignalBase bloc) {
     super.onCreate(bloc);
-    print('Container Created: \${bloc.runtimeType}');
+    print('Container Created: ${bloc.runtimeType}');
   }
 
   @override
   void onEvent(BlocSignal bloc, Object? event) {
     super.onEvent(bloc, event);
-    print('\${bloc.runtimeType} Event: \$event');
+    print('${bloc.runtimeType} Event: $event');
   }
 
   @override
   void onChange(BlocSignalBase bloc, Change change) {
     super.onChange(bloc, change);
-    print('\${bloc.runtimeType} Change: \${change.currentState} -> \${change.nextState}');
+    print('${bloc.runtimeType} Change: ${change.currentState} -> ${change.nextState}');
   }
 
   @override
   void onTransition(BlocSignal bloc, Transition transition) {
     super.onTransition(bloc, transition);
-    print('\${bloc.runtimeType} Transition: \${transition.event} => \${transition.nextState}');
+    print('${bloc.runtimeType} Transition: ${transition.event} => ${transition.nextState}');
   }
 
   @override
   void onError(BlocSignalBase bloc, Object error, StackTrace stackTrace) {
     super.onError(bloc, error, stackTrace);
-    print('Error in \${bloc.runtimeType}: \$error');
+    print('Error in ${bloc.runtimeType}: $error');
   }
 
   @override
   void onClose(BlocSignalBase bloc) {
     super.onClose(bloc);
-    print('Container Closed: \${bloc.runtimeType}');
+    print('Container Closed: ${bloc.runtimeType}');
   }
 }
 
 // In main.dart:
 // BlocSignalObserver.observer = AppBlocObserver();
 ''',
-          dart35Code: '''
+          dart35Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 
 class AppBlocObserver extends BlocSignalObserver {
   @override
   void onCreate(BlocSignalBase bloc) {
     super.onCreate(bloc);
-    print('Container Created: \${bloc.runtimeType}');
+    print('Container Created: ${bloc.runtimeType}');
   }
 
   @override
   void onEvent(BlocSignal bloc, Object? event) {
     super.onEvent(bloc, event);
-    print('\${bloc.runtimeType} Event: \$event');
+    print('${bloc.runtimeType} Event: $event');
   }
 
   @override
   void onChange(BlocSignalBase bloc, Change change) {
     super.onChange(bloc, change);
-    print('\${bloc.runtimeType} Change: \${change.currentState} -> \${change.nextState}');
+    print('${bloc.runtimeType} Change: ${change.currentState} -> ${change.nextState}');
   }
 
   @override
   void onTransition(BlocSignal bloc, Transition transition) {
     super.onTransition(bloc, transition);
-    print('\${bloc.runtimeType} Transition: \${transition.event} => \${transition.nextState}');
+    print('${bloc.runtimeType} Transition: ${transition.event} => ${transition.nextState}');
   }
 
   @override
   void onError(BlocSignalBase bloc, Object error, StackTrace stackTrace) {
     super.onError(bloc, error, stackTrace);
-    print('Error in \${bloc.runtimeType}: \$error');
+    print('Error in ${bloc.runtimeType}: $error');
   }
 
   @override
   void onClose(BlocSignalBase bloc) {
     super.onClose(bloc);
-    print('Container Closed: \${bloc.runtimeType}');
+    print('Container Closed: ${bloc.runtimeType}');
   }
 }
 
@@ -143,7 +142,7 @@ class AppBlocObserver extends BlocSignalObserver {
       ]),
 
       // 2. Lifecycle Hook Reference
-      section(id: 'lifecycle-hook-reference', classes: 'docs-section', [
+      const section(id: 'lifecycle-hook-reference', classes: 'docs-section', [
         h2([Component.text('Lifecycle Hook Reference')]),
         div(classes: 'docs-table-wrapper', [
           table(classes: 'docs-table', [
@@ -214,26 +213,26 @@ class AppBlocObserver extends BlocSignalObserver {
 
       // 3. Change vs. Transition
       section(id: 'change-vs-transition', classes: 'docs-section', [
-        h2([Component.text('Change vs. Transition')]),
+        const h2([Component.text('Change vs. Transition')]),
         p([
-          Component.text('Both '),
+          const Component.text('Both '),
           apiLink(DocSymbol.change, label: 'Change<State>'),
-          Component.text(' and '),
+          const Component.text(' and '),
           apiLink(DocSymbol.transition, label: 'Transition<Event, State>'),
-          Component.text(
+          const Component.text(
             ' represent state mutations, but provide different levels of context:',
           ),
         ]),
         ul(classes: 'docs-list', [
           li([
             apiLink(DocSymbol.change, label: 'Change<State>'),
-            Component.text(
+            const Component.text(
               ': Fires for all state containers (both Cubits and Blocs). Contains currentState and nextState.',
             ),
           ]),
           li([
             apiLink(DocSymbol.transition, label: 'Transition<Event, State>'),
-            Component.text(
+            const Component.text(
               ': Fires exclusively for BlocSignal. Enriches the Change with the causal event that triggered the mutation.',
             ),
           ]),
@@ -242,17 +241,17 @@ class AppBlocObserver extends BlocSignalObserver {
 
       // 4. Managed Resource Cleanup
       section(id: 'managed-resources', classes: 'docs-section', [
-        h2([Component.text('Managed Resource Cleanup')]),
+        const h2([Component.text('Managed Resource Cleanup')]),
         p([
-          Component.text(
+          const Component.text(
             'Register stream subscriptions, timers, and custom disposable handles directly inside any container using ',
           ),
           apiLink(DocSymbol.manageResource),
-          Component.text(', '),
+          const Component.text(', '),
           apiLink(DocSymbol.manageStreamSubscription),
-          Component.text(', and '),
+          const Component.text(', and '),
           apiLink(DocSymbol.manageTimer),
-          Component.text(
+          const Component.text(
             '. When close() runs, managed resources are disposed automatically in reverse (LIFO) registration order without manual field boilerplate.',
           ),
         ]),
@@ -283,38 +282,40 @@ class TickerCubit extends CubitSignal<int> {
 
       // 5. OpenTelemetry & DevTools
       section(id: 'opentelemetry-devtools', classes: 'docs-section', [
-        h2([Component.text('OpenTelemetry & DevTools Integration')]),
+        const h2([Component.text('OpenTelemetry & DevTools Integration')]),
         p([
-          Component.text('The satellite package bloc_signals_otel provides '),
+          const Component.text(
+            'The satellite package bloc_signals_otel provides ',
+          ),
           apiLink(DocSymbol.otelBlocSignalObserver),
-          Component.text(
+          const Component.text(
             ', instrumenting events and transitions into distributed OpenTelemetry trace spans using per-invocation ',
           ),
           apiLink(DocSymbol.ambientZoneDispatchTokenKey),
-          Component.text(
+          const Component.text(
             ' correlation across concurrent handlers. In addition, ',
           ),
           apiLink(DocSymbol.devToolsBlocSignalObserver),
-          Component.text(
+          const Component.text(
             ' posts diagnostic events via dart:developer for Flutter DevTools, supports state/event/error/stack-trace redactors and payload length caps (default 4096), and isolates previousObserver exceptions across all 8 lifecycle hooks. Containers also expose ',
           ),
           apiLink(DocSymbol.describeState),
-          Component.text(
+          const Component.text(
             ' for safe, customizable toString() formatting with an automatic <uninitialized> guard on CubitSignalMixin before initCubitSignal runs. When combining multiple observers, ',
           ),
           apiLink(DocSymbol.compositeBlocSignalObserver),
-          Component.text(' (also exported as '),
+          const Component.text(' (also exported as '),
           apiLink(DocSymbol.multiBlocSignalObserver),
-          Component.text(
+          const Component.text(
             ') deduplicates identical observer instances and snapshots its observer list across all 8 hooks so reentrant addObserver/removeObserver calls inside callbacks never cause concurrent modification errors.',
           ),
         ]),
       ]),
 
       // 5. Memory Leak Prevention in Observers
-      section(id: 'memory-leak-prevention', classes: 'docs-section', [
+      const section(id: 'memory-leak-prevention', classes: 'docs-section', [
         h2([Component.text('Memory Leak Prevention in Observers')]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.important,
           title: 'Span & Key Eviction Rules',
           children: [

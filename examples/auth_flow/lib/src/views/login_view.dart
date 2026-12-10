@@ -1,6 +1,6 @@
+import 'package:auth_flow_example/src/auth/auth_cubit.dart';
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../auth/auth_cubit.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -25,7 +25,7 @@ class _LoginViewState extends State<LoginView> {
     return Scaffold(
       appBar: AppBar(title: const Text('Login')),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

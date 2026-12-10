@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
-import '../models/cell.dart';
-import '../models/difficulty.dart';
-import '../models/mine_sweeper_state.dart';
+import 'package:mine_sweeper_example/src/models/cell.dart';
+import 'package:mine_sweeper_example/src/models/difficulty.dart';
+import 'package:mine_sweeper_example/src/models/mine_sweeper_state.dart';
 
 export '../models/mine_sweeper_state.dart';
 
@@ -20,45 +20,45 @@ sealed class GameEvent {
 /// Guarantees that cell `(row, col)` and all its immediate neighbors are safe
 /// from mines before placing mines across the rest of the board.
 final class FirstClickEvent extends GameEvent {
+  const FirstClickEvent(this.row, this.col);
+
   /// Zero-based row coordinate of the first clicked cell.
   final int row;
 
   /// Zero-based column coordinate of the first clicked cell.
   final int col;
-
-  const FirstClickEvent(this.row, this.col);
 }
 
 /// Dispatched when a player clicks to reveal cell `(row, col)`.
 final class UncoverCellEvent extends GameEvent {
+  const UncoverCellEvent(this.row, this.col);
+
   /// Zero-based row coordinate of the cell.
   final int row;
 
   /// Zero-based column coordinate of the cell.
   final int col;
-
-  const UncoverCellEvent(this.row, this.col);
 }
 
 /// Dispatched when a player long-presses cell `(row, col)` to toggle a flag.
 final class ToggleFlagEvent extends GameEvent {
+  const ToggleFlagEvent(this.row, this.col);
+
   /// Zero-based row coordinate of the cell.
   final int row;
 
   /// Zero-based column coordinate of the cell.
   final int col;
-
-  const ToggleFlagEvent(this.row, this.col);
 }
 
 /// Dispatched to reset the game board to a fresh state.
 ///
 /// Optionally accepts a new [difficulty]; if omitted, resets using the current difficulty.
 final class ResetGameEvent extends GameEvent {
+  const ResetGameEvent([this.difficulty]);
+
   /// Optional target game difficulty for the new board.
   final GameDifficulty? difficulty;
-
-  const ResetGameEvent([this.difficulty]);
 }
 
 /// Periodic heartbeat event dispatched every second to increment the game timer.
@@ -75,8 +75,6 @@ final class TickTimerEvent extends GameEvent {
 /// 3. **Encapsulated Timer Loop**: Automatically starts, ticks, and cancels its internal
 ///    [Timer] based on game status, even after restoring a saved game state.
 class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
-  Timer? _timer;
-
   /// Constructs a [GameBlocSignal] with initial state.
   ///
   /// Automatically resumes the timer ticker if a game state was hydrated in
@@ -86,6 +84,8 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
       _startTimer();
     }
   }
+
+  Timer? _timer;
 
   /// Internal helper to start the 1-second periodic timer loop.
   void _startTimer() {
@@ -104,7 +104,7 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
   @override
   Future<void> close() async {
     _stopTimer();
-    return super.close();
+    await super.close();
   }
 
   @override
@@ -170,12 +170,12 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
     // Chording support: clicking an uncovered cell with adjacent mines
     if (!cell.isCovered && cell.adjacentMines > 0) {
       final difficulty = stateValue.difficulty;
-      int flaggedCount = 0;
-      for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
+      var flaggedCount = 0;
+      for (var i = -1; i <= 1; i++) {
+        for (var j = -1; j <= 1; j++) {
           if (i == 0 && j == 0) continue;
-          int nr = row + i;
-          int nc = col + j;
+          final nr = row + i;
+          final nc = col + j;
           if (_isValidCell(nr, nc, difficulty) && grid[nr][nc].isFlagged) {
             flaggedCount++;
           }
@@ -183,12 +183,12 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
       }
 
       if (flaggedCount == cell.adjacentMines) {
-        bool hitMine = false;
-        for (int i = -1; i <= 1; i++) {
-          for (int j = -1; j <= 1; j++) {
+        var hitMine = false;
+        for (var i = -1; i <= 1; i++) {
+          for (var j = -1; j <= 1; j++) {
             if (i == 0 && j == 0) continue;
-            int nr = row + i;
-            int nc = col + j;
+            final nr = row + i;
+            final nc = col + j;
             if (_isValidCell(nr, nc, difficulty)) {
               final neighbor = grid[nr][nc];
               if (neighbor.isCovered && !neighbor.isFlagged) {
@@ -271,7 +271,7 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
   }
 
   List<List<Cell>> _deepCopyGrid(List<List<Cell>> source) {
-    return source.map((row) => List<Cell>.from(row)).toList();
+    return source.map(List<Cell>.from).toList();
   }
 
   void _placeMines(
@@ -280,14 +280,14 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
     int initialRow,
     int initialCol,
   ) {
-    int minesToPlace = difficulty.mineCount;
+    var minesToPlace = difficulty.mineCount;
     final random = Random();
 
-    final Set<Point<int>> forbiddenSpots = {};
-    for (int r = -1; r <= 1; r++) {
-      for (int c = -1; c <= 1; c++) {
-        int newRow = initialRow + r;
-        int newCol = initialCol + c;
+    final forbiddenSpots = <Point<int>>{};
+    for (var r = -1; r <= 1; r++) {
+      for (var c = -1; c <= 1; c++) {
+        final newRow = initialRow + r;
+        final newCol = initialCol + c;
         if (_isValidCell(newRow, newCol, difficulty)) {
           forbiddenSpots.add(Point(newRow, newCol));
         }
@@ -295,8 +295,8 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
     }
 
     while (minesToPlace > 0) {
-      int r = random.nextInt(difficulty.rows);
-      int c = random.nextInt(difficulty.cols);
+      final r = random.nextInt(difficulty.rows);
+      final c = random.nextInt(difficulty.cols);
 
       if (!grid[r][c].isMine && !forbiddenSpots.contains(Point(r, c))) {
         grid[r][c] = grid[r][c].copyWith(isMine: true);
@@ -309,15 +309,15 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
     List<List<Cell>> grid,
     GameDifficulty difficulty,
   ) {
-    for (int r = 0; r < difficulty.rows; r++) {
-      for (int c = 0; c < difficulty.cols; c++) {
+    for (var r = 0; r < difficulty.rows; r++) {
+      for (var c = 0; c < difficulty.cols; c++) {
         if (!grid[r][c].isMine) {
-          int count = 0;
-          for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
+          var count = 0;
+          for (var i = -1; i <= 1; i++) {
+            for (var j = -1; j <= 1; j++) {
               if (i == 0 && j == 0) continue;
-              int newRow = r + i;
-              int newCol = c + j;
+              final newRow = r + i;
+              final newCol = c + j;
               if (_isValidCell(newRow, newCol, difficulty) &&
                   grid[newRow][newCol].isMine) {
                 count++;
@@ -341,11 +341,11 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
       final r = curr[0];
       final c = curr[1];
 
-      for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
+      for (var i = -1; i <= 1; i++) {
+        for (var j = -1; j <= 1; j++) {
           if (i == 0 && j == 0) continue;
-          int nr = r + i;
-          int nc = c + j;
+          final nr = r + i;
+          final nc = c + j;
           if (_isValidCell(nr, nc, difficulty)) {
             final neighbor = grid[nr][nc];
             if (neighbor.isCovered && !neighbor.isFlagged) {
@@ -361,8 +361,8 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
   }
 
   void _revealAllMines(List<List<Cell>> grid) {
-    for (int r = 0; r < grid.length; r++) {
-      for (int c = 0; c < grid[r].length; c++) {
+    for (var r = 0; r < grid.length; r++) {
+      for (var c = 0; c < grid[r].length; c++) {
         if (grid[r][c].isMine) {
           grid[r][c] = grid[r][c].copyWith(isCovered: false);
         }
@@ -371,8 +371,8 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
   }
 
   bool _checkWinCondition(List<List<Cell>> grid) {
-    for (var row in grid) {
-      for (var cell in row) {
+    for (final row in grid) {
+      for (final cell in row) {
         if (cell.isCovered && !cell.isMine) {
           return false;
         }

@@ -1,8 +1,7 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-
-import 'src/controllers/paginated_posts_controller.dart';
-import 'src/views/self_paging_posts_view.dart';
+import 'package:infinite_scroll_mixin_example/src/controllers/paginated_posts_controller.dart';
+import 'package:infinite_scroll_mixin_example/src/views/self_paging_posts_view.dart';
 
 void main() {
   runApp(const InfiniteScrollMixinApp());

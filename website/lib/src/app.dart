@@ -1,9 +1,8 @@
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/cubits/navigation_cubit.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
+import 'package:blocsignal_website/src/models/app_route_builder.dart';
 import 'package:jaspr/jaspr.dart';
-
-import 'cubits/navigation_cubit.dart';
-import 'models/app_route.dart';
-import 'models/app_route_builder.dart';
 
 class const App({super.key}) extends StatelessComponent {
   @override

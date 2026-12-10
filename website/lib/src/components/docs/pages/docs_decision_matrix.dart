@@ -1,11 +1,10 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 /// Interactive state decision wizard for picking the right BlocSignal primitive.
 class const StateDecisionWizard({super.key}) extends StatefulComponent {
@@ -21,8 +20,8 @@ class _StateDecisionWizardState() extends State<StateDecisionWizard> {
     final recommendation = _getRecommendation(_selectedOption);
 
     return div(classes: 'decision-wizard-card', [
-      h3([Component.text('🧭 Interactive State Selector')]),
-      p(classes: 'decision-wizard-subtitle', [
+      const h3([Component.text('🧭 Interactive State Selector')]),
+      const p(classes: 'decision-wizard-subtitle', [
         Component.text(
           'Select your feature requirements below to find the optimal state container for your architecture:',
         ),
@@ -104,7 +103,8 @@ class _StateDecisionWizardState() extends State<StateDecisionWizard> {
         badge: 'Raw Signal / computed()',
         title: 'Lightweight Reactive Signal',
         rationale: 'For transient UI state local to a single widget subtree, declaring a raw Signal or computed() expression provides 0ms reactivity without class declarations.',
-        codeSnippet: '''// Local UI state (zero boilerplate)
+        codeSnippet: '''
+// Local UI state (zero boilerplate)
 final isExpanded = signal(false);
 final totalPrice = computed(() => cart.value.fold(0, (sum, item) => sum + item.price));''',
       ),
@@ -112,7 +112,8 @@ final totalPrice = computed(() => cart.value.fold(0, (sum, item) => sum + item.p
         badge: 'CubitSignal<State>',
         title: 'CubitSignal (Direct Method Invocation)',
         rationale: 'For standard screen features, settings, and CRUD workflows, CubitSignal provides synchronous in-frame transitions with direct methods (no separate event classes needed).',
-        codeSnippet: '''// Feature domain logic with direct methods
+        codeSnippet: '''
+// Feature domain logic with direct methods
 class ProfileCubit extends CubitSignal<ProfileState> {
   ProfileCubit() : super(initialState: const ProfileState.initial());
 
@@ -125,7 +126,8 @@ class ProfileCubit extends CubitSignal<ProfileState> {
         badge: 'BlocSignal<Event, State>',
         title: 'BlocSignal (Event-Driven Concurrency)',
         rationale: 'When you need advanced event concurrency (for example debouncing rapid typing, dropping duplicate button presses, or sequential queueing), BlocSignal reifies events into a structured pipeline.',
-        codeSnippet: '''// Event pipeline with concurrency transformers
+        codeSnippet: '''
+// Event pipeline with concurrency transformers
 class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
   SearchBloc() : super(initialState: const SearchIdle()) {
     on<QueryChanged>(
@@ -139,7 +141,8 @@ class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
         badge: 'CubitSignalMixin / BlocSignalMixin',
         title: 'Composable Mixins (Single Inheritance Bypass)',
         rationale: 'When your domain repository or UI controller already extends a base class, CubitSignalMixin and BlocSignalMixin turn it into a first-class BlocSignalBase container without consuming its single inheritance slot.',
-        codeSnippet: '''// Composable mixin with existing superclass
+        codeSnippet: '''
+// Composable mixin with existing superclass
 class UserRepository extends BaseRepository with CubitSignalMixin<UserState> {
   UserRepository() {
     initCubitSignal(initialState: const UserInitial());
@@ -156,7 +159,8 @@ class UserRepository extends BaseRepository with CubitSignalMixin<UserState> {
         badge: 'HydratedCubitSignal<State>',
         title: 'HydratedCubitSignal (Synchronous Persistence)',
         rationale: 'For cached sessions, draft recovery, and user preferences that must survive app restarts, HydratedCubitSignal restores cached state synchronously on frame 1 with zero UI flicker.',
-        codeSnippet: '''// Frame-1 persistent state storage
+        codeSnippet: '''
+// Frame-1 persistent state storage
 class ThemeCubit extends HydratedCubitSignal<ThemeMode> {
   ThemeCubit() : super(initialState: ThemeMode.system);
 
@@ -173,7 +177,8 @@ class ThemeCubit extends HydratedCubitSignal<ThemeMode> {
         badge: 'ReplayCubitMixin<State>',
         title: 'ReplayCubit (Undo & Redo History)',
         rationale: 'For interactive editing surfaces, canvas drawing, or multi-step form rollbacks, ReplayCubit tracks a synchronous change stack with configurable undo/redo limits.',
-        codeSnippet: '''// Undo/Redo history stack tracking
+        codeSnippet: '''
+// Undo/Redo history stack tracking
 class CanvasCubit extends CubitSignal<CanvasState> with ReplayCubitMixin<CanvasState> {
   CanvasCubit() : super(initialState: const CanvasState.empty());
 
@@ -226,7 +231,7 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🧭 Architectural Guide')]),
         h1([Component.text('Architectural Decision Matrix')]),
         p(classes: 'docs-lead', [
@@ -244,7 +249,7 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
             Component.text(
               'Not sure what signals, Cubits, or Blocs are yet? Read the ',
             ),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'state-management-primer',
               label: 'New to State Management?',
             ),
@@ -256,27 +261,27 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
       ),
 
       // 1. Interactive Wizard
-      section(id: 'interactive-wizard', classes: 'docs-section', [
+      const section(id: 'interactive-wizard', classes: 'docs-section', [
         h2([Component.text('Interactive Decision Wizard')]),
         p([
           Component.text(
             'Use the interactive selector below to match your technical requirements with the optimal container:',
           ),
         ]),
-        const StateDecisionWizard(),
+        StateDecisionWizard(),
       ]),
 
       // 2. Comparison Matrix Table
       section(id: 'comparison-matrix', classes: 'docs-section', [
-        h2([Component.text('Architectural Comparison Matrix')]),
-        p([
+        const h2([Component.text('Architectural Comparison Matrix')]),
+        const p([
           Component.text(
             'The following matrix summarizes the tradeoffs across ceremony, event handling, persistence, and observability:',
           ),
         ]),
         div(classes: 'docs-table-wrapper', [
           table(classes: 'docs-table', [
-            thead([
+            const thead([
               tr([
                 th([Component.text('State Container')]),
                 th([Component.text('Mutation Style')]),
@@ -287,7 +292,7 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
               ]),
             ]),
             tbody([
-              tr([
+              const tr([
                 td([
                   strong([Component.text('Raw Signal / computed')]),
                 ]),
@@ -301,51 +306,53 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
                 td([
                   strong([apiLink(DocSymbol.cubitSignal)]),
                 ]),
-                td([Component.text('Direct methods (cubit.action())')]),
-                td([Component.text('Synchronous Mutex locks')]),
-                td([Component.text('Full onChange & OTel spans')]),
-                td([Component.text('Via HydratedMixin')]),
-                td([Component.text('Via ReplayMixin')]),
+                const td([Component.text('Direct methods (cubit.action())')]),
+                const td([Component.text('Synchronous Mutex locks')]),
+                const td([Component.text('Full onChange & OTel spans')]),
+                const td([Component.text('Via HydratedMixin')]),
+                const td([Component.text('Via ReplayMixin')]),
               ]),
               tr([
                 td([
                   strong([apiLink(DocSymbol.blocSignal)]),
                 ]),
-                td([Component.text('Reified events (bloc.add(Event()))')]),
-                td([
+                const td([
+                  Component.text('Reified events (bloc.add(Event()))'),
+                ]),
+                const td([
                   Component.text(
                     'Built-in (droppable, restartable, sequential)',
                   ),
                 ]),
-                td([Component.text('Full onEvent, onTransition, OTel')]),
-                td([Component.text('Via HydratedMixin')]),
-                td([Component.text('Via ReplayMixin')]),
+                const td([Component.text('Full onEvent, onTransition, OTel')]),
+                const td([Component.text('Via HydratedMixin')]),
+                const td([Component.text('Via ReplayMixin')]),
               ]),
               tr([
                 td([
                   strong([apiLink(DocSymbol.cubitSignalMixin)]),
                 ]),
-                td([Component.text('Direct methods (emit(newState))')]),
-                td([Component.text('Synchronous Mutex locks')]),
-                td([Component.text('Full onChange & OTel spans')]),
-                td([Component.text('Via HydratedMixin')]),
-                td([Component.text('Via ReplayMixin')]),
+                const td([Component.text('Direct methods (emit(newState))')]),
+                const td([Component.text('Synchronous Mutex locks')]),
+                const td([Component.text('Full onChange & OTel spans')]),
+                const td([Component.text('Via HydratedMixin')]),
+                const td([Component.text('Via ReplayMixin')]),
               ]),
               tr([
                 td([
                   strong([apiLink(DocSymbol.blocSignalMixin)]),
                 ]),
-                td([Component.text('Reified events (add(Event()))')]),
-                td([
+                const td([Component.text('Reified events (add(Event()))')]),
+                const td([
                   Component.text(
                     'Built-in (droppable, restartable, sequential)',
                   ),
                 ]),
-                td([Component.text('Full onEvent, onTransition, OTel')]),
-                td([Component.text('Via HydratedMixin')]),
-                td([Component.text('Via ReplayMixin')]),
+                const td([Component.text('Full onEvent, onTransition, OTel')]),
+                const td([Component.text('Via HydratedMixin')]),
+                const td([Component.text('Via ReplayMixin')]),
               ]),
-              tr([
+              const tr([
                 td([
                   strong([Component.text('HydratedCubitSignal')]),
                 ]),
@@ -355,7 +362,7 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
                 td([Component.text('Frame 1 Synchronous')]),
                 td([Component.text('Via ReplayMixin')]),
               ]),
-              tr([
+              const tr([
                 td([
                   strong([Component.text('ReplayCubitMixin')]),
                 ]),
@@ -371,11 +378,11 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
       ]),
 
       // 3. When to Use Raw Signals
-      section(id: 'when-to-use-signals', classes: 'docs-section', [
+      const section(id: 'when-to-use-signals', classes: 'docs-section', [
         h2([Component.text('1. When to Use Raw Signals')]),
         p([
           Component.text(
-            'Raw signals (such as signal(), computed(), and the .\$ extension methods) are ideal for ephemeral widget state:',
+            r'Raw signals (such as signal(), computed(), and the .$ extension methods) are ideal for ephemeral widget state:',
           ),
         ]),
         ul([
@@ -398,7 +405,7 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
             ),
           ]),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Zero Class Ceremony',
           children: [
@@ -413,15 +420,15 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
 
       // 4. When to Use CubitSignal
       section(id: 'when-to-use-cubit', classes: 'docs-section', [
-        h2([Component.text('2. When to Use CubitSignal')]),
+        const h2([Component.text('2. When to Use CubitSignal')]),
         p([
-          Component.text('Use '),
+          const Component.text('Use '),
           apiLink(DocSymbol.cubitSignal),
-          Component.text(
+          const Component.text(
             ' as your primary workhorse for standard application features and business domain logic:',
           ),
         ]),
-        ul([
+        const ul([
           li([
             strong([Component.text('CRUD Operations: ')]),
             Component.text(
@@ -445,15 +452,15 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
 
       // 5. When to Use BlocSignal
       section(id: 'when-to-use-bloc', classes: 'docs-section', [
-        h2([Component.text('3. When to Use BlocSignal')]),
+        const h2([Component.text('3. When to Use BlocSignal')]),
         p([
-          Component.text('Use '),
+          const Component.text('Use '),
           apiLink(DocSymbol.blocSignal),
-          Component.text(
+          const Component.text(
             ' when your feature requires structured event dispatching or concurrency control:',
           ),
         ]),
-        ul([
+        const ul([
           li([
             strong([Component.text('Event Concurrency Transformers: ')]),
             Component.text(
@@ -476,7 +483,7 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
       ]),
 
       // 6. Specialized Mixins
-      section(id: 'specialized-mixins', classes: 'docs-section', [
+      const section(id: 'specialized-mixins', classes: 'docs-section', [
         h2([Component.text('4. Persistence & Replay Mixins')]),
         p([
           Component.text(
@@ -501,17 +508,17 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
 
       // 7. When to Use Composable Mixins
       section(id: 'when-to-use-mixins', classes: 'docs-section', [
-        h2([Component.text('5. When to Use Composable Mixins')]),
+        const h2([Component.text('5. When to Use Composable Mixins')]),
         p([
-          Component.text('Use '),
+          const Component.text('Use '),
           apiLink(DocSymbol.cubitSignalMixin),
-          Component.text(' or '),
+          const Component.text(' or '),
           apiLink(DocSymbol.blocSignalMixin),
-          Component.text(
+          const Component.text(
             ' when your class already extends an existing framework or third-party superclass:',
           ),
         ]),
-        ul([
+        const ul([
           li([
             strong([Component.text('Existing Superclasses: ')]),
             Component.text(
@@ -534,16 +541,17 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
       ]),
 
       // 7. Side-by-Side Code Recipes
-      section(id: 'code-recipes', classes: 'docs-section', [
+      const section(id: 'code-recipes', classes: 'docs-section', [
         h2([Component.text('Side-by-Side Code Recipes')]),
         p([
           Component.text(
             'Compare the same counter feature implemented across all three primary patterns in Dart 3.5 and modern Dart 3.13:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'Pattern Comparison: Counter Feature',
-          dart35Code: '''// 1. Raw Signal (Local Ephemeral State)
+          dart35Code: '''
+// 1. Raw Signal (Local Ephemeral State)
 final counter = signal(0);
 void increment() => counter.value++;
 
@@ -566,7 +574,8 @@ class CounterBloc extends BlocSignal<CounterEvent, int> {
     on<IncrementRequested>((event, emit) => emit(stateValue + 1));
   }
 }''',
-          dart313Code: r'''// 1. Raw Signal with .$ extension sugar
+          dart313Code: r'''
+// 1. Raw Signal with .$ extension sugar
 final counter = 0.$;
 void increment() => counter.value++;
 

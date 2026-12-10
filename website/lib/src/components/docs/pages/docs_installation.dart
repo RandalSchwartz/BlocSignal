@@ -1,8 +1,7 @@
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 class const DocsInstallationPage({super.key}) extends StatelessComponent {
   static const List<TocHeading> headings = [
@@ -17,7 +16,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🚀 Getting Started')]),
         h1([Component.text('Installation & Package Matrix')]),
@@ -38,21 +37,21 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
         ]),
 
         h3([Component.text('For Flutter Applications')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'flutter pub add bloc_signals_flutter bloc_signals',
         ),
 
         h3([Component.text('For Pure Dart / Server Projects')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'dart pub add bloc_signals',
         ),
 
         h3([Component.text('For Jaspr Web Applications')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'dart pub add bloc_signals_jaspr bloc_signals',
@@ -83,7 +82,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals')],
                   ),
@@ -101,7 +100,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_flutter',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_flutter')],
                   ),
@@ -119,7 +118,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_jaspr',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_jaspr')],
                   ),
@@ -137,7 +136,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_test',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_test')],
                   ),
@@ -155,7 +154,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_lint',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_lint')],
                   ),
@@ -173,7 +172,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_hydrate',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_hydrate')],
                   ),
@@ -191,7 +190,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_replay',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_replay')],
                   ),
@@ -209,7 +208,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_riverpod',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_riverpod')],
                   ),
@@ -227,7 +226,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_bloc',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_bloc')],
                   ),
@@ -245,7 +244,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_otel',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_otel')],
                   ),
@@ -263,7 +262,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_devtools',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_devtools')],
                   ),
@@ -281,7 +280,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_genui',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_genui')],
                   ),
@@ -299,7 +298,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_genui_flutter',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_genui_flutter')],
                   ),
@@ -317,7 +316,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                   a(
                     href: 'https://pub.dev/packages/bloc_signals_genui_jaspr',
                     target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
+                    attributes: {'rel': 'noopener noreferrer'},
                     classes: 'docs-table-link',
                     [Component.text('bloc_signals_genui_jaspr')],
                   ),
@@ -367,7 +366,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
             'Enable bloc_signals_lint solely under plugins: in your root analysis_options.yaml for automatic IDE diagnostics and quick-fixes (no dev_dependencies entry is needed; use path: for local unreleased workspaces):',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'analysis_options.yaml',
           language: 'yaml',
           code: '''

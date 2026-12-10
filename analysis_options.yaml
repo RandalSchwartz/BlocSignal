@@ -5,5 +5,3 @@ analyzer:
     - "**/*.g.dart"
     - "**/build/**"
     - ".dart_tool/**"
-    - "examples/**"
-    - "tool/**"

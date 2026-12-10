@@ -36,7 +36,7 @@ void main() {
     }
 
     testWidgets('T4.1: Timer starts and increments after first click', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(
         BlocSignalProvider<GameBlocSignal>.value(
@@ -62,7 +62,7 @@ void main() {
     });
 
     testWidgets('T4.2: Mine counter displays correct initial value', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const MineCounterWidget()));
 
@@ -73,7 +73,7 @@ void main() {
     });
 
     testWidgets('T4.3: Reset button starts a new game', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(
         BlocSignalProvider<GameBlocSignal>.value(
@@ -96,7 +96,7 @@ void main() {
     });
 
     testWidgets('T4.4: Smiley face icon reflects game state', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(createTestApp(const ResetButtonWidget()));
 

@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/components/playground/playground_cubit.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import 'playground_cubit.dart';
 
 /// Real-time state inspector and action event logger for the A2UI playground.
 class const PlaygroundInspector({
@@ -19,7 +18,7 @@ class const PlaygroundInspector({
 
     return div(classes: 'playground-pane playground-inspector-pane', [
       div(classes: 'pane-header', [
-        div(classes: 'pane-title-group', [
+        const div(classes: 'pane-title-group', [
           span(classes: 'pane-icon', [Component.text('🔍')]),
           h2(classes: 'pane-title', [
             Component.text('State & Action Inspector'),
@@ -39,17 +38,21 @@ class const PlaygroundInspector({
       BlocSignalBuilder<A2uiSurfaceBloc, A2uiSurfaceState>(
         bloc: surfaceBloc,
         builder: (context, surfaceState) => div(classes: 'inspector-section', [
-          h3(classes: 'section-heading', [Component.text('SurfaceBloc State')]),
+          const h3(classes: 'section-heading', [
+            Component.text('SurfaceBloc State'),
+          ]),
           div(classes: 'state-details-card', [
             div(classes: 'state-meta-row', [
-              span(classes: 'meta-key', [Component.text('Active Surface: ')]),
+              const span(classes: 'meta-key', [
+                Component.text('Active Surface: '),
+              ]),
               span(classes: 'meta-val', [
                 Component.text(surfaceState.surfaceId ?? 'none'),
               ]),
             ]),
             if (surfaceState is SurfaceReady) ...[
               div(classes: 'state-meta-row', [
-                span(classes: 'meta-key', [
+                const span(classes: 'meta-key', [
                   Component.text('Revision Version: '),
                 ]),
                 span(classes: 'meta-val', [
@@ -57,7 +60,7 @@ class const PlaygroundInspector({
                 ]),
               ]),
               div(classes: 'state-meta-row', [
-                span(classes: 'meta-key', [
+                const span(classes: 'meta-key', [
                   Component.text('Catalog Validation: '),
                 ]),
                 span(
@@ -72,7 +75,9 @@ class const PlaygroundInspector({
               ]),
               if (surfaceState.formValues.isNotEmpty) ...[
                 div(classes: 'form-values-block', [
-                  span(classes: 'meta-key', [Component.text('Form Values:')]),
+                  const span(classes: 'meta-key', [
+                    Component.text('Form Values:'),
+                  ]),
                   pre(classes: 'inspector-code-snippet', [
                     Component.text(
                       const JsonEncoder.withIndent('  ')
@@ -83,7 +88,7 @@ class const PlaygroundInspector({
               ],
             ] else if (surfaceState is SurfaceStreaming) ...[
               div(classes: 'state-meta-row', [
-                span(classes: 'meta-key', [
+                const span(classes: 'meta-key', [
                   Component.text('Messages Processed: '),
                 ]),
                 span(classes: 'meta-val', [
@@ -92,7 +97,7 @@ class const PlaygroundInspector({
               ]),
             ] else if (surfaceState is SurfaceError) ...[
               div(classes: 'state-meta-row error-row', [
-                span(classes: 'meta-key', [Component.text('Error: ')]),
+                const span(classes: 'meta-key', [Component.text('Error: ')]),
                 span(classes: 'meta-val text-error', [
                   Component.text(surfaceState.error.toString()),
                 ]),
@@ -110,7 +115,7 @@ class const PlaygroundInspector({
         builder: (context, pState) =>
             div(classes: 'inspector-section action-log-section', [
               div(classes: 'action-log-header', [
-                h3(classes: 'section-heading', [
+                const h3(classes: 'section-heading', [
                   Component.text('Action Dispatch Log'),
                 ]),
                 span(classes: 'action-count-badge', [
@@ -119,7 +124,7 @@ class const PlaygroundInspector({
               ]),
 
               if (pState.actionLog.isEmpty)
-                div(classes: 'empty-log-card', [
+                const div(classes: 'empty-log-card', [
                   p([
                     Component.text(
                       'No actions dispatched yet. Click buttons or submit forms in the surface preview to trigger A2UI action events.',

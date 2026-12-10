@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/marvel_character.dart';
+import 'package:riverpod_marvel_example/models/marvel_character.dart';
 
 /// Screen displaying full bio and details for a selected [MarvelCharacter].
 class CharacterDetailScreen extends StatelessWidget {

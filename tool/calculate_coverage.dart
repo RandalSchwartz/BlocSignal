@@ -1,9 +1,11 @@
 import 'dart:io';
 
-/// Calculates coverage from lcov.info files and optionally enforces minimum thresholds.
+/// Calculates coverage from lcov.info files and optionally enforces minimum
+/// thresholds.
 void main(List<String> args) {
   double? minThreshold;
   double? perPackageMinThreshold;
+  double? exampleMinThreshold;
   final paths = <String>[];
 
   for (var i = 0; i < args.length; i++) {
@@ -34,6 +36,20 @@ void main(List<String> args) {
       perPackageMinThreshold = double.tryParse(raw);
       if (perPackageMinThreshold == null) {
         stderr.writeln('Invalid --per-package-min threshold value: $raw');
+        exit(1);
+      }
+    } else if (arg.startsWith('--example-min=')) {
+      final raw = arg.substring('--example-min='.length);
+      exampleMinThreshold = double.tryParse(raw);
+      if (exampleMinThreshold == null) {
+        stderr.writeln('Invalid --example-min threshold value: $raw');
+        exit(1);
+      }
+    } else if (arg == '--example-min' && i + 1 < args.length) {
+      final raw = args[++i];
+      exampleMinThreshold = double.tryParse(raw);
+      if (exampleMinThreshold == null) {
+        stderr.writeln('Invalid --example-min threshold value: $raw');
         exit(1);
       }
     } else if (!arg.startsWith('-')) {
@@ -174,23 +190,30 @@ void main(List<String> args) {
 
   var failed = false;
 
-  if (perPackageMinThreshold != null) {
-    final failingPackages = packageStats
-        .where((s) => s.pct < perPackageMinThreshold!)
-        .toList();
+  if (perPackageMinThreshold != null || exampleMinThreshold != null) {
+    final failingPackages = packageStats.where((s) {
+      final isExample = s.name.startsWith('examples/');
+      final threshold = isExample
+          ? (exampleMinThreshold ?? perPackageMinThreshold)
+          : perPackageMinThreshold;
+      return threshold != null && s.pct < threshold;
+    }).toList();
     if (failingPackages.isNotEmpty) {
       final summary = failingPackages
           .map((s) => '${s.name} (${s.pct.toStringAsFixed(1)}%)')
           .join(', ');
       print(
         '❌ Per-package coverage threshold check failed: $summary '
-        'below minimum required ${perPackageMinThreshold.toStringAsFixed(1)}%.',
+        'below required minimum.',
       );
       failed = true;
     } else {
+      final pkgMinStr = perPackageMinThreshold?.toStringAsFixed(1) ?? 'none';
+      final exMinStr = exampleMinThreshold?.toStringAsFixed(1) ?? pkgMinStr;
       print(
-        '✅ Per-package coverage threshold check passed: all ${packageStats.length} '
-        'packages meet required minimum ${perPackageMinThreshold.toStringAsFixed(1)}%.',
+        '✅ Per-package coverage threshold check passed: '
+        'all ${packageStats.length} targets meet required minimums '
+        '(packages: $pkgMinStr%, examples: $exMinStr%).',
       );
     }
   }

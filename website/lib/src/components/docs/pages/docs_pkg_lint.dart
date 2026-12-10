@@ -1,8 +1,7 @@
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering analyzer lints and IDE fixes with bloc_signals_lint.
 class const DocsPkgLintPage({super.key}) extends StatelessComponent {
@@ -16,7 +15,7 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_lint')]),
@@ -42,7 +41,7 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
             'Enable bloc_signals_lint solely under plugins: in your root analysis_options.yaml file (no dev_dependencies entry is needed; use path: for local unreleased workspaces):',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'analysis_options.yaml',
           language: 'yaml',
           code: 'plugins:\n  bloc_signals_lint: ^2.1.1',
@@ -539,10 +538,11 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
             'You can enable or disable specific diagnostics under diagnostics: in your analysis_options.yaml file:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'analysis_options.yaml',
           language: 'yaml',
-          code: '''plugins:
+          code: '''
+plugins:
   bloc_signals_lint:
     version: ^2.1.1
     diagnostics:
@@ -554,10 +554,10 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
             'To ignore a rule on a specific line or throughout an entire file, use standard Dart analyzer comment directives:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/example.dart',
-          language: 'dart',
-          code: '''// ignore_for_file: bloc_signals_lint/avoid_stream_transformers_on_bloc_signal
+          code: '''
+// ignore_for_file: bloc_signals_lint/avoid_stream_transformers_on_bloc_signal
 
 void example(BuildContext context, CounterBloc bloc) {
   // ignore: bloc_signals_lint/avoid_emit_in_build

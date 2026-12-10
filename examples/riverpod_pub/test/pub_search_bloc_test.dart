@@ -32,7 +32,9 @@ void main() {
       expect(bloc.stateValue, isA<PubSearchSuccess>());
       final successState = bloc.stateValue as PubSearchSuccess;
       expect(
-          successState.packages.any((p) => p.name.contains('signal')), isTrue);
+        successState.packages.any((p) => p.name.contains('signal')),
+        isTrue,
+      );
     });
   });
 }

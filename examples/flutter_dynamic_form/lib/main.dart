@@ -130,17 +130,23 @@ class DynamicFormBlocSignal
   });
 
   void _onBrandSelected(
-      BrandSelected event, void Function(DynamicFormState) emit) {
+    BrandSelected event,
+    void Function(DynamicFormState) emit,
+  ) {
     emit(DynamicFormState(brand: event.brand));
   }
 
   void _onModelSelected(
-      ModelSelected event, void Function(DynamicFormState) emit) {
+    ModelSelected event,
+    void Function(DynamicFormState) emit,
+  ) {
     emit(stateValue.copyWith(model: event.model, trim: null));
   }
 
   void _onTrimSelected(
-      TrimSelected event, void Function(DynamicFormState) emit) {
+    TrimSelected event,
+    void Function(DynamicFormState) emit,
+  ) {
     emit(stateValue.copyWith(trim: event.trim));
   }
 
@@ -189,7 +195,7 @@ class DynamicFormPage extends StatelessWidget {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -271,7 +277,8 @@ class DynamicFormPage extends StatelessWidget {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                  'Selected: ${state.brand} ${state.model} (${state.trim})'),
+                                'Selected: ${state.brand} ${state.model} (${state.trim})',
+                              ),
                             ),
                           );
                         }

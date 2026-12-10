@@ -1,15 +1,17 @@
+import 'dart:async';
+
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
 import 'package:bloc_signals_genui_jaspr/bloc_signals_genui_jaspr.dart';
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:blocsignal_website/src/components/footer.dart';
+
+import 'package:blocsignal_website/src/components/navbar.dart';
+import 'package:blocsignal_website/src/components/playground/playground_cubit.dart';
+import 'package:blocsignal_website/src/components/playground/playground_editor.dart';
+import 'package:blocsignal_website/src/components/playground/playground_inspector.dart';
+import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../components/footer.dart';
-import '../components/navbar.dart';
-import '../components/playground/playground_cubit.dart';
-import '../components/playground/playground_editor.dart';
-import '../components/playground/playground_inspector.dart';
-import '../models/app_route.dart';
 
 /// Full-page interactive Generative UI (A2UI) Playground for blocsignal.dev.
 class const PlaygroundPage({super.key}) extends StatefulComponent {
@@ -28,7 +30,7 @@ class _PlaygroundPageState() extends State<PlaygroundPage> {
 
   @override
   void dispose() {
-    _cubit.close();
+    unawaited(_cubit.close());
     super.dispose();
   }
 
@@ -41,7 +43,7 @@ class _PlaygroundPageState() extends State<PlaygroundPage> {
 
       main_(classes: 'playground-main', [
         // Hero Header
-        header(classes: 'playground-hero', [
+        const header(classes: 'playground-hero', [
           div(classes: 'container', [
             div(classes: 'hero-badge', [
               Component.text('🤖 Google A2UI v0.9 • Jaspr Web Components'),
@@ -70,7 +72,7 @@ class _PlaygroundPageState() extends State<PlaygroundPage> {
           // Center Pane: Live DOM Surface Preview
           div(classes: 'playground-pane playground-preview-pane', [
             div(classes: 'pane-header', [
-              div(classes: 'pane-title-group', [
+              const div(classes: 'pane-title-group', [
                 span(classes: 'pane-icon', [Component.text('🖥️')]),
                 h2(classes: 'pane-title', [
                   Component.text('DOM Surface Preview'),
@@ -116,7 +118,7 @@ class _PlaygroundPageState() extends State<PlaygroundPage> {
             // Interactive Surface Viewport
             div(classes: 'surface-viewport-frame', [
               div(classes: 'browser-mock-chrome', [
-                div(classes: 'mock-dots', [
+                const div(classes: 'mock-dots', [
                   span(classes: 'dot dot-red', []),
                   span(classes: 'dot dot-yellow', []),
                   span(classes: 'dot dot-green', []),
@@ -138,7 +140,7 @@ class _PlaygroundPageState() extends State<PlaygroundPage> {
                   bloc: surfaceBloc,
                   catalog: A2uiJasprCatalog.standard(),
                   placeholderBuilder: (ctx) =>
-                      div(classes: 'surface-empty-state', [
+                      const div(classes: 'surface-empty-state', [
                         p([
                           Component.text(
                             'No surface created. Click "Render Instant" or "Stream Chunks" to begin.',
@@ -147,7 +149,7 @@ class _PlaygroundPageState() extends State<PlaygroundPage> {
                       ]),
                   streamingBuilder: (ctx, streaming) =>
                       div(classes: 'surface-streaming-state', [
-                        div(classes: 'streaming-spinner', []),
+                        const div(classes: 'streaming-spinner', []),
                         p([
                           Component.text(
                             'Ingesting chunk ${streaming.messageCount}...',
@@ -156,7 +158,7 @@ class _PlaygroundPageState() extends State<PlaygroundPage> {
                       ]),
                   errorBuilder: (ctx, err) =>
                       div(classes: 'surface-error-alert', [
-                        strong([Component.text('Surface Error: ')]),
+                        const strong([Component.text('Surface Error: ')]),
                         Component.text(err.error.toString()),
                       ]),
                 ),

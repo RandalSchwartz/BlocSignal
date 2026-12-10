@@ -20,27 +20,27 @@ void main() {
     });
 
     test('T2.2: The first clicked cell is never a mine', () {
-      for (int i = 0; i < 100; i++) {
+      for (var i = 0; i < 100; i++) {
         bloc.add(const ResetGameEvent(GameDifficulty.beginner));
         bloc.add(const FirstClickEvent(4, 4));
         final clickedCell = bloc.stateValue.grid[4][4];
-        expect(clickedCell.isMine, isFalse, reason: "Failed on iteration $i");
+        expect(clickedCell.isMine, isFalse, reason: 'Failed on iteration $i');
       }
     });
 
     test('T2.2b: Neighbors of first clicked cell are never mines', () {
-      for (int i = 0; i < 100; i++) {
+      for (var i = 0; i < 100; i++) {
         bloc.add(const ResetGameEvent(GameDifficulty.beginner));
         bloc.add(const FirstClickEvent(4, 4));
 
-        for (int r = -1; r <= 1; r++) {
-          for (int c = -1; c <= 1; c++) {
+        for (var r = -1; r <= 1; r++) {
+          for (var c = -1; c <= 1; c++) {
             final cell = bloc.stateValue.grid[4 + r][4 + c];
             expect(
               cell.isMine,
               isFalse,
               reason:
-                  "Neighbor at (${4 + r}, ${4 + c}) was a mine on iteration $i",
+                  'Neighbor at (${4 + r}, ${4 + c}) was a mine on iteration $i',
             );
           }
         }
@@ -51,10 +51,10 @@ void main() {
       bloc.add(const FirstClickEvent(0, 0));
       final grid = bloc.stateValue.grid;
 
-      int mineRow = -1;
-      int mineCol = -1;
-      for (int r = 0; r < grid.length; r++) {
-        for (int c = 0; c < grid[r].length; c++) {
+      var mineRow = -1;
+      var mineCol = -1;
+      for (var r = 0; r < grid.length; r++) {
+        for (var c = 0; c < grid[r].length; c++) {
           if (grid[r][c].isMine) {
             mineRow = r;
             mineCol = c;
@@ -77,8 +77,8 @@ void main() {
       bloc.add(const FirstClickEvent(0, 0));
       final grid = bloc.stateValue.grid;
 
-      for (int r = 0; r < bloc.stateValue.difficulty.rows; r++) {
-        for (int c = 0; c < bloc.stateValue.difficulty.cols; c++) {
+      for (var r = 0; r < bloc.stateValue.difficulty.rows; r++) {
+        for (var c = 0; c < bloc.stateValue.difficulty.cols; c++) {
           if (!grid[r][c].isMine && bloc.stateValue.grid[r][c].isCovered) {
             bloc.add(UncoverCellEvent(r, c));
           }

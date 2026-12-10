@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering event concurrency transformers in BlocSignal.
 class const DocsEventTransformersPage({super.key}) extends StatelessComponent {
@@ -32,7 +31,7 @@ class const DocsEventTransformersPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('⚡ Core Concepts')]),
         h1([Component.text('Event Concurrency Transformers')]),
         p(classes: 'docs-lead', [
@@ -43,7 +42,7 @@ class const DocsEventTransformersPage({super.key}) extends StatelessComponent {
       ]),
 
       // 1. Streamless Concurrency Architecture
-      section(id: 'streamless-architecture', classes: 'docs-section', [
+      const section(id: 'streamless-architecture', classes: 'docs-section', [
         h2([Component.text('Streamless Concurrency Architecture')]),
         p([
           Component.text(
@@ -52,7 +51,7 @@ class const DocsEventTransformersPage({super.key}) extends StatelessComponent {
             'This completely avoids Stream subscription allocations and microtask queue delays.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Zero Stream Allocations',
           children: [
@@ -67,10 +66,10 @@ class const DocsEventTransformersPage({super.key}) extends StatelessComponent {
 
       // 2. concurrent()
       section(id: 'concurrent-transformer', classes: 'docs-section', [
-        h2([Component.text('concurrent()')]),
+        const h2([Component.text('concurrent()')]),
         p([
           apiLink(DocSymbol.concurrent),
-          Component.text(
+          const Component.text(
             ' dispatches every incoming event immediately without queueing, dropping, or superseding in-flight handlers, '
             'while guarding post-close emissions.',
           ),
@@ -94,10 +93,10 @@ on<FetchNotification>((event, emit) async {
 
       // 3. droppable()
       section(id: 'droppable-transformer', classes: 'docs-section', [
-        h2([Component.text('droppable()')]),
+        const h2([Component.text('droppable()')]),
         p([
           apiLink(DocSymbol.droppable),
-          Component.text(
+          const Component.text(
             ' ignores and drops any incoming events while the current event handler is actively processing an asynchronous Future. '
             'Ideal for submit buttons, login actions, checkout forms, and infinite scroll pagination to prevent duplicate requests.',
           ),
@@ -138,7 +137,7 @@ on<PostsFetched>((event, emit) async {
               a(
                 href: 'https://github.com/RandalSchwartz/BlocSignal/tree/main/examples/infinite_scroll',
                 target: Target.blank,
-                attributes: const {'rel': 'noopener noreferrer'},
+                attributes: {'rel': 'noopener noreferrer'},
                 classes: 'docs-inline-link',
                 [Component.text('examples/infinite_scroll ↗')],
               ),
@@ -150,10 +149,10 @@ on<PostsFetched>((event, emit) async {
 
       // 4. sequential()
       section(id: 'sequential-transformer', classes: 'docs-section', [
-        h2([Component.text('sequential()')]),
+        const h2([Component.text('sequential()')]),
         p([
           apiLink(DocSymbol.sequential),
-          Component.text(
+          const Component.text(
             ' queues and processes incoming events strictly in the order they were dispatched using an internal Mutex lock. '
             'Guarantees FIFO order without dropping events.',
           ),
@@ -177,22 +176,22 @@ on<SyncDatabaseRecord>((event, emit) async {
 
       // 5. restartable()
       section(id: 'restartable-transformer', classes: 'docs-section', [
-        h2([Component.text('restartable()')]),
+        const h2([Component.text('restartable()')]),
         p([
           apiLink(DocSymbol.restartable),
-          Component.text(
+          const Component.text(
             ' abandons prior in-flight emissions when a newer event of the same type arrives and signals cooperative cancellation via ',
           ),
-          code([Component.text('isCanceled')]),
-          Component.text(' and '),
-          code([Component.text('onCancel')]),
-          Component.text(' (plus '),
-          code([Component.text('CancellationToken.current')]),
-          Component.text(
+          const code([Component.text('isCanceled')]),
+          const Component.text(' and '),
+          const code([Component.text('onCancel')]),
+          const Component.text(' (plus '),
+          const code([Component.text('CancellationToken.current')]),
+          const Component.text(
             '). Registered cleanup callbacks run synchronously in LIFO order inside the superseded handler Zone on preemption or ',
           ),
-          code([Component.text('close()')]),
-          Component.text(
+          const code([Component.text('close()')]),
+          const Component.text(
             '. Ideal for search typeaheads and autocomplete fields where only the latest query result matters.',
           ),
         ]),
@@ -223,17 +222,17 @@ on<SearchQueryChanged>((event, emit) async {
 
       // 6. debounce()
       section(id: 'debounce-transformer', classes: 'docs-section', [
-        h2([Component.text('debounce()')]),
+        const h2([Component.text('debounce()')]),
         p([
           apiLink(DocSymbol.debounce),
-          Component.text(
+          const Component.text(
             ' delays handler execution until a quiet period of the given duration elapses without another event arriving. '
             'Superseded events emit ',
           ),
-          code([Component.text('event_dropped')]),
-          Component.text(' telemetry with '),
-          code([Component.text("reason: 'coalesced'")]),
-          Component.text(
+          const code([Component.text('event_dropped')]),
+          const Component.text(' telemetry with '),
+          const code([Component.text("reason: 'coalesced'")]),
+          const Component.text(
             ' and pending timers are cancelled automatically when the container closes.',
           ),
         ]),
@@ -256,19 +255,19 @@ on<SearchQueryChanged>((event, emit) async {
 
       // 7. throttle()
       section(id: 'throttle-transformer', classes: 'docs-section', [
-        h2([Component.text('throttle()')]),
+        const h2([Component.text('throttle()')]),
         p([
           apiLink(DocSymbol.throttle),
-          Component.text(
+          const Component.text(
             ' rate-limits event execution to at most once per cooldown duration. '
             'By default (',
           ),
-          code([Component.text('trailing: false')]),
-          Component.text(
+          const code([Component.text('trailing: false')]),
+          const Component.text(
             '), the leading event runs immediately and mid-cooldown events are dropped. Set ',
           ),
-          code([Component.text('trailing: true')]),
-          Component.text(
+          const code([Component.text('trailing: true')]),
+          const Component.text(
             ' to coalesce mid-cooldown events and execute the latest event when the cooldown expires.',
           ),
         ]),
@@ -296,7 +295,7 @@ on<ScrollUpdated>(
       ]),
 
       // 8. Custom Transformer Recipes
-      section(id: 'custom-transformers', classes: 'docs-section', [
+      const section(id: 'custom-transformers', classes: 'docs-section', [
         h2([Component.text('Custom Transformer Recipes')]),
         p([
           Component.text(
@@ -308,7 +307,7 @@ on<ScrollUpdated>(
           code([Component.text('Completer')]),
           Component.text(' so event lifecycles and tracing spans never leak:'),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'custom_debounce_transformer.dart',
           dart313Code: '''
 import 'dart:async';
@@ -390,7 +389,7 @@ EventTransformer<E, S> customDebounce<E, S>(Duration duration) {
             'Here is a custom circuit breaker transformer that fast-drops events after repeated failures until a cooldown period passes:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'circuit_breaker_transformer.dart',
           dart313Code: '''
 import 'package:bloc_signals/bloc_signals.dart';
@@ -469,17 +468,21 @@ EventTransformer<E, S> circuitBreaker<E, S>({
 
       // 9. Contextual Transformers (withBloc & traced)
       section(id: 'contextual-transformers', classes: 'docs-section', [
-        h2([Component.text('Contextual Transformers (withBloc & traced)')]),
+        const h2([
+          Component.text('Contextual Transformers (withBloc & traced)'),
+        ]),
         p([
-          Component.text(
+          const Component.text(
             'While standard transformers operate purely on incoming events and handlers, contextual transformers accept the host ',
           ),
-          code([Component.text('bloc')]),
-          Component.text(' container as their first argument via '),
+          const code([Component.text('bloc')]),
+          const Component.text(' container as their first argument via '),
           apiLink(DocSymbol.blocEventTransformer),
-          Component.text('. This unlocks typed access to current state ('),
-          code([Component.text('bloc.stateValue')]),
-          Component.text(
+          const Component.text(
+            '. This unlocks typed access to current state (',
+          ),
+          const code([Component.text('bloc.stateValue')]),
+          const Component.text(
             '), operational telemetry, and distributed tracing without awkward closure capturing.',
           ),
         ]),
@@ -659,11 +662,11 @@ class SearchBloc extends BlocSignal<SearchEvent, SearchState> {
 ''',
         ),
         p([
-          Component.text('With the '),
-          code([Component.text('bloc_signals_otel')]),
-          Component.text(' package, wrap any transformer with '),
+          const Component.text('With the '),
+          const code([Component.text('bloc_signals_otel')]),
+          const Component.text(' package, wrap any transformer with '),
           apiLink(DocSymbol.traced),
-          Component.text(
+          const Component.text(
             ' to automatically instrument OpenTelemetry trace spans with bloc and event metadata:',
           ),
         ]),

@@ -1,7 +1,7 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import '../cubits/todos_cubit.dart';
-import '../models/todo.dart';
+import 'package:riverpod_todos_example/cubits/todos_cubit.dart';
+import 'package:riverpod_todos_example/models/todo.dart';
 
 /// Interactive tile widget representing a single [Todo] item.
 class TodoItemTile extends StatefulWidget {

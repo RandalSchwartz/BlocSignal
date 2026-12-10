@@ -20,7 +20,7 @@ void main() {
 
     test('WeatherRequested fetches weather for London', () async {
       weatherBloc.add(const WeatherRequested('London'));
-      await Future.delayed(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
 
       expect(weatherBloc.stateValue, isA<WeatherSuccess>());
       final s = weatherBloc.stateValue as WeatherSuccess;
@@ -30,7 +30,7 @@ void main() {
 
     test('UnitsToggled toggles Celsius to Fahrenheit', () async {
       weatherBloc.add(const WeatherRequested('London'));
-      await Future.delayed(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
 
       weatherBloc.add(const UnitsToggled());
       final s = weatherBloc.stateValue as WeatherSuccess;

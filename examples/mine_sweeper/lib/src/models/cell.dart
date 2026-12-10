@@ -1,5 +1,33 @@
+import 'package:flutter/foundation.dart';
+
 /// Represents the immutable state of a single cell on the Minesweeper board.
+@immutable
 class Cell {
+  /// Creates an immutable [Cell].
+  const Cell({
+    this.isCovered = true,
+    this.isFlagged = false,
+    this.isMine = false,
+    this.adjacentMines = 0,
+  });
+
+  /// Deserializes a cell from a JSON map during state hydration.
+  factory Cell.fromJson(dynamic json) => switch (json) {
+        {
+          'isCovered': bool isCovered,
+          'isFlagged': bool isFlagged,
+          'isMine': bool isMine,
+          'adjacentMines': int adjacentMines,
+        } =>
+          Cell(
+            isCovered: isCovered,
+            isFlagged: isFlagged,
+            isMine: isMine,
+            adjacentMines: adjacentMines,
+          ),
+        _ => const Cell(),
+      };
+
   /// Whether the cell is covered (hidden) or revealed.
   final bool isCovered;
 
@@ -11,14 +39,6 @@ class Cell {
 
   /// The number of adjacent mines surrounding this cell (0 to 8).
   final int adjacentMines;
-
-  /// Creates an immutable [Cell].
-  const Cell({
-    this.isCovered = true,
-    this.isFlagged = false,
-    this.isMine = false,
-    this.adjacentMines = 0,
-  });
 
   /// Creates a copy of this cell with the given fields replaced with new values.
   Cell copyWith({
@@ -41,23 +61,6 @@ class Cell {
         'isFlagged': isFlagged,
         'isMine': isMine,
         'adjacentMines': adjacentMines,
-      };
-
-  /// Deserializes a cell from a JSON map during state hydration.
-  factory Cell.fromJson(dynamic json) => switch (json) {
-        {
-          'isCovered': bool isCovered,
-          'isFlagged': bool isFlagged,
-          'isMine': bool isMine,
-          'adjacentMines': int adjacentMines,
-        } =>
-          Cell(
-            isCovered: isCovered,
-            isFlagged: isFlagged,
-            isMine: isMine,
-            adjacentMines: adjacentMines,
-          ),
-        _ => const Cell(),
       };
 
   @override

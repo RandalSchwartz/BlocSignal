@@ -1,12 +1,10 @@
-import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 import 'package:bloc_signals_replay/bloc_signals_replay.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:fic_shopping_cart_example/src/cubit/cart_pricing_mixin.dart';
+import 'package:fic_shopping_cart_example/src/cubit/shopping_cart_state.dart';
+import 'package:fic_shopping_cart_example/src/models/cart_item.dart';
 import 'package:signals_core/signals_core.dart';
-
-import '../models/cart_item.dart';
-import 'cart_pricing_mixin.dart';
-import 'shopping_cart_state.dart';
 
 /// An enterprise-ready shopping cart cubit that combines:
 /// 1. Fast Immutable Collections ([IMap]) for true value equality and O(1) mutations.
@@ -52,11 +50,13 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
         ? existing.copyWith(quantity: existing.quantity + item.quantity)
         : item;
 
-    emit((
-      items: stateValue.items.add(item.id, updatedItem),
-      promoCode: stateValue.promoCode,
-      isCheckingOut: stateValue.isCheckingOut,
-    ));
+    emit(
+      (
+        items: stateValue.items.add(item.id, updatedItem),
+        promoCode: stateValue.promoCode,
+        isCheckingOut: stateValue.isCheckingOut,
+      ),
+    );
   }
 
   /// Updates the quantity of a specific item. Removes the item if quantity <= 0.
@@ -69,36 +69,42 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
     final existing = stateValue.items[itemId];
     if (existing == null || existing.quantity == newQuantity) return;
 
-    emit((
-      items: stateValue.items.add(
-        itemId,
-        existing.copyWith(quantity: newQuantity),
+    emit(
+      (
+        items: stateValue.items.add(
+          itemId,
+          existing.copyWith(quantity: newQuantity),
+        ),
+        promoCode: stateValue.promoCode,
+        isCheckingOut: stateValue.isCheckingOut,
       ),
-      promoCode: stateValue.promoCode,
-      isCheckingOut: stateValue.isCheckingOut,
-    ));
+    );
   }
 
   /// Removes an item from the cart completely.
   void removeItem(String itemId) {
     if (!stateValue.items.containsKey(itemId)) return;
 
-    emit((
-      items: stateValue.items.remove(itemId),
-      promoCode: stateValue.promoCode,
-      isCheckingOut: stateValue.isCheckingOut,
-    ));
+    emit(
+      (
+        items: stateValue.items.remove(itemId),
+        promoCode: stateValue.promoCode,
+        isCheckingOut: stateValue.isCheckingOut,
+      ),
+    );
   }
 
   /// Clears all items and active promo codes from the cart.
   void clearCart() {
     if (stateValue.items.isEmpty && stateValue.promoCode == null) return;
 
-    emit((
-      items: const IMap.empty(),
-      promoCode: null,
-      isCheckingOut: false,
-    ));
+    emit(
+      (
+        items: const IMap.empty(),
+        promoCode: null,
+        isCheckingOut: false,
+      ),
+    );
   }
 
   /// Applies or clears a promotional discount code.
@@ -108,22 +114,26 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
         cleanCode == null || cleanCode.isEmpty ? null : cleanCode;
     if (stateValue.promoCode == effectiveCode) return;
 
-    emit((
-      items: stateValue.items,
-      promoCode: effectiveCode,
-      isCheckingOut: stateValue.isCheckingOut,
-    ));
+    emit(
+      (
+        items: stateValue.items,
+        promoCode: effectiveCode,
+        isCheckingOut: stateValue.isCheckingOut,
+      ),
+    );
   }
 
   /// Initiates or completes a checkout flow.
   void setCheckingOut(bool isCheckingOut) {
     if (stateValue.isCheckingOut == isCheckingOut) return;
 
-    emit((
-      items: stateValue.items,
-      promoCode: stateValue.promoCode,
-      isCheckingOut: isCheckingOut,
-    ));
+    emit(
+      (
+        items: stateValue.items,
+        promoCode: stateValue.promoCode,
+        isCheckingOut: isCheckingOut,
+      ),
+    );
   }
 
   @override
@@ -137,8 +147,8 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
   }
 
   @override
-  ShoppingCartState? fromJson(dynamic data) {
-    if (data case {'items': final Map<String, dynamic> rawItems}) {
+  ShoppingCartState? fromJson(dynamic json) {
+    if (json case {'items': final Map<String, dynamic> rawItems}) {
       final restoredItems = <String, CartItem>{};
 
       for (final MapEntry(:key, :value) in rawItems.entries) {
@@ -148,7 +158,7 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
         }
       }
 
-      final promoCode = switch (data) {
+      final promoCode = switch (json) {
         {'promoCode': final String promo} => promo,
         _ => null,
       };

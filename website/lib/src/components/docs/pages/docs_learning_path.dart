@@ -1,9 +1,8 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_section_link.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_section_link.dart';
-import '../docs_toc.dart';
 
 /// Documentation page providing ordered, role-specific learning tracks for
 /// newcomers and experienced classic BLoC developers.
@@ -24,7 +23,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return article(classes: 'docs-article', [
+    return const article(classes: 'docs-article', [
       header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🚀 Getting Started')]),
         h1([Component.text('Guided Learning Path')]),
@@ -67,7 +66,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
             ),
           ]),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Interactive SPA Navigation',
           children: [
@@ -94,7 +93,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
         ol(classes: 'docs-list', [
           li([
             strong([Component.text('Build the Mental Model — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'state-management-primer',
               label: 'New to State Management?',
             ),
@@ -106,7 +105,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Set Up Dependencies — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'installation',
               label: 'Installation & Package Matrix',
             ),
@@ -117,10 +116,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Write Your First Counter — ')]),
-            const DocsSectionLink(
-              sectionId: 'quickstart',
-              label: 'Quickstart Guide',
-            ),
+            DocsSectionLink(sectionId: 'quickstart', label: 'Quickstart Guide'),
             Component.text(
               ': Create a CubitSignal, wire it into Flutter with '
               'BlocSignalProvider and BlocSignalBuilder, and write your first '
@@ -129,7 +125,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Build an End-to-End App — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'build-real-app',
               label: 'Build a Real App',
             ),
@@ -141,12 +137,12 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Master Core Containers — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'cubit-vs-bloc',
               label: 'CubitSignal vs. BlocSignal',
             ),
             Component.text(' and '),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'events-and-handlers',
               label: 'Events & Handlers',
             ),
@@ -157,12 +153,12 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Connect Flutter UI Cleanly — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'flutter-providers',
               label: 'Providers & Dependency Injection',
             ),
             Component.text(' and '),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'flutter-widgets',
               label: 'Builders, Listeners & Selectors',
             ),
@@ -173,7 +169,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Verify with Declarative Tests — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'testing-guide',
               label: 'Declarative Testing with blocSignalTest',
             ),
@@ -184,12 +180,12 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Scale Your Architecture — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-domain-mixins',
               label: 'Domain Mixins & Reactive Composition',
             ),
             Component.text(' and '),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-fine-grained-signals',
               label: 'Escaping Coarse BLoC Rebuilds with Fine-Grained Signals',
             ),
@@ -212,7 +208,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
         ol(classes: 'docs-list', [
           li([
             strong([Component.text('Compare Architectures — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'overview',
               label: 'Overview & Why BlocSignal',
             ),
@@ -223,7 +219,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Plan Incremental Coexistence — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'migration-bloc',
               label: 'Migrating from package:bloc',
             ),
@@ -234,10 +230,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Bridge Existing Blocs — ')]),
-            const DocsSectionLink(
-              sectionId: 'pkg-bloc',
-              label: 'bloc_signals_bloc',
-            ),
+            DocsSectionLink(sectionId: 'pkg-bloc', label: 'bloc_signals_bloc'),
             Component.text(
               ': Wrap legacy Bloc and Cubit instances with .toBlocSignal() '
               'or expose new BlocSignals to legacy screens with '
@@ -246,12 +239,12 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Adopt Signals & Concurrency — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'signals-reactivity',
               label: 'Signals Graph Reactivity',
             ),
             Component.text(' and '),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'event-transformers',
               label: 'Event Transformers & Concurrency',
             ),
@@ -263,7 +256,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Optimize Widget Rebuilds — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'flutter-context',
               label: 'Context Extensions',
             ),
@@ -274,7 +267,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Migrate Test Suites — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'testing-guide',
               label: 'Declarative Testing with blocSignalTest',
             ),
@@ -285,12 +278,12 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
           ]),
           li([
             strong([Component.text('Choose Containers & Async Caching — ')]),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'decision-matrix',
               label: 'Architectural Decision Matrix',
             ),
             Component.text(' and '),
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'recipe-caching',
               label: 'API Caching & TTL Expiration',
             ),
@@ -314,7 +307,7 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
         ]),
         ul(classes: 'docs-list', [
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'pkg-hydrate',
               label: 'bloc_signals_hydrate',
             ),
@@ -323,23 +316,20 @@ class const DocsLearningPathPage({super.key}) extends StatelessComponent {
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'pkg-replay',
               label: 'bloc_signals_replay',
             ),
             Component.text(': Undo and redo history for Cubits and Blocs.'),
           ]),
           li([
-            const DocsSectionLink(
-              sectionId: 'pkg-lint',
-              label: 'bloc_signals_lint',
-            ),
+            DocsSectionLink(sectionId: 'pkg-lint', label: 'bloc_signals_lint'),
             Component.text(
               ': 28 static analyzer rules and 17 automated IDE quick-fixes.',
             ),
           ]),
           li([
-            const DocsSectionLink(
+            DocsSectionLink(
               sectionId: 'pkg-genui',
               label: 'bloc_signals_genui',
             ),

@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering the architectural comparison between CubitSignal and BlocSignal.
 class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
@@ -27,7 +26,7 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('🧠 Core Concepts')]),
         h1([Component.text('CubitSignal vs. BlocSignal')]),
         p(classes: 'docs-lead', [
@@ -39,15 +38,15 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
 
       // 1. Overview & Philosophy
       section(id: 'overview-philosophy', classes: 'docs-section', [
-        h2([Component.text('Overview & Philosophy')]),
+        const h2([Component.text('Overview & Philosophy')]),
         p([
-          Component.text('Both '),
+          const Component.text('Both '),
           apiLink(DocSymbol.cubitSignal),
-          Component.text(' and '),
+          const Component.text(' and '),
           apiLink(DocSymbol.blocSignal),
-          Component.text(' extend the same underlying state container, '),
+          const Component.text(' extend the same underlying state container, '),
           apiLink(DocSymbol.blocSignalBase),
-          Component.text(
+          const Component.text(
             '. They share identical reactive signal graph integration, 0ms synchronous state propagation, and observer traceability. '
             'The key distinction lies entirely in how mutations are initiated.',
           ),
@@ -57,15 +56,15 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
           title: 'Shared Signal Foundation',
           children: [
             p([
-              Component.text('Because both classes extend '),
+              const Component.text('Because both classes extend '),
               apiLink(DocSymbol.blocSignalBase),
-              Component.text(', UI widgets ('),
+              const Component.text(', UI widgets ('),
               apiLink(DocSymbol.blocSignalBuilder),
-              Component.text(', '),
+              const Component.text(', '),
               apiLink(DocSymbol.blocSignalListener),
-              Component.text(', '),
+              const Component.text(', '),
               apiLink(DocSymbol.contextSelect, label: 'context.select'),
-              Component.text(
+              const Component.text(
                 ') interact with both Cubits and Blocs interchangeably. You can even migrate from CubitSignal to BlocSignal without changing a single line of widget code.',
               ),
             ]),
@@ -74,7 +73,7 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
       ]),
 
       // 2. Architectural Comparison
-      section(id: 'architectural-comparison', classes: 'docs-section', [
+      const section(id: 'architectural-comparison', classes: 'docs-section', [
         h2([Component.text('Architectural Comparison')]),
         p([
           Component.text(
@@ -100,7 +99,7 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
       ]),
 
       // 3. When to Use CubitSignal
-      section(id: 'when-to-use-cubit', classes: 'docs-section', [
+      const section(id: 'when-to-use-cubit', classes: 'docs-section', [
         h2([Component.text('When to Use CubitSignal')]),
         p([
           Component.text(
@@ -145,7 +144,7 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
       ]),
 
       // 4. When to Use BlocSignal
-      section(id: 'when-to-use-bloc', classes: 'docs-section', [
+      const section(id: 'when-to-use-bloc', classes: 'docs-section', [
         h2([Component.text('When to Use BlocSignal')]),
         p([
           Component.text(
@@ -175,7 +174,7 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
       ]),
 
       // 5. Decision Matrix
-      section(id: 'decision-matrix', classes: 'docs-section', [
+      const section(id: 'decision-matrix', classes: 'docs-section', [
         h2([Component.text('Decision Matrix')]),
         div(classes: 'docs-table-wrapper', [
           table(classes: 'docs-table', [
@@ -232,7 +231,7 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
       ]),
 
       // 6. Side-by-Side Example
-      section(id: 'side-by-side-example', classes: 'docs-section', [
+      const section(id: 'side-by-side-example', classes: 'docs-section', [
         h2([Component.text('Side-by-Side Example')]),
         p([
           Component.text(
@@ -240,7 +239,7 @@ class const DocsCubitVsBlocPage({super.key}) extends StatelessComponent {
           ),
         ]),
         h3([Component.text('1. Implemented with CubitSignal')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'auth_cubit.dart',
           dart313Code: '''
 sealed class AuthState;
@@ -290,7 +289,7 @@ class AuthCubit extends CubitSignal<AuthState> {
 }''',
         ),
         h3([Component.text('2. Implemented with BlocSignal')]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           filename: 'auth_bloc.dart',
           dart313Code: '''
 sealed class AuthEvent;
@@ -341,27 +340,27 @@ class AuthBloc extends BlocSignal<AuthEvent, AuthState> {
 
       // 7. Composable Mixins (Overcoming Single Inheritance)
       section(id: 'composable-mixins', classes: 'docs-section', [
-        h2([
+        const h2([
           Component.text('Composable Mixins (Overcoming Single Inheritance)'),
         ]),
         p([
-          Component.text(
+          const Component.text(
             'In Dart, a class can only extend a single superclass. In production applications, classes frequently inherit from an existing base class (such as Flutter’s ',
           ),
-          code([Component.text('ChangeNotifier')]),
-          Component.text(', '),
-          code([Component.text('TextEditingController')]),
-          Component.text(', '),
-          code([Component.text('AnimationController')]),
-          Component.text(', or a third-party/domain '),
-          code([Component.text('BaseRepository')]),
-          Component.text(
+          const code([Component.text('ChangeNotifier')]),
+          const Component.text(', '),
+          const code([Component.text('TextEditingController')]),
+          const Component.text(', '),
+          const code([Component.text('AnimationController')]),
+          const Component.text(', or a third-party/domain '),
+          const code([Component.text('BaseRepository')]),
+          const Component.text(
             '). Rather than writing wrapper boilerplate or refactoring your inheritance tree, use ',
           ),
           apiLink(DocSymbol.cubitSignalMixin),
-          Component.text(' and '),
+          const Component.text(' and '),
           apiLink(DocSymbol.blocSignalMixin),
-          Component.text(
+          const Component.text(
             ' to turn any class into a full reactive state container.',
           ),
         ]),
@@ -370,26 +369,26 @@ class AuthBloc extends BlocSignal<AuthEvent, AuthState> {
           title: 'Full Ecosystem Polymorphism',
           children: [
             p([
-              Component.text('Because '),
+              const Component.text('Because '),
               apiLink(DocSymbol.cubitSignalMixin),
-              Component.text(' implements '),
+              const Component.text(' implements '),
               apiLink(DocSymbol.blocSignalBase),
-              Component.text(
+              const Component.text(
                 ', any class mixing it in is 100% compatible with ',
               ),
               apiLink(DocSymbol.blocSignalProvider),
-              Component.text(', '),
+              const Component.text(', '),
               apiLink(DocSymbol.contextSelect, label: 'context.select'),
-              Component.text(', and '),
+              const Component.text(', and '),
               apiLink(DocSymbol.blocSignalTest),
-              Component.text(' out of the box with zero glue code.'),
+              const Component.text(' out of the box with zero glue code.'),
             ]),
           ],
         ),
-        h3([
+        const h3([
           Component.text('1. Mixing Cubit Capabilities into an Existing Class'),
         ]),
-        p([
+        const p([
           Component.text(
             'Mix in CubitSignalMixin<State> and call initCubitSignal(initialState: ...) inside your constructor:',
           ),
@@ -447,8 +446,10 @@ class UserRepository extends BaseRepository
   }
 }''',
         ),
-        h3([Component.text('2. Mixing BLoC Event Handling Capabilities')]),
-        p([
+        const h3([
+          Component.text('2. Mixing BLoC Event Handling Capabilities'),
+        ]),
+        const p([
           Component.text(
             'To add structured event handling with concurrency transformers, mix in both CubitSignalMixin and BlocSignalMixin:',
           ),
@@ -492,8 +493,8 @@ class AuthService extends BaseService
   final AuthApiClient _authApi;
 }''',
         ),
-        h3([Component.text('3. DRY Core Architecture')]),
-        p([
+        const h3([Component.text('3. DRY Core Architecture')]),
+        const p([
           Component.text(
             'Under the hood, CubitSignal and BlocSignal themselves compose CubitSignalMixin and BlocSignalMixin as their single source of truth. '
             'Whether extending the standard base classes or mixing them into existing superclasses, the performance, signal graphs, and event lifecycles are identical.',

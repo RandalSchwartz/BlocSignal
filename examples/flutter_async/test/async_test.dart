@@ -14,7 +14,9 @@ void main() {
     await tester.tap(errorButton);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Failed to connect to user service'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Failed to connect to user service'),
+      findsOneWidget,
+    );
   });
 }

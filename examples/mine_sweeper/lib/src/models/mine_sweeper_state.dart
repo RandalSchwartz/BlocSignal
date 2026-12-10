@@ -1,5 +1,6 @@
-import 'cell.dart';
-import 'difficulty.dart';
+import 'package:flutter/foundation.dart';
+import 'package:mine_sweeper_example/src/models/cell.dart';
+import 'package:mine_sweeper_example/src/models/difficulty.dart';
 
 /// Current status of the Minesweeper game session.
 enum GameStatus {
@@ -14,19 +15,8 @@ enum GameStatus {
 }
 
 /// Immutable state container representing the entire Minesweeper game session.
+@immutable
 class MineSweeperState {
-  /// Target board difficulty settings.
-  final GameDifficulty difficulty;
-
-  /// 2D grid matrix of cells ([difficulty.rows] x [difficulty.cols]).
-  final List<List<Cell>> grid;
-
-  /// Current game lifecycle status.
-  final GameStatus status;
-
-  /// Elapsed time in seconds since the first cell click.
-  final int timer;
-
   /// Constructs an immutable [MineSweeperState].
   const MineSweeperState({
     required this.difficulty,
@@ -49,6 +39,42 @@ class MineSweeperState {
       timer: 0,
     );
   }
+
+  /// Deserializes game state from JSON during storage hydration.
+  factory MineSweeperState.fromJson(dynamic json) => switch (json) {
+        {
+          'difficulty': dynamic difficultyJson,
+          'grid': List<dynamic> rawGrid,
+          'status': String statusName,
+          'timer': int timer,
+        } =>
+          MineSweeperState(
+            difficulty: GameDifficulty.fromJson(difficultyJson),
+            grid: rawGrid
+                .map(
+                  (row) => (row as List<dynamic>).map(Cell.fromJson).toList(),
+                )
+                .toList(),
+            status: GameStatus.values.firstWhere(
+              (e) => e.name == statusName,
+              orElse: () => GameStatus.playing,
+            ),
+            timer: timer,
+          ),
+        _ => MineSweeperState.initial(),
+      };
+
+  /// Target board difficulty settings.
+  final GameDifficulty difficulty;
+
+  /// 2D grid matrix of cells (`difficulty.rows` x `difficulty.cols`).
+  final List<List<Cell>> grid;
+
+  /// Current game lifecycle status.
+  final GameStatus status;
+
+  /// Elapsed time in seconds since the first cell click.
+  final int timer;
 
   /// Total number of mines hidden on the board.
   int get mineCount => difficulty.mineCount;
@@ -82,31 +108,6 @@ class MineSweeperState {
         'timer': timer,
       };
 
-  /// Deserializes game state from JSON during storage hydration.
-  factory MineSweeperState.fromJson(dynamic json) => switch (json) {
-        {
-          'difficulty': dynamic difficultyJson,
-          'grid': List rawGrid,
-          'status': String statusName,
-          'timer': int timer,
-        } =>
-          MineSweeperState(
-            difficulty: GameDifficulty.fromJson(difficultyJson),
-            grid: rawGrid
-                .map(
-                  (row) =>
-                      (row as List).map((cell) => Cell.fromJson(cell)).toList(),
-                )
-                .toList(),
-            status: GameStatus.values.firstWhere(
-              (e) => e.name == statusName,
-              orElse: () => GameStatus.playing,
-            ),
-            timer: timer,
-          ),
-        _ => MineSweeperState.initial(),
-      };
-
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -117,9 +118,9 @@ class MineSweeperState {
         grid.length != other.grid.length) {
       return false;
     }
-    for (int i = 0; i < grid.length; i++) {
+    for (var i = 0; i < grid.length; i++) {
       if (grid[i].length != other.grid[i].length) return false;
-      for (int j = 0; j < grid[i].length; j++) {
+      for (var j = 0; j < grid[i].length; j++) {
         if (grid[i][j] != other.grid[i][j]) return false;
       }
     }

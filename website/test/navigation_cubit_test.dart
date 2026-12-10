@@ -1,4 +1,6 @@
 @TestOn('vm || chrome')
+library;
+
 import 'package:blocsignal_website/src/cubits/navigation_cubit.dart';
 import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:test/test.dart';

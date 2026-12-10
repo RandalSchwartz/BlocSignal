@@ -1,7 +1,6 @@
 import 'package:bloc_signals/bloc_signals.dart';
+import 'package:fic_shopping_cart_example/src/cubit/shopping_cart_state.dart';
 import 'package:signals_core/signals_core.dart';
-
-import 'shopping_cart_state.dart';
 
 /// A domain-specific pricing and promotional mixin targeted onto [CubitSignal]
 /// holding [ShoppingCartState].
@@ -28,15 +27,15 @@ import 'shopping_cart_state.dart';
 /// ```
 mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
   /// Total cost of items before promotional discounts.
-  late final subtotal = computed(() {
+  late final Computed<double> subtotal = computed(() {
     return stateValue.items.values.fold(
-      0.0,
+      0,
       (sum, item) => sum + item.lineTotal,
     );
   });
 
   /// Total count of physical units in the cart across all line items.
-  late final totalItemCount = computed(() {
+  late final Computed<int> totalItemCount = computed(() {
     return stateValue.items.values.fold(
       0,
       (sum, item) => sum + item.quantity,
@@ -44,12 +43,12 @@ mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
   });
 
   /// Whether the cart contains zero items.
-  late final isCartEmpty = computed(() {
+  late final Computed<bool> isCartEmpty = computed(() {
     return stateValue.items.isEmpty;
   });
 
   /// Discount amount applied by the current promotional code.
-  late final discountAmount = computed(() {
+  late final Computed<double> discountAmount = computed(() {
     final code = stateValue.promoCode?.trim().toUpperCase();
     if (code == null || code.isEmpty) return 0.0;
 
@@ -68,7 +67,7 @@ mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
   });
 
   /// Grand total after discounts.
-  late final grandTotal = computed(() {
+  late final Computed<double> grandTotal = computed(() {
     final total = subtotal.value - discountAmount.value;
     return total < 0.0 ? 0.0 : total;
   });

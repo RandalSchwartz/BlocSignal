@@ -1,9 +1,8 @@
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering undo/redo state history with bloc_signals_replay.
 class const DocsPkgReplayPage({super.key}) extends StatelessComponent {
@@ -22,7 +21,7 @@ class const DocsPkgReplayPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_replay')]),
         p(classes: 'docs-lead', [
@@ -34,20 +33,20 @@ class const DocsPkgReplayPage({super.key}) extends StatelessComponent {
 
       // 1. Overview & Installation
       section(id: 'overview-install', classes: 'docs-section', [
-        h2([Component.text('Overview & Installation')]),
+        const h2([Component.text('Overview & Installation')]),
         p([
-          Component.text(
+          const Component.text(
             'The bloc_signals_replay package equips state containers with time-travel capabilities. '
             'It records state history stacks without copying heavyweight objects, exposing reactive ',
           ),
-          code([Component.text('canUndo')]),
-          Component.text(', '),
-          code([Component.text('canRedo')]),
-          Component.text(', '),
+          const code([Component.text('canUndo')]),
+          const Component.text(', '),
+          const code([Component.text('canRedo')]),
+          const Component.text(', '),
           apiLink(DocSymbol.canUndoSignal),
-          Component.text(', and '),
+          const Component.text(', and '),
           apiLink(DocSymbol.canRedoSignal),
-          Component.text(
+          const Component.text(
             ' signals backed by Computed<bool> (autoDispose: false) so context.select, Watch, computed(), and effect() update atomically inside batch() alongside stateValue.',
           ),
         ]),
@@ -60,17 +59,16 @@ class const DocsPkgReplayPage({super.key}) extends StatelessComponent {
 
       // 2. ReplayCubit
       section(id: 'replay-cubit', classes: 'docs-section', [
-        h2([Component.text('ReplayCubit')]),
+        const h2([Component.text('ReplayCubit')]),
         p([
-          Component.text('Extend '),
+          const Component.text('Extend '),
           apiLink(DocSymbol.replayCubit),
-          Component.text(
+          const Component.text(
             ' to automatically record emitted states in an undo history stack:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/drawing_cubit.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals_replay/bloc_signals_replay.dart';
 
@@ -103,13 +101,13 @@ class DrawingCubit() extends ReplayCubit<CanvasState> {
 }''',
         ),
         p([
-          Component.text(
+          const Component.text(
             'In your UI, bind undo and redo buttons directly to canUndo/canRedo via context.select (or pass ',
           ),
           apiLink(DocSymbol.canUndoSignal),
-          Component.text(' / '),
+          const Component.text(' / '),
           apiLink(DocSymbol.canRedoSignal),
-          Component.text(' directly to signal builders):'),
+          const Component.text(' directly to signal builders):'),
         ]),
         const DocsCodeBlock(
           title: 'lib/canvas_toolbar.dart',
@@ -174,24 +172,23 @@ class CanvasToolbar extends StatelessWidget {
 
       // 3. ReplayBloc
       section(id: 'replay-bloc', classes: 'docs-section', [
-        h2([Component.text('ReplayBloc')]),
+        const h2([Component.text('ReplayBloc')]),
         p([
-          Component.text('For event-driven architectures, extend '),
+          const Component.text('For event-driven architectures, extend '),
           apiLink(DocSymbol.replayBloc),
-          Component.text(
+          const Component.text(
             '. ReplayBloc routes undo and redo commands through internal ',
           ),
           apiLink(DocSymbol.onReplay),
-          Component.text(' hooks, minting a per-invocation '),
+          const Component.text(' hooks, minting a per-invocation '),
           apiLink(DocSymbol.ambientZoneDispatchTokenKey),
-          Component.text(
+          const Component.text(
             ' zone token so nested undo()/redo() calls isolate their telemetry and OpenTelemetry spans from enclosing add() handlers while emitting paired onEvent and onEventCompleted spans (1:1 lifecycle tracking), keeping concrete onEvent and onTransition subclass overrides type-safe, and preserving nested synchronous transitions triggered by reactive effects.',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/editor_bloc.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 import 'package:bloc_signals_replay/bloc_signals_replay.dart';
 
 sealed class EditorEvent {}
@@ -202,14 +199,14 @@ final class TextInserted extends EditorEvent {
 
 class EditorBloc extends ReplayBloc<EditorEvent, String> {
   EditorBloc() : super(initialState: '') {
-    on<TextInserted>((event, emit) => emit('\$stateValue\${event.text}'));
+    on<TextInserted>((event, emit) => emit('$stateValue${event.text}'));
   }
 }''',
         ),
       ]),
 
       // 4. History Limits & Bounds
-      section(id: 'history-limits', classes: 'docs-section', [
+      const section(id: 'history-limits', classes: 'docs-section', [
         h2([Component.text('History Limits & Memory Bounds')]),
         p([
           Component.text(
@@ -218,9 +215,8 @@ class EditorBloc extends ReplayBloc<EditorEvent, String> {
             'Call clearHistory() at logout or session boundaries to purge recorded snapshots immediately, and close() automatically invokes clearHistory() to release retained state references and reset canUndo/canRedo.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'lib/limited_history_cubit.dart',
-          language: 'dart',
           code: '''
 class LimitedHistoryCubit extends ReplayCubit<int> {
   // Retains at most 20 historical states in the undo queue
@@ -231,15 +227,14 @@ class LimitedHistoryCubit extends ReplayCubit<int> {
 
       // 5. Filtering with shouldReplay
       section(id: 'filtering-history', classes: 'docs-section', [
-        h2([Component.text('Filtering with shouldReplay')]),
-        p([
+        const h2([Component.text('Filtering with shouldReplay')]),
+        const p([
           Component.text(
             'Override shouldReplay to selectively record only meaningful user actions while ignoring transient intermediate states (like loading flags or hovered items):',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/filtered_replay_cubit.dart',
-          language: 'dart',
           code: '''
 class FormFieldState {
   const FormFieldState({required this.value, required this.isFocused});
@@ -260,21 +255,20 @@ class FormFieldCubit extends ReplayCubit<FormFieldState> {
 }''',
         ),
         p([
-          Component.text(
+          const Component.text(
             'To merge continuous bursts of transitions (such as slider drags or rapid typing) into a single undo/redo step and drop net no-op entries, override ',
           ),
           apiLink(DocSymbol.shouldCoalesce),
-          Component.text(
+          const Component.text(
             '. When shouldReplay depends on non-signal mutable fields, call @protected ',
           ),
           apiLink(DocSymbol.refreshReplayability),
-          Component.text(
+          const Component.text(
             ' whenever those external conditions change to recompute canUndo, canRedo, canUndoSignal, and canRedoSignal:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/coalescing_replay_cubit.dart',
-          language: 'dart',
           code: '''
 class SliderCubit extends ReplayCubit<double> {
   SliderCubit() : super(initialState: 0.0);
@@ -290,28 +284,27 @@ class SliderCubit extends ReplayCubit<double> {
 
       // 6. Mixins & Composition
       section(id: 'mixins-composition', classes: 'docs-section', [
-        h2([Component.text('Mixins & Composition')]),
+        const h2([Component.text('Mixins & Composition')]),
         p([
-          Component.text(
+          const Component.text(
             'If your state container already extends a custom base class or another satellite container '
             '(such as HydratedCubitSignal), compose replay functionality using ReplayCubitMixin or ReplayBlocMixin in either mixin order. '
             'Cold-boot hydration suppresses history via ',
           ),
           apiLink(DocSymbol.blocSignalRunWithoutHistory),
-          Component.text(', and HydratedMixin.clear() executes '),
+          const Component.text(', and HydratedMixin.clear() executes '),
           apiLink(DocSymbol.blocSignalOnReset),
-          Component.text(
+          const Component.text(
             ' inside batch() so undo and redo stacks clear atomically on logout. '
             'When custom subclassing ReplayBloc or ReplayBlocMixin, hook time-travel handling via @protected ',
           ),
           apiLink(DocSymbol.onReplay),
-          Component.text(
+          const Component.text(
             ' (or onUndo / onRedo) rather than checking ReplayEvent inside concrete event or transition overrides, while replay guards stay tightly scoped so downstream reactive effects still record history:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/hydrated_replay_cubit.dart',
-          language: 'dart',
           code: '''
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 import 'package:bloc_signals_replay/bloc_signals_replay.dart';

@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering Jaspr web A2UI rendering in bloc_signals_genui_jaspr.
 class const DocsPkgGenuiJasprPage({super.key}) extends StatelessComponent {
@@ -29,23 +28,25 @@ class const DocsPkgGenuiJasprPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_genui_jaspr')]),
         p(classes: 'docs-lead', [
           Component.text(
-            'Declarative Jaspr web components, HTML DOM catalog adapters, and reactive surface views for Google\'s A2UI Generative UI protocol.',
+            "Declarative Jaspr web components, HTML DOM catalog adapters, and reactive surface views for Google's A2UI Generative UI protocol.",
           ),
         ]),
       ]),
 
       // 1. Overview & Installation
       section(id: 'overview-install', classes: 'docs-section', [
-        h2([Component.text('Overview & Installation')]),
+        const h2([Component.text('Overview & Installation')]),
         p([
-          Component.text('The bloc_signals_genui_jaspr package connects '),
+          const Component.text(
+            'The bloc_signals_genui_jaspr package connects ',
+          ),
           apiLink(DocSymbol.a2uiSurfaceBloc),
-          Component.text(
+          const Component.text(
             ' to the HTML DOM using Jaspr web components. It provides production-ready Web DOM renderers for all 16 BasicCatalog v0.9 and v1.0 A2UI components, including layout containers, display widgets, and reactive form controls.',
           ),
         ]),
@@ -65,7 +66,7 @@ dependencies:
   a2ui_core: ^0.7.0
 ''',
         ),
-        p([
+        const p([
           Component.text(
             'Add both the pure-Dart state machine (bloc_signals_genui) and the Jaspr DOM bindings (bloc_signals_genui_jaspr) to your web project dependencies.',
           ),
@@ -74,18 +75,18 @@ dependencies:
 
       // 2. A2uiSurfaceView DOM Component
       section(id: 'surface-view', classes: 'docs-section', [
-        h2([Component.text('A2uiSurfaceView DOM Component')]),
+        const h2([Component.text('A2uiSurfaceView DOM Component')]),
         p([
-          Component.text(
+          const Component.text(
             'Mounting an A2UI surface in Jaspr requires only instantiating ',
           ),
           apiLink(DocSymbol.a2uiJasprSurfaceView),
-          Component.text(' with an active surface bloc:'),
+          const Component.text(' with an active surface bloc:'),
         ]),
         const DocsCodeBlock(
           title: 'surface_view_example.dart',
-          language: 'dart',
-          code: '''import 'package:bloc_signals_genui/bloc_signals_genui.dart';
+          code: '''
+import 'package:bloc_signals_genui/bloc_signals_genui.dart';
 import 'package:bloc_signals_genui_jaspr/bloc_signals_genui_jaspr.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -96,7 +97,7 @@ Component buildSurface(A2uiSurfaceBloc bloc) {
   );
 }''',
         ),
-        p([
+        const p([
           Component.text(
             'A2uiSurfaceView automatically observes surface transitions and renders the appropriate UI: an empty placeholder for SurfaceInitial, a skeleton for SurfaceStreaming, and interactive HTML elements for SurfaceReady.',
           ),
@@ -116,60 +117,60 @@ Component buildSurface(A2uiSurfaceBloc bloc) {
 
       // 3. Standard Component Suite
       section(id: 'standard-components', classes: 'docs-section', [
-        h2([Component.text('Standard Component Suite')]),
-        p([
+        const h2([Component.text('Standard Component Suite')]),
+        const p([
           Component.text(
             'The standard catalog includes DOM-native renderers for all 16 BasicCatalog A2UI components:',
           ),
         ]),
         ul([
-          li([
+          const li([
             strong([Component.text('Text: ')]),
             Component.text(
               'Semantic typography headers (h1-h5), caption, and body text.',
             ),
           ]),
-          li([
+          const li([
             strong([Component.text('Button: ')]),
             Component.text(
               'Interactive actions with strictly allowlisted primary and borderless variants before DOM CSS class interpolation, CheckRule validation gating, and NodeAction execution.',
             ),
           ]),
-          li([
+          const li([
             strong([Component.text('Card: ')]),
             Component.text(
               'Containers with elevation box shadows, radius, and padding.',
             ),
           ]),
-          li([
+          const li([
             strong([Component.text('Column & Row: ')]),
             Component.text(
               'Flexbox layout containers with alignment, distribution, and weighted flex-grow children.',
             ),
           ]),
-          li([
+          const li([
             strong([Component.text('List, Tabs & Modal: ')]),
             Component.text(
               'Scrollable collections, interactive tabbed panels, and accessible dialog overlays.',
             ),
           ]),
           li([
-            strong([Component.text('Icon & Image: ')]),
-            Component.text(
+            const strong([Component.text('Icon & Image: ')]),
+            const Component.text(
               'Semantic icon glyphs and responsive images enforcing ',
             ),
             apiLink(DocSymbol.a2uiImageUrlPolicy),
-            Component.text(
+            const Component.text(
               ' (shared from bloc_signals_genui and re-exported by bloc_signals_genui_jaspr) with alt descriptions and fit styling.',
             ),
           ]),
-          li([
+          const li([
             strong([Component.text('TextField: ')]),
             Component.text(
               'Single-line, multi-line, numeric, and obscured inputs with two-way data model synchronization.',
             ),
           ]),
-          li([
+          const li([
             strong([
               Component.text(
                 'CheckBox, ChoicePicker, Slider & DateTimeInput: ',
@@ -179,12 +180,12 @@ Component buildSurface(A2uiSurfaceBloc bloc) {
               'Two-way bound selection controls, filterable choice pickers, stepped range sliders (clamping min/max to [-1e12, 1e12] and steps to [1, 1000]), and ISO 8601 date/time inputs.',
             ),
           ]),
-          li([
+          const li([
             strong([Component.text('Divider: ')]),
             Component.text('Horizontal or vertical rule separating sections.'),
           ]),
         ]),
-        p([
+        const p([
           Component.text(
             'Property parsing across all Jaspr BasicCatalog components uses safe_prop_parser.dart, guarding asDouble and asInt against non-finite NaN and Infinity numeric or string values. '
             'Pass imagePolicy: to A2uiJasprCatalog.standard(imagePolicy: ...) to customize A2uiImageUrlPolicy (which by default allows only https:// public hosts and blocks http://, loopback, link-local, private/CGNAT/ULA/IPv4-compat/NAT64 networks with allowPrivateNetworks: false, and IPv4 SSRF parser differentials).',
@@ -194,18 +195,20 @@ Component buildSurface(A2uiSurfaceBloc bloc) {
 
       // 4. Custom Component Handlers & A2uiJasprCatalog
       section(id: 'custom-components', classes: 'docs-section', [
-        h2([Component.text('Custom Component Handlers & A2uiJasprCatalog')]),
+        const h2([
+          Component.text('Custom Component Handlers & A2uiJasprCatalog'),
+        ]),
         p([
-          Component.text('Extend '),
+          const Component.text('Extend '),
           apiLink(DocSymbol.a2uiJasprCatalog),
-          Component.text(
+          const Component.text(
             ' to register custom domain components in your catalog:',
           ),
         ]),
         const DocsCodeBlock(
           title: 'custom_catalog_example.dart',
-          language: 'dart',
-          code: '''import 'package:bloc_signals_genui_jaspr/bloc_signals_genui_jaspr.dart';
+          code: '''
+import 'package:bloc_signals_genui_jaspr/bloc_signals_genui_jaspr.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -228,17 +231,17 @@ A2uiJasprCatalog createCustomCatalog() {
       ]),
 
       // 5. Synchronous Form Mutations & Action Dispatch
-      section(id: 'form-actions', classes: 'docs-section', [
+      const section(id: 'form-actions', classes: 'docs-section', [
         h2([Component.text('Synchronous Form Mutations & Action Dispatch')]),
         p([
           Component.text(
             'Form inputs write directly to the surface DataModel with 0ms synchronous latency. Action submissions packaging structured form values and context are dispatched directly to the host bloc:',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'action_dispatch_example.dart',
-          language: 'dart',
-          code: '''import 'package:bloc_signals_genui_jaspr/bloc_signals_genui_jaspr.dart';
+          code: '''
+import 'package:bloc_signals_genui_jaspr/bloc_signals_genui_jaspr.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -255,7 +258,7 @@ Component buildActionButton(A2uiComponentContext ctx) {
   );
 }''',
         ),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.tip,
           title: 'Production Tip',
           children: [
@@ -269,7 +272,7 @@ Component buildActionButton(A2uiComponentContext ctx) {
       ]),
 
       // 6. Styling & Theme Integration
-      section(id: 'styling-themes', classes: 'docs-section', [
+      const section(id: 'styling-themes', classes: 'docs-section', [
         h2([Component.text('Styling & Theme Integration')]),
         p([
           Component.text(

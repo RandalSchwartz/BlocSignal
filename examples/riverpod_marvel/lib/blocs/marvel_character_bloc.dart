@@ -1,7 +1,7 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
-import '../models/marvel_character.dart';
-import '../services/marvel_repository.dart';
+import 'package:riverpod_marvel_example/models/marvel_character.dart';
+import 'package:riverpod_marvel_example/services/marvel_repository.dart';
 
 @immutable
 sealed class MarvelEvent {

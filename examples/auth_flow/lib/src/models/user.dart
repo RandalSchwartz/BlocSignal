@@ -6,13 +6,6 @@ import 'package:flutter/foundation.dart';
 @immutable
 class User {
   const User({required this.id, required this.email, required this.name});
-
-  final String id;
-  final String email;
-  final String name;
-
-  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'name': name};
-
   factory User.fromJson(dynamic json) {
     if (json is Map) {
       return User(
@@ -23,6 +16,12 @@ class User {
     }
     return const User(id: '', email: '', name: '');
   }
+
+  final String id;
+  final String email;
+  final String name;
+
+  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'name': name};
 
   @override
   bool operator ==(Object other) =>

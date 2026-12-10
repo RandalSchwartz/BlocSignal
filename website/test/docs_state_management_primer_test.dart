@@ -19,6 +19,7 @@ void _walkTree(
   onComponent?.call(component);
   if (component is StatelessComponent) {
     final element = component.createElement();
+    // Calling build() directly on StatelessComponent in unit test.
     // ignore: invalid_use_of_protected_member
     final built = component.build(element);
     _walkTree(built, onComponent: onComponent, onDom: onDom);

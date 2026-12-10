@@ -3,12 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:infinite_scroll_mixin_example/main.dart';
 import 'package:infinite_scroll_mixin_example/src/controllers/paginated_posts_controller.dart';
 import 'package:infinite_scroll_mixin_example/src/controllers/paging_scroll_controller.dart';
-import 'package:infinite_scroll_mixin_example/src/models/post.dart';
 
 void main() {
   group('PagingScrollController (Pattern A)', () {
     test('initializes with false and disposes cleanly', () async {
-      final controller = PagingScrollController(threshold: 200.0);
+      final controller = PagingScrollController();
       expect(controller.stateValue, isFalse);
 
       // Disposal should be safe and idempotent
@@ -19,8 +18,10 @@ void main() {
 
     testWidgets('emits true when scroll offset reaches threshold',
         (tester) async {
-      final controller = PagingScrollController(threshold: 200.0);
+      final controller = PagingScrollController();
       final recordedStates = <bool>[];
+      // Testing protected createEffect on CubitSignalMixin.
+      // ignore: invalid_use_of_protected_member
       controller.createEffect(() {
         recordedStates.add(controller.stateValue);
       });

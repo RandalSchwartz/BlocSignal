@@ -1,8 +1,8 @@
+import 'package:auth_flow_example/src/auth/auth_cubit.dart';
+import 'package:auth_flow_example/src/views/home_view.dart';
+import 'package:auth_flow_example/src/views/login_view.dart';
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
-import 'src/auth/auth_cubit.dart';
-import 'src/views/home_view.dart';
-import 'src/views/login_view.dart';
 
 void main() {
   runApp(const AuthFlowApp());

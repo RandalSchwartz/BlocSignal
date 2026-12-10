@@ -407,8 +407,13 @@ void main() {
 class _ConfigurableFakeHttpClient extends _FakeHttpClient {
   _ConfigurableFakeHttpClient(super.response);
 
+  Duration? _connectionTimeout;
+
   @override
-  Duration? connectionTimeout;
+  Duration? get connectionTimeout => _connectionTimeout;
+
+  @override
+  set connectionTimeout(Duration? value) => _connectionTimeout = value;
 }
 
 class _StallingPostUrlHttpClient implements HttpClient {

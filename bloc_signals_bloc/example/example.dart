@@ -1,3 +1,6 @@
+// Prints are used in this example file to demonstrate simple console outputs.
+// ignore_for_file: avoid_print
+
 import 'package:bloc/bloc.dart' as bloc_lib;
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_bloc/bloc_signals_bloc.dart';

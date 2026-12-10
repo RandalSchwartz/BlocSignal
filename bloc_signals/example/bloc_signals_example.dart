@@ -10,13 +10,17 @@ sealed class CounterEvent {}
 class Increment extends CounterEvent {}
 
 /// 2. Implement the BlocSignal
-/// The BLoC holds states of type [int] and receives events of type [CounterEvent].
+/// The BLoC holds states of type [int] and receives events of type
+/// [CounterEvent].
 /// State updates are synchronous and reactive.
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0);
 
   @override
   void onEvent(CounterEvent event) {
+    // Example lifecycle hook.
+    // ignore: discarded_futures
+    super.onEvent(event);
     // Map incoming events to state modifications
     switch (event) {
       case Increment():
@@ -31,21 +35,23 @@ class CounterBloc extends BlocSignal<CounterEvent, int> {
 /// BlocSignals, perfect for analytics, debugging, and tracing.
 class SimpleLogger extends BlocSignalObserver {
   @override
-  void onEvent(BlocSignal<dynamic, dynamic> bloc, Object? event) {
+  void onEvent(BlocSignalBase<dynamic> bloc, Object? event) {
+    super.onEvent(bloc, event);
     print('Logger -> Event received: $event on ${bloc.runtimeType}');
   }
 
   @override
   void onTransition(
-    BlocSignal<dynamic, dynamic> bloc,
+    BlocSignalBase<dynamic> bloc,
     Object? event,
     Object? state,
   ) {
+    super.onTransition(bloc, event, state);
     print('Logger -> State changed to: $state on ${bloc.runtimeType}');
   }
 }
 
-void main() {
+Future<void> main() async {
   // Register the global observer
   BlocSignalObserver.observer = SimpleLogger();
 
@@ -55,11 +61,15 @@ void main() {
   print('Initial State Value: ${bloc.stateValue}'); // Prints: 0
 
   // Adding an event synchronously maps and processes it.
-  // This notifies the observer and updates state in the current execution block.
+  // This notifies the observer and updates state in the current execution
+  // block.
   bloc.add(Increment());
 
-  print('Synchronous Updated State Value: ${bloc.stateValue}'); // Prints: 1
+  print(
+    'Synchronous Updated State Value: ${bloc.stateValue}',
+  ); // Prints: 1
 
-  // Clean up resources, dispose registered effects, and notify lifecycle observers
-  bloc.close();
+  // Clean up resources, dispose registered effects, and notify lifecycle
+  // observers.
+  await bloc.close();
 }

@@ -1,10 +1,9 @@
+import 'package:blocsignal_website/src/components/docs/docs_callout.dart';
+import 'package:blocsignal_website/src/components/docs/docs_code_block.dart';
+import 'package:blocsignal_website/src/components/docs/docs_toc.dart';
 import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
-
-import '../docs_callout.dart';
-import '../docs_code_block.dart';
-import '../docs_toc.dart';
 
 /// Documentation page covering bidirectional Riverpod interop with bloc_signals_riverpod.
 class const DocsPkgRiverpodPage({super.key}) extends StatelessComponent {
@@ -25,7 +24,7 @@ class const DocsPkgRiverpodPage({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return article(classes: 'docs-article', [
-      header(classes: 'docs-article-header', [
+      const header(classes: 'docs-article-header', [
         div(classes: 'docs-badge', [Component.text('📦 Satellite Packages')]),
         h1([Component.text('bloc_signals_riverpod')]),
         p(classes: 'docs-lead', [
@@ -36,7 +35,7 @@ class const DocsPkgRiverpodPage({super.key}) extends StatelessComponent {
       ]),
 
       // 1. Overview & Installation
-      section(id: 'overview-install', classes: 'docs-section', [
+      const section(id: 'overview-install', classes: 'docs-section', [
         h2([Component.text('Overview & Installation')]),
         p([
           Component.text(
@@ -45,7 +44,7 @@ class const DocsPkgRiverpodPage({super.key}) extends StatelessComponent {
             'as standard Riverpod providers with zero boilerplate.',
           ),
         ]),
-        const DocsCodeBlock(
+        DocsCodeBlock(
           title: 'terminal',
           language: 'bash',
           code: 'flutter pub add bloc_signals_riverpod bloc_signals flutter_riverpod',
@@ -54,36 +53,37 @@ class const DocsPkgRiverpodPage({super.key}) extends StatelessComponent {
 
       // 2. Riverpod to BlocSignal
       section(id: 'riverpod-to-bloc', classes: 'docs-section', [
-        h2([
+        const h2([
           Component.text(
             'Riverpod to BlocSignal (.toBlocSignal & Typed Notifier Access)',
           ),
         ]),
         p([
-          Component.text('Convert any Riverpod ProviderListenable into a '),
+          const Component.text(
+            'Convert any Riverpod ProviderListenable into a ',
+          ),
           apiLink(DocSymbol.blocSignalBase),
-          Component.text(' state container using the '),
+          const Component.text(' state container using the '),
           apiLink(
             DocSymbol.providerListenableBlocSignalX,
             label: '.toBlocSignal(ref)',
           ),
-          Component.text(
+          const Component.text(
             ' extension. When adapting NotifierProvider, AsyncNotifierProvider, StreamNotifierProvider, StateNotifierProvider, StateProvider, or @riverpod generated providers, ',
           ),
-          Component.text('the returned '),
+          const Component.text('the returned '),
           apiLink(DocSymbol.riverpodNotifierBlocSignal),
-          Component.text(
+          const Component.text(
             ' provides direct typed access to the underlying Riverpod notifier via the ',
           ),
-          code([Component.text('.notifier')]),
-          Component.text(
+          const code([Component.text('.notifier')]),
+          const Component.text(
             ' property for seamless state mutations (resolving the live notifier dynamically from the container across container.invalidate calls, while RiverpodBlocSignal forwards provider errors to onError):',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/riverpod_bridge.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:bloc_signals_riverpod/bloc_signals_riverpod.dart';
 import 'package:flutter/material.dart';
@@ -115,7 +115,7 @@ class CounterWidget extends ConsumerWidget {
         // Read state reactively as a BlocSignal:
         BlocSignalBuilder<BlocSignalBase<int>, int>(
           bloc: counterBloc,
-          builder: (context, count) => Text('Count: \$count'),
+          builder: (context, count) => Text('Count: $count'),
         ),
         // Mutate the Riverpod notifier directly via typed .notifier:
         ElevatedButton(
@@ -131,24 +131,23 @@ class CounterWidget extends ConsumerWidget {
 
       // 3. BlocSignal to Riverpod
       section(id: 'bloc-to-riverpod', classes: 'docs-section', [
-        h2([Component.text('BlocSignal to Riverpod (.toProvider)')]),
+        const h2([Component.text('BlocSignal to Riverpod (.toProvider)')]),
         p([
-          Component.text('Expose an existing '),
+          const Component.text('Expose an existing '),
           apiLink(DocSymbol.cubitSignal),
-          Component.text(' or '),
+          const Component.text(' or '),
           apiLink(DocSymbol.blocSignal),
-          Component.text(' as a Riverpod NotifierProvider using the '),
+          const Component.text(' as a Riverpod NotifierProvider using the '),
           apiLink(DocSymbol.blocSignalRiverpodX, label: '.toProvider()'),
-          Component.text(' extension. The generated '),
+          const Component.text(' extension. The generated '),
           apiLink(DocSymbol.blocSignalNotifier),
-          Component.text(
+          const Component.text(
             ' exposes typed .cubit and .bloc getters on the notifier, allowing Riverpod widgets to trigger mutations with zero boilerplate (guarding initial build subscriptions and evicting closed autoClose: true entries from the provider cache):',
           ),
         ]),
         const DocsCodeBlock(
           title: 'lib/counter_provider.dart',
-          language: 'dart',
-          code: '''
+          code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_riverpod/bloc_signals_riverpod.dart';
 import 'package:flutter/material.dart';
@@ -174,7 +173,7 @@ class CounterView extends ConsumerWidget {
     return ElevatedButton(
       // Access typed .cubit or .bloc on the notifier for direct mutations:
       onPressed: () => ref.read(counterProvider.notifier).cubit.increment(),
-      child: Text('Count: \$count'),
+      child: Text('Count: $count'),
     );
   }
 }''',
@@ -182,7 +181,7 @@ class CounterView extends ConsumerWidget {
       ]),
 
       // 4. Auto-Disposal & Lifecycle
-      section(id: 'lifecycle-disposal', classes: 'docs-section', [
+      const section(id: 'lifecycle-disposal', classes: 'docs-section', [
         h2([Component.text('Auto-Disposal & Lifecycle Binding')]),
         p([
           Component.text(
@@ -192,7 +191,7 @@ class CounterView extends ConsumerWidget {
             'ProviderContainer directly and manage container closure explicitly.',
           ),
         ]),
-        const DocsCallout(
+        DocsCallout(
           type: CalloutType.important,
           title: 'Preventing Listener Duplication',
           children: [
@@ -207,7 +206,7 @@ class CounterView extends ConsumerWidget {
       ]),
 
       // 5. Riverpod 3 Compatibility
-      section(id: 'version-compatibility', classes: 'docs-section', [
+      const section(id: 'version-compatibility', classes: 'docs-section', [
         h2([Component.text('Riverpod 3 Compatibility')]),
         p([
           Component.text(

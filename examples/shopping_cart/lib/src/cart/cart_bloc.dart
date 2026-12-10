@@ -1,6 +1,6 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
-import '../models/models.dart';
+import 'package:shopping_cart_example/src/models/models.dart';
 
 sealed class CartEvent {
   const CartEvent();

@@ -1,6 +1,6 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:flutter/foundation.dart';
-import '../models/post.dart';
+import 'package:infinite_scroll_example/src/models/post.dart';
 
 sealed class PostsEvent {
   const PostsEvent();
@@ -62,48 +62,63 @@ class PostsState {
 
 class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
   PostsBloc() : super(initialState: const PostsState()) {
-    on<PostsFetched>((event, emit) async {
-      if (stateValue.hasReachedMax) return;
+    on<PostsFetched>(
+      (event, emit) async {
+        if (stateValue.hasReachedMax) return;
 
-      try {
-        if (stateValue.status == PostsStatus.initial) {
+        try {
+          if (stateValue.status == PostsStatus.initial) {
+            final posts = _generatePosts(
+              startIndex: 0,
+              count: 10,
+              query: stateValue.searchQuery,
+            );
+            return emit(
+              stateValue.copyWith(
+                status: PostsStatus.success,
+                posts: posts,
+                hasReachedMax: false,
+              ),
+            );
+          }
+
           final posts = _generatePosts(
-              startIndex: 0, count: 10, query: stateValue.searchQuery);
-          return emit(stateValue.copyWith(
+            startIndex: stateValue.posts.length,
+            count: 10,
+            query: stateValue.searchQuery,
+          );
+
+          emit(
+            posts.isEmpty
+                ? stateValue.copyWith(hasReachedMax: true)
+                : stateValue.copyWith(
+                    status: PostsStatus.success,
+                    posts: [...stateValue.posts, ...posts],
+                    hasReachedMax: stateValue.posts.length + posts.length >= 30,
+                  ),
+          );
+        } on Exception catch (_) {
+          emit(stateValue.copyWith(status: PostsStatus.failure));
+        }
+      },
+      transformer: droppable(),
+    );
+
+    on<PostsSearchChanged>(
+      (event, emit) async {
+        final posts =
+            _generatePosts(startIndex: 0, count: 10, query: event.query);
+        emit(
+          stateValue.copyWith(
             status: PostsStatus.success,
             posts: posts,
             hasReachedMax: false,
-          ));
-        }
-
-        final posts = _generatePosts(
-          startIndex: stateValue.posts.length,
-          count: 10,
-          query: stateValue.searchQuery,
+            searchQuery: event.query,
+          ),
         );
-
-        emit(posts.isEmpty
-            ? stateValue.copyWith(hasReachedMax: true)
-            : stateValue.copyWith(
-                status: PostsStatus.success,
-                posts: [...stateValue.posts, ...posts],
-                hasReachedMax: stateValue.posts.length + posts.length >= 30,
-              ));
-      } on Exception catch (_) {
-        emit(stateValue.copyWith(status: PostsStatus.failure));
-      }
-    }, transformer: droppable());
-
-    on<PostsSearchChanged>((event, emit) async {
-      final posts =
-          _generatePosts(startIndex: 0, count: 10, query: event.query);
-      emit(stateValue.copyWith(
-        status: PostsStatus.success,
-        posts: posts,
-        hasReachedMax: false,
-        searchQuery: event.query,
-      ));
-    }, transformer: restartable());
+      },
+      transformer: restartable(),
+    );
   }
 
   static List<Post> _generatePosts({
@@ -116,7 +131,7 @@ class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
       (i) => Post(
         id: i + 1,
         title:
-            'Post ${i + 1}: ${i % 2 == 0 ? "BlocSignal Reactivity" : "Flutter Architecture"}',
+            'Post ${i + 1}: ${i.isEven ? "BlocSignal Reactivity" : "Flutter Architecture"}',
         body: 'This is the detailed body content for post number ${i + 1}.',
       ),
     );

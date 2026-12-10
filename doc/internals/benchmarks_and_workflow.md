@@ -15,6 +15,8 @@ When authoring or executing performance benchmarks (`package:benchmark_harness` 
 ### B. Flutter Engine Execution Environment Wrapper
 - Benchmark runners that import `package:flutter` UI bindings cannot run via bare `dart run`.
 - Always provide a `flutter test` test wrapper (`test/benchmark_runner_test.dart`) to execute benchmarks under the Flutter engine test environment.
+- Run `(cd benchmarks && flutter test)` to verify the benchmark suite without mutating `benchmarks/RESULTS.md` (writes to a temporary directory by default).
+- Run `(cd benchmarks && flutter test --dart-define=UPDATE_RESULTS=true test/benchmark_runner_test.dart)` to regenerate `benchmarks/RESULTS.md` with updated measurements.
 
 ### C. High-Frequency Benchmark Loops & UI Re-render Decoupling
 - **Decouple Loops from Per-Event `setState`**: In synchronous reactive architectures (`BlocSignal`), firing `add(event)` in a loop executes immediately in the current frame. Avoid attaching raw `.subscribe((_) => setState())` handlers that trigger framework component rebuilds on every individual iteration.

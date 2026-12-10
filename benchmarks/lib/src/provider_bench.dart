@@ -1,38 +1,21 @@
 import 'package:benchmark_harness/benchmark_harness.dart';
+import 'package:flutter/foundation.dart';
 
-/// Counter ChangeNotifier implementation for Provider benchmarks.
-class CounterChangeNotifier() {
+/// Counter [ChangeNotifier] implementation for Provider benchmarks.
+class CounterChangeNotifier extends ChangeNotifier {
   int _count = 0;
-  final List<void Function()> _listeners = [];
 
   /// Retrieves current count.
   int get count => _count;
-
-  /// Registers a listener.
-  void addListener(void Function() listener) {
-    _listeners.add(listener);
-  }
-
-  /// Removes a listener.
-  void removeListener(void Function() listener) {
-    _listeners.remove(listener);
-  }
 
   /// Increments count and notifies listeners.
   void increment() {
     _count++;
     notifyListeners();
   }
-
-  /// Notifies all registered listeners.
-  void notifyListeners() {
-    for (final listener in _listeners) {
-      listener();
-    }
-  }
 }
 
-/// Measures throughput for ChangeNotifier state notifications.
+/// Measures throughput for [ChangeNotifier] state notifications.
 class ProviderThroughputBenchmark() extends BenchmarkBase {
   /// Creates a [ProviderThroughputBenchmark].
   this : super('Provider (ChangeNotifier)');
@@ -51,9 +34,14 @@ class ProviderThroughputBenchmark() extends BenchmarkBase {
       notifier.increment();
     }
   }
+
+  @override
+  void teardown() {
+    notifier.dispose();
+  }
 }
 
-/// Measures throughput for Provider/ChangeNotifier with active listener.
+/// Measures throughput for Provider/[ChangeNotifier] with active listener.
 class ProviderWithListenerBenchmark() extends BenchmarkBase {
   /// Creates a [ProviderWithListenerBenchmark].
   this : super('Provider + Listener');
@@ -61,16 +49,24 @@ class ProviderWithListenerBenchmark() extends BenchmarkBase {
   /// Active notifier instance.
   late CounterChangeNotifier notifier;
   late void Function() _listener;
+  int _listenerCallCount = 0;
+
+  /// Number of times the listener was invoked in the last [run] batch.
+  int get listenerCallCount => _listenerCallCount;
 
   @override
   void setup() {
     notifier = CounterChangeNotifier();
-    _listener = () {};
+    _listenerCallCount = 0;
+    _listener = () {
+      _listenerCallCount++;
+    };
     notifier.addListener(_listener);
   }
 
   @override
   void run() {
+    _listenerCallCount = 0;
     for (var i = 0; i < 1000; i++) {
       notifier.increment();
     }
@@ -78,6 +74,8 @@ class ProviderWithListenerBenchmark() extends BenchmarkBase {
 
   @override
   void teardown() {
-    notifier.removeListener(_listener);
+    notifier
+      ..removeListener(_listener)
+      ..dispose();
   }
 }

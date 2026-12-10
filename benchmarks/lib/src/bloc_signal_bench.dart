@@ -4,10 +4,15 @@ import 'package:benchmark_harness/benchmark_harness.dart';
 import 'package:bloc_signals/bloc_signals.dart';
 
 /// Counter event hierarchy for BlocSignal benchmarks.
-sealed class CounterEvent;
+sealed class CounterEvent {
+  const new();
+}
 
 /// Increment event.
-final class Increment extends CounterEvent;
+final class Increment extends CounterEvent {
+  /// Creates an [Increment] event.
+  const new();
+}
 
 /// Counter BlocSignal implementation.
 final class CounterBlocSignal() extends BlocSignal<CounterEvent, int> {
@@ -42,7 +47,7 @@ class BlocSignalThroughputBenchmark() extends BenchmarkBase {
   @override
   void run() {
     for (var i = 0; i < 1000; i++) {
-      bloc.add(Increment());
+      bloc.add(const Increment());
     }
   }
 
@@ -70,7 +75,7 @@ class BlocSignalWithListenerBenchmark() extends BenchmarkBase {
   @override
   void run() {
     for (var i = 0; i < 1000; i++) {
-      bloc.add(Increment());
+      bloc.add(const Increment());
     }
   }
 

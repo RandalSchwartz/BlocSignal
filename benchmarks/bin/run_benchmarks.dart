@@ -3,12 +3,20 @@ import 'dart:io';
 
 import 'package:benchmark_harness/benchmark_harness.dart';
 import 'package:benchmarks/benchmarks.dart';
+import 'package:flutter/foundation.dart';
 
-class _BenchmarkRunner(final String name, final Object benchmark) {
+/// Runs a single sync or async benchmark and normalizes its score to
+/// microseconds per 1,000 operations.
+@visibleForTesting
+class BenchmarkRunner(final String name, final Object benchmark) {
+  /// Executes [benchmark] and returns normalized microseconds per 1,000 ops.
   Future<double> run() {
     final b = benchmark;
     if (b is BenchmarkBase) {
-      return Future.value(b.measure());
+      // BenchmarkBase.exercise() invokes run() 10 times per measurement,
+      // whereas AsyncBenchmarkBase.exercise() invokes run() once.
+      // Divide by 10 so every benchmark reports microseconds per 1,000 ops.
+      return Future.value(b.measure() / 10.0);
     } else if (b is AsyncBenchmarkBase) {
       return b.measure();
     }
@@ -30,36 +38,29 @@ Future<void> main([List<String> args = const []]) async {
       outputPath = args[++i];
     }
   }
-  final runners = <_BenchmarkRunner>[
-    _BenchmarkRunner(
+  final runners = <BenchmarkRunner>[
+    BenchmarkRunner(
       'Raw Signals (signal.value)',
       RawSignalThroughputBenchmark(),
     ),
-    _BenchmarkRunner('CubitSignal.emit', CubitSignalThroughputBenchmark()),
-    _BenchmarkRunner('BlocSignal.add', BlocSignalThroughputBenchmark()),
-    _BenchmarkRunner(
+    BenchmarkRunner('CubitSignal.emit', CubitSignalThroughputBenchmark()),
+    BenchmarkRunner('BlocSignal.add', BlocSignalThroughputBenchmark()),
+    BenchmarkRunner(
       'BlocSignal + Subscriber',
       BlocSignalWithListenerBenchmark(),
     ),
-    _BenchmarkRunner(
-      'Provider (ChangeNotifier)',
-      ProviderThroughputBenchmark(),
-    ),
-    _BenchmarkRunner('Provider + Listener', ProviderWithListenerBenchmark()),
-    _BenchmarkRunner('Riverpod Notifier', RiverpodThroughputBenchmark()),
-    _BenchmarkRunner('Riverpod + Listener', RiverpodWithListenerBenchmark()),
-    _BenchmarkRunner('Classic Cubit.emit', ClassicCubitThroughputBenchmark()),
-    _BenchmarkRunner(
-      'Classic Bloc.add (Buffer Only)',
+    BenchmarkRunner('Provider (ChangeNotifier)', ProviderThroughputBenchmark()),
+    BenchmarkRunner('Provider + Listener', ProviderWithListenerBenchmark()),
+    BenchmarkRunner('Riverpod Notifier', RiverpodThroughputBenchmark()),
+    BenchmarkRunner('Riverpod + Listener', RiverpodWithListenerBenchmark()),
+    BenchmarkRunner('Classic Cubit.emit', ClassicCubitThroughputBenchmark()),
+    BenchmarkRunner(
+      'Classic Bloc.add (Drained Stream)',
       ClassicBlocThroughputBenchmark(),
     ),
-    _BenchmarkRunner(
-      'Classic Bloc + Listener (Buffer Only)',
+    BenchmarkRunner(
+      'Classic Bloc + Listener (Drained Stream)',
       ClassicBlocWithListenerBenchmark(),
-    ),
-    _BenchmarkRunner(
-      'Classic Bloc (Drained Stream)',
-      ClassicBlocDrainedBenchmark(),
     ),
   ];
 
@@ -89,6 +90,14 @@ Future<void> main([List<String> args = const []]) async {
     ..writeln('| :--- | :---: | :---: | :---: |');
 
   final rawSignalScore = results['Raw Signals (signal.value)'] ?? 1.0;
+  final blocSignalScore = results['BlocSignal.add'] ?? 1.0;
+  final classicBlocScore = results['Classic Bloc.add (Drained Stream)'] ?? 1.0;
+  final classicBlocRatio = (classicBlocScore / rawSignalScore).toStringAsFixed(
+    2,
+  );
+  final blocSignalRatio = (blocSignalScore / rawSignalScore).toStringAsFixed(2);
+  final classicVsBlocSignal = (classicBlocScore / blocSignalScore)
+      .toStringAsFixed(2);
 
   for (final entry in results.entries) {
     final scoreUs = entry.value;
@@ -120,12 +129,13 @@ Future<void> main([List<String> args = const []]) async {
       'queue latency.',
     )
     ..writeln(
-      '2. **Stream Buffering vs Drained Execution**: Classic `package:bloc` '
-      'delegates `add()` onto asynchronous `StreamController` microtask '
-      'queues. Calling `add()` alone only measures buffer insertion time '
-      '(~0.43x raw signal). Once streams are fully drained (`Classic Bloc '
-      '(Drained Stream)`), processing latency reflects actual microtask '
-      'scheduling overhead.',
+      '2. **Asynchronous Stream vs Synchronous Signal Execution**: Classic '
+      '`package:bloc` delegates `add()` onto asynchronous `StreamController` '
+      'microtask queues. Once streams are fully drained (`Classic Bloc.add '
+      '(Drained Stream)`), end-to-end processing latency is '
+      '**${classicBlocRatio}x** raw signal (${classicVsBlocSignal}x '
+      '`BlocSignal.add` at ${blocSignalRatio}x raw signal), reflecting '
+      'microtask scheduling and stream dispatch overhead.',
     )
     ..writeln(
       '3. **Provider / ChangeNotifier vs Signals**: `Provider` '

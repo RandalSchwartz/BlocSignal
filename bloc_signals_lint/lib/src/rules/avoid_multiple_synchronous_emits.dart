@@ -144,6 +144,10 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
           // onAwait flips awaited = true so subsequent sibling emit() calls
           // visited in the same statement are ignored by the !awaited guard in
           // onEmit.
+          //
+          // Asserts are stripped in release mode, so awaits inside an
+          // AssertStatement cannot suspend the helper in release builds.
+          ignoreAssertAwait: true,
           onAwait: () => awaited = true,
           onEmit: (node) {
             if (!awaited && _isEmitOrHelper(node, emittingMethods)) {
@@ -348,8 +352,39 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
       );
     }
 
+    if (stmt is LabeledStatement) {
+      final labels = stmt.labels.map((l) => l.name.lexeme).toSet();
+      final inner = stmt.statement;
+      final afterInner =
+          (inner is ForStatement ||
+              inner is WhileStatement ||
+              inner is DoStatement)
+          ? _analyzeLoop(
+              inner,
+              incomingPaths,
+              emittingMethods,
+              onViolation,
+              labels: labels,
+            )
+          : _analyzeStatement(
+              inner,
+              incomingPaths,
+              emittingMethods,
+              onViolation,
+            );
+      for (final path in afterInner) {
+        if (path.isBroken && labels.contains(path.breakLabel)) {
+          path
+            ..isBroken = false
+            ..isTerminated = false
+            ..breakLabel = null;
+        }
+      }
+      return afterInner;
+    }
+
     if (stmt is IfStatement) {
-      // Evaluate condition expression
+      // Evaluate condition expression and optional pattern `when` guard.
       _evaluateExpression(
         stmt.expression,
         incomingPaths,
@@ -360,7 +395,23 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
       final active = incomingPaths.where((p) => !p.isTerminated).toList();
       if (active.isEmpty) return incomingPaths;
 
-      final thenInput = active.map((p) => p.clone()).toList();
+      final whenExpr = stmt.caseClause?.guardedPattern.whenClause?.expression;
+      final List<_PathState> thenInput;
+      final List<_PathState> elseBase;
+      if (whenExpr != null) {
+        final whenPaths = active.map((p) => p.clone()).toList();
+        _evaluateExpression(whenExpr, whenPaths, emittingMethods, onViolation);
+        thenInput = whenPaths;
+        // Pattern match failure bypasses `whenExpr`; `whenExpr` returning
+        // false enters `else` / fallthrough with `whenPaths`.
+        elseBase = _deduplicatePaths(
+          [...active, ...whenPaths].map((p) => p.clone()).toList(),
+        );
+      } else {
+        thenInput = active.map((p) => p.clone()).toList();
+        elseBase = active.map((p) => p.clone()).toList();
+      }
+
       final afterThen = _analyzeStatement(
         stmt.thenStatement,
         thenInput,
@@ -369,18 +420,17 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
       );
 
       final elseStatement = stmt.elseStatement;
-      List<_PathState> afterElse;
+      final List<_PathState> afterElse;
       if (elseStatement != null) {
-        final elseInput = active.map((p) => p.clone()).toList();
         afterElse = _analyzeStatement(
           elseStatement,
-          elseInput,
+          elseBase,
           emittingMethods,
           onViolation,
         );
       } else {
         // Condition was false, so execution continues along current state
-        afterElse = active.map((p) => p.clone()).toList();
+        afterElse = elseBase;
       }
 
       return _deduplicatePaths([...afterThen, ...afterElse]);
@@ -418,12 +468,61 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
       var merged = _deduplicatePaths([...afterTry, ...catchPaths]);
       final finallyBlock = stmt.finallyBlock;
       if (finallyBlock != null) {
-        merged = _analyzeStatement(
-          finallyBlock,
-          merged,
-          emittingMethods,
-          onViolation,
-        );
+        final terminatedMerged = merged.where((p) => p.isTerminated).toList();
+        if (terminatedMerged.isEmpty) {
+          merged = _analyzeStatement(
+            finallyBlock,
+            merged,
+            emittingMethods,
+            onViolation,
+          );
+        } else {
+          final reportedNodes = <AstNode>{};
+          void reportOnce(AstNode node) {
+            if (reportedNodes.add(node)) {
+              onViolation(node);
+            }
+          }
+
+          final nextMerged = <_PathState>[];
+          final activeMerged = merged.where((p) => !p.isTerminated).toList();
+          if (activeMerged.isNotEmpty) {
+            nextMerged.addAll(
+              _analyzeStatement(
+                finallyBlock,
+                activeMerged,
+                emittingMethods,
+                reportOnce,
+              ),
+            );
+          }
+          for (final path in terminatedMerged) {
+            final clone = path.clone()
+              ..isTerminated = false
+              ..isBroken = false
+              ..isContinued = false
+              ..breakLabel = null
+              ..continueLabel = null;
+            final afterFinally = _analyzeStatement(
+              finallyBlock,
+              [clone],
+              emittingMethods,
+              reportOnce,
+            );
+            for (final out in afterFinally) {
+              if (!out.isTerminated) {
+                out
+                  ..isTerminated = true
+                  ..isBroken = path.isBroken
+                  ..isContinued = path.isContinued
+                  ..breakLabel = path.breakLabel
+                  ..continueLabel = path.continueLabel;
+              }
+              nextMerged.add(out);
+            }
+          }
+          merged = _deduplicatePaths(nextMerged);
+        }
       }
       return merged;
     }
@@ -447,13 +546,36 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
       }
 
       final casePaths = <_PathState>[];
+      var carryOver = <_PathState>[];
+      var fallthroughBase = active;
       var hasDefault = false;
 
       for (final member in stmt.members) {
         if (member is SwitchDefault) {
           hasDefault = true;
         }
-        final memberInput = active.map((p) => p.clone()).toList();
+        final memberEntry = fallthroughBase.map((p) => p.clone()).toList();
+        if (member is SwitchPatternCase) {
+          final whenExpr = member.guardedPattern.whenClause?.expression;
+          if (whenExpr != null) {
+            _evaluateExpression(
+              whenExpr,
+              memberEntry,
+              emittingMethods,
+              onViolation,
+            );
+            fallthroughBase = _deduplicatePaths([
+              ...fallthroughBase,
+              ...memberEntry.map((p) => p.clone()),
+            ]);
+          }
+        }
+        final memberInput = _deduplicatePaths([...memberEntry, ...carryOver]);
+        if (member.statements.isEmpty) {
+          carryOver = memberInput;
+          continue;
+        }
+        carryOver = <_PathState>[];
         var afterMember = _analyzeStatements(
           member.statements,
           memberInput,
@@ -495,7 +617,7 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         }
 
         for (final path in afterMember) {
-          if (path.isBroken) {
+          if (path.isBroken && path.breakLabel == null) {
             path
               ..isBroken = false
               ..isTerminated = false;
@@ -504,18 +626,24 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
         casePaths.addAll(afterMember);
       }
 
+      if (carryOver.isNotEmpty) {
+        casePaths.addAll(carryOver);
+      }
+
       if (!hasDefault) {
-        casePaths.addAll(active.map((p) => p.clone()));
+        casePaths.addAll(fallthroughBase.map((p) => p.clone()));
       }
 
       return _deduplicatePaths(casePaths);
     }
 
     if (stmt is BreakStatement) {
+      final labelName = stmt.label?.name.lexeme;
       for (final path in incomingPaths) {
         path
           ..isTerminated = true
-          ..isBroken = true;
+          ..isBroken = true
+          ..breakLabel = labelName;
       }
       return incomingPaths;
     }
@@ -532,89 +660,7 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
     }
 
     if (stmt is ForStatement || stmt is WhileStatement || stmt is DoStatement) {
-      final isAwaitFor = stmt is ForStatement && stmt.awaitKeyword != null;
-      final Statement body;
-      if (stmt is ForStatement) {
-        final parts = stmt.forLoopParts;
-        if (parts is ForEachParts) {
-          _evaluateExpression(
-            parts.iterable,
-            incomingPaths,
-            emittingMethods,
-            onViolation,
-          );
-        }
-        body = stmt.body;
-      } else if (stmt is WhileStatement) {
-        body = stmt.body;
-      } else {
-        body = (stmt as DoStatement).body;
-      }
-
-      // For `await for`, `await stream.moveNext()` suspends before the first
-      // iteration, so non-terminated paths enter the body with hasEmitted
-      // cleared.
-      final hasActiveIncoming = incomingPaths.any((p) => !p.isTerminated);
-      final loopEntryPaths = _deduplicatePaths(
-        incomingPaths.map((p) {
-          final clone = p.clone();
-          if (isAwaitFor && !clone.isTerminated) {
-            clone.hasEmitted = false;
-          }
-          return clone;
-        }).toList(),
-      );
-
-      // Simulate iteration 1
-      final afterIter1 = _analyzeStatement(
-        body,
-        loopEntryPaths,
-        emittingMethods,
-        onViolation,
-      );
-
-      for (final path in afterIter1) {
-        if (path.isContinued) {
-          path
-            ..isContinued = false
-            ..isTerminated = false
-            ..continueLabel = null;
-        }
-      }
-
-      // Simulate iteration 2 to catch loops repeating synchronous emits.
-      // Only paths that neither terminated (for example return) nor broke
-      // (break) will execute a second iteration.
-      final activeIter1 = _deduplicatePaths(
-        afterIter1.where((p) => !p.isTerminated && !p.isBroken).map((p) {
-          final clone = p.clone();
-          if (isAwaitFor) {
-            clone.hasEmitted = false;
-          }
-          return clone;
-        }).toList(),
-      );
-      if (activeIter1.isNotEmpty) {
-        _analyzeStatement(body, activeIter1, emittingMethods, onViolation);
-      }
-
-      for (final path in afterIter1) {
-        if (path.isBroken) {
-          path
-            ..isBroken = false
-            ..isTerminated = false;
-        } else if (isAwaitFor && !path.isTerminated) {
-          // Normal or `continue` loop exit awaits `moveNext()`, clearing
-          // prior synchronous emission state.
-          path.hasEmitted = false;
-        }
-      }
-
-      if (isAwaitFor && hasActiveIncoming) {
-        afterIter1.add(_PathState());
-      }
-
-      return _deduplicatePaths(afterIter1);
+      return _analyzeLoop(stmt, incomingPaths, emittingMethods, onViolation);
     }
 
     if (stmt is ReturnStatement) {
@@ -641,22 +687,324 @@ class AvoidMultipleSynchronousEmits extends AnalysisRule {
       return incomingPaths;
     }
 
+    if (stmt is YieldStatement) {
+      _evaluateExpression(
+        stmt.expression,
+        incomingPaths,
+        emittingMethods,
+        onViolation,
+      );
+      return incomingPaths;
+    }
+
+    if (stmt is AssertStatement) {
+      final debugPaths = incomingPaths.map((p) => p.clone()).toList();
+      _evaluateExpression(
+        stmt.condition,
+        debugPaths,
+        emittingMethods,
+        onViolation,
+      );
+      final message = stmt.message;
+      if (message != null) {
+        _evaluateExpression(
+          message,
+          debugPaths.map((p) => p.clone()).toList(),
+          emittingMethods,
+          onViolation,
+        );
+      }
+      return _deduplicatePaths([...incomingPaths, ...debugPaths]);
+    }
+
     if (stmt is VariableDeclarationStatement) {
-      for (final variable in stmt.variables.variables) {
-        final init = variable.initializer;
-        if (init != null) {
+      _evaluateVariableDeclarationList(
+        stmt.variables,
+        incomingPaths,
+        emittingMethods,
+        onViolation,
+      );
+      return incomingPaths;
+    }
+
+    if (stmt is PatternVariableDeclarationStatement) {
+      _evaluateExpression(
+        stmt.declaration.expression,
+        incomingPaths,
+        emittingMethods,
+        onViolation,
+      );
+      return incomingPaths;
+    }
+
+    return incomingPaths;
+  }
+
+  static void _evaluateVariableDeclarationList(
+    VariableDeclarationList variables,
+    List<_PathState> paths,
+    Set<String> emittingMethods,
+    void Function(AstNode node) onViolation,
+  ) {
+    for (final variable in variables.variables) {
+      final init = variable.initializer;
+      if (init != null) {
+        _evaluateExpression(init, paths, emittingMethods, onViolation);
+      }
+    }
+  }
+
+  static void _evaluateForPartsInitializer(
+    ForParts parts,
+    List<_PathState> paths,
+    Set<String> emittingMethods,
+    void Function(AstNode node) onViolation,
+  ) {
+    switch (parts) {
+      case ForPartsWithDeclarations(:final variables):
+        _evaluateVariableDeclarationList(
+          variables,
+          paths,
+          emittingMethods,
+          onViolation,
+        );
+      case ForPartsWithExpression(:final initialization):
+        if (initialization != null) {
           _evaluateExpression(
-            init,
-            incomingPaths,
+            initialization,
+            paths,
+            emittingMethods,
+            onViolation,
+          );
+        }
+      case ForPartsWithPattern(:final variables):
+        _evaluateExpression(
+          variables.expression,
+          paths,
+          emittingMethods,
+          onViolation,
+        );
+    }
+  }
+
+  static List<_PathState> _analyzeLoop(
+    Statement stmt,
+    List<_PathState> incomingPaths,
+    Set<String> emittingMethods,
+    void Function(AstNode node) onViolation, {
+    Set<String> labels = const {},
+  }) {
+    final isAwaitFor = stmt is ForStatement && stmt.awaitKeyword != null;
+    final isDoWhile = stmt is DoStatement;
+    final isForEach = stmt is ForStatement && stmt.forLoopParts is ForEachParts;
+    final Statement body;
+    Expression? condition;
+    NodeList<Expression>? updaters;
+
+    if (stmt is ForStatement) {
+      final parts = stmt.forLoopParts;
+      if (parts is ForEachParts) {
+        _evaluateExpression(
+          parts.iterable,
+          incomingPaths,
+          emittingMethods,
+          onViolation,
+        );
+      } else if (parts is ForParts) {
+        _evaluateForPartsInitializer(
+          parts,
+          incomingPaths,
+          emittingMethods,
+          onViolation,
+        );
+        condition = parts.condition;
+        updaters = parts.updaters;
+      }
+      body = stmt.body;
+    } else if (stmt is WhileStatement) {
+      condition = stmt.condition;
+      body = stmt.body;
+    } else {
+      final doStmt = stmt as DoStatement;
+      condition = doStmt.condition;
+      body = doStmt.body;
+    }
+
+    if (!isDoWhile && condition != null) {
+      _evaluateExpression(
+        condition,
+        incomingPaths,
+        emittingMethods,
+        onViolation,
+      );
+    }
+
+    final canExitViaCondition =
+        isForEach ||
+        (condition != null &&
+            !(condition is BooleanLiteral && condition.value));
+    final canSkipLoop = !isAwaitFor && !isDoWhile && canExitViaCondition;
+    final zeroIterationPaths = canSkipLoop
+        ? incomingPaths
+              .where((p) => !p.isTerminated)
+              .map((p) => p.clone())
+              .toList()
+        : const <_PathState>[];
+
+    // For `await for`, `await stream.moveNext()` suspends before the first
+    // iteration, so non-terminated paths enter the body with hasEmitted
+    // cleared.
+    final hasActiveIncoming = incomingPaths.any((p) => !p.isTerminated);
+    final loopEntryPaths = _deduplicatePaths(
+      incomingPaths.map((p) {
+        final clone = p.clone();
+        if (isAwaitFor && !clone.isTerminated) {
+          clone.hasEmitted = false;
+        }
+        return clone;
+      }).toList(),
+    );
+
+    // Simulate iteration 1
+    final afterIter1 = _analyzeStatement(
+      body,
+      loopEntryPaths,
+      emittingMethods,
+      onViolation,
+    );
+
+    for (final path in afterIter1) {
+      if (path.isContinued &&
+          (path.continueLabel == null || labels.contains(path.continueLabel))) {
+        path
+          ..isContinued = false
+          ..isTerminated = false
+          ..continueLabel = null;
+      }
+    }
+
+    // Only paths that neither terminated (for example return) nor broke
+    // (break) will evaluate updaters/condition and execute a second iteration.
+    final continuingPaths = _deduplicatePaths(
+      afterIter1.where((p) => !p.isTerminated && !p.isBroken).map((p) {
+        final clone = p.clone();
+        if (isAwaitFor) {
+          clone.hasEmitted = false;
+        }
+        return clone;
+      }).toList(),
+    );
+
+    var afterIter2 = const <_PathState>[];
+    if (continuingPaths.isNotEmpty) {
+      if (updaters != null) {
+        for (final updater in updaters) {
+          _evaluateExpression(
+            updater,
+            continuingPaths,
             emittingMethods,
             onViolation,
           );
         }
       }
-      return incomingPaths;
+      if (condition != null) {
+        _evaluateExpression(
+          condition,
+          continuingPaths,
+          emittingMethods,
+          onViolation,
+        );
+      }
+      afterIter2 = _analyzeStatement(
+        body,
+        _deduplicatePaths(continuingPaths.map((p) => p.clone()).toList()),
+        emittingMethods,
+        onViolation,
+      );
+      if (!isAwaitFor) {
+        for (final path in afterIter2) {
+          if (path.isContinued &&
+              (path.continueLabel == null ||
+                  labels.contains(path.continueLabel))) {
+            path
+              ..isContinued = false
+              ..isTerminated = false
+              ..continueLabel = null;
+          }
+        }
+        final iter2Continuing = _deduplicatePaths(
+          afterIter2
+              .where((p) => !p.isTerminated && !p.isBroken)
+              .map((p) => p.clone())
+              .toList(),
+        );
+        if (iter2Continuing.isNotEmpty) {
+          if (updaters != null) {
+            for (final updater in updaters) {
+              _evaluateExpression(
+                updater,
+                iter2Continuing,
+                emittingMethods,
+                onViolation,
+              );
+            }
+          }
+          if (isDoWhile && condition != null) {
+            _evaluateExpression(
+              condition,
+              iter2Continuing,
+              emittingMethods,
+              onViolation,
+            );
+          }
+        }
+      }
     }
 
-    return incomingPaths;
+    final exitPaths = <_PathState>[];
+    for (final path in afterIter1) {
+      if (path.isBroken &&
+          (path.breakLabel == null || labels.contains(path.breakLabel))) {
+        path
+          ..isBroken = false
+          ..isTerminated = false
+          ..breakLabel = null;
+        exitPaths.add(path);
+      } else if (path.isTerminated) {
+        exitPaths.add(path);
+      } else if (isAwaitFor) {
+        // Normal or `continue` loop exit awaits `moveNext()`, clearing
+        // prior synchronous emission state.
+        path.hasEmitted = false;
+        exitPaths.add(path);
+      }
+    }
+    for (final path in afterIter2) {
+      if (path.isBroken &&
+          (path.breakLabel == null || labels.contains(path.breakLabel))) {
+        path
+          ..isBroken = false
+          ..isTerminated = false
+          ..breakLabel = null;
+        exitPaths.add(path);
+      } else if (path.isTerminated &&
+          !(isAwaitFor &&
+              path.isContinued &&
+              (path.continueLabel == null ||
+                  labels.contains(path.continueLabel)))) {
+        exitPaths.add(path);
+      }
+    }
+    if (!isAwaitFor) {
+      exitPaths.addAll(zeroIterationPaths);
+      if (canExitViaCondition) {
+        exitPaths.addAll(continuingPaths);
+      }
+    } else if (hasActiveIncoming) {
+      exitPaths.add(_PathState());
+    }
+
+    return _deduplicatePaths(exitPaths);
   }
 
   /// Computes the path states a `catch` clause starts from.
@@ -785,6 +1133,7 @@ class _PathState {
     this.isTerminated = false,
     this.isBroken = false,
     this.isContinued = false,
+    this.breakLabel,
     this.continueLabel,
   });
 
@@ -792,6 +1141,7 @@ class _PathState {
   bool isTerminated;
   bool isBroken;
   bool isContinued;
+  String? breakLabel;
   String? continueLabel;
 
   _PathState clone() => _PathState(
@@ -799,6 +1149,7 @@ class _PathState {
     isTerminated: isTerminated,
     isBroken: isBroken,
     isContinued: isContinued,
+    breakLabel: breakLabel,
     continueLabel: continueLabel,
   );
 
@@ -812,6 +1163,7 @@ class _PathState {
           isTerminated == other.isTerminated &&
           isBroken == other.isBroken &&
           isContinued == other.isContinued &&
+          breakLabel == other.breakLabel &&
           continueLabel == other.continueLabel;
 
   @override
@@ -822,6 +1174,7 @@ class _PathState {
     isTerminated,
     isBroken,
     isContinued,
+    breakLabel,
     continueLabel,
   );
 }
@@ -836,6 +1189,13 @@ class _AwaitDetector extends RecursiveAstVisitor<void> {
   @override
   void visitFunctionExpression(FunctionExpression node) {
     // Awaits inside a nested closure do not suspend the enclosing path.
+    return;
+  }
+
+  @override
+  void visitAssertStatement(AssertStatement node) {
+    // Asserts are stripped in release mode and cannot be relied upon as a
+    // suspension boundary for surrounding try/catch blocks.
     return;
   }
 
@@ -872,12 +1232,25 @@ class _LinearAstVisitor extends RecursiveAstVisitor<void> {
     required this.onEmit,
     this.onConditional,
     this.onSwitchExpression,
+    this.ignoreAssertAwait = false,
   });
 
   final void Function() onAwait;
   final void Function(AstNode node) onEmit;
   final void Function(ConditionalExpression node)? onConditional;
   final void Function(SwitchExpression node)? onSwitchExpression;
+  final bool ignoreAssertAwait;
+  var _assertDepth = 0;
+
+  @override
+  void visitAssertStatement(AssertStatement node) {
+    _assertDepth++;
+    try {
+      super.visitAssertStatement(node);
+    } finally {
+      _assertDepth--;
+    }
+  }
 
   @override
   void visitFunctionExpression(FunctionExpression node) {
@@ -907,7 +1280,9 @@ class _LinearAstVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitAwaitExpression(AwaitExpression node) {
     node.expression.accept(this);
-    onAwait();
+    if (!ignoreAssertAwait || _assertDepth == 0) {
+      onAwait();
+    }
   }
 
   @override

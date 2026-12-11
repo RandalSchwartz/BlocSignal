@@ -135,7 +135,7 @@ const List<PackageItem> _allPackages = [
   PackageItem(
     name: 'bloc_signals_lint',
     version: '2.1.1',
-    desc: 'Analyzer plugin with 29 static analysis lint rules and 17 automated IDE quick-fixes.',
+    desc: 'Analyzer plugin with 30 static analysis lint rules and 17 automated IDE quick-fixes.',
     icon: '🛡️',
     category: 'DevTools & Tooling',
     pubUrl: 'https://pub.dev/packages/bloc_signals_lint',

@@ -29,6 +29,7 @@ All rules are **enabled by default** once `bloc_signals_lint` is configured unde
 | **`require_hydrated_mixin_init`** | Warning | Requires classes mixing in `HydratedMixin` with `CubitSignalMixin` or `BlocSignalMixin` to call `hydrate()` in constructors. | `Cmd+.` -> Add `hydrate();` |
 | **`avoid_unmanaged_signal_subscription`** | Warning | Flags discarded `ReadonlySignal.subscribe(...)` calls whose cleanup closure is not retained. | — |
 | **`avoid_shadow_state_fields`** | Warning | Flags mutable fields and writable `Signal` fields inside `BlocSignal` or `CubitSignal` containers. | — |
+| **`avoid_event_in_constructor`** | Warning | Flags `add()`, `emit()`, and async helper calls directly inside `BlocSignal` or `CubitSignal` constructors. | — |
 
 ### Flutter UI Rules
 

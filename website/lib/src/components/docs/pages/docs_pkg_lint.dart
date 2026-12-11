@@ -31,7 +31,7 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
         h2([Component.text('Overview & Installation')]),
         p([
           Component.text(
-            'The bloc_signals_lint package is an official Dart analyzer plugin (built on analysis_server_plugin) providing 29 specialized analyzer rules. '
+            'The bloc_signals_lint package is an official Dart analyzer plugin (built on analysis_server_plugin) providing 30 specialized analyzer rules. '
             'It detects dangerous runtime pitfalls—such as emitting states during widget build cycles, omitting mixin initializers, or unmanaged signal effects—directly in VS Code, Android Studio, and dart analyze with one-click automated quick-fixes.',
           ),
         ]),
@@ -322,6 +322,21 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
                 td([
                   Component.text(
                     'Flags mutable fields and writable Signal fields inside BlocSignal or CubitSignal containers.',
+                  ),
+                ]),
+              ]),
+              tr([
+                td([
+                  code([Component.text('avoid_event_in_constructor')]),
+                ]),
+                td([
+                  span(classes: 'badge badge-warning', [
+                    Component.text('WARNING'),
+                  ]),
+                ]),
+                td([
+                  Component.text(
+                    'Flags add(), emit(), and async helper calls directly inside BlocSignal or CubitSignal constructors.',
                   ),
                 ]),
               ]),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_flutter/src/bloc_signal_provider.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -267,6 +268,10 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
   bool _detachedByTakeWhile = false;
   bool _isActive = true;
   bool _hasPendingUpdate = false;
+  int _dispatchGeneration = 0;
+  bool _postFrameDispatchScheduled = false;
+  bool _isDrainingPostFrameDispatches = false;
+  final List<({S previous, S current})> _pendingDispatches = [];
 
   void _validateDurations() {
     if (widget.debounce != null && widget.debounce!.isNegative) {
@@ -299,11 +304,68 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
     _pendingCurrent = null;
   }
 
+  void _clearPendingDispatches() {
+    _dispatchGeneration++;
+    _postFrameDispatchScheduled = false;
+    _pendingDispatches.clear();
+  }
+
   void _detach() {
     _isDetached = true;
+    _clearPendingDispatches();
     _cancelRateLimit();
     _cleanup?.call();
     _cleanup = null;
+  }
+
+  void _scheduleDispatch(
+    S previous,
+    S current, {
+    Duration? throttleDuration,
+  }) {
+    if (_isDrainingPostFrameDispatches ||
+        SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.persistentCallbacks ||
+        (WidgetsBinding.instance.buildOwner?.debugBuilding ?? false)) {
+      _pendingDispatches.add((previous: previous, current: current));
+      if (_isDrainingPostFrameDispatches || _postFrameDispatchScheduled) {
+        return;
+      }
+      _postFrameDispatchScheduled = true;
+      final token = _dispatchGeneration;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (token != _dispatchGeneration) return;
+        _postFrameDispatchScheduled = false;
+        _isDrainingPostFrameDispatches = true;
+        try {
+          while (_pendingDispatches.isNotEmpty &&
+              token == _dispatchGeneration &&
+              mounted &&
+              _isActive &&
+              !_isDetached) {
+            final entry = _pendingDispatches.removeAt(0);
+            final effectiveThrottle =
+                widget.debounce == null ? widget.throttle : null;
+            if (effectiveThrottle != null &&
+                (_rateLimitTimer?.isActive ?? false)) {
+              continue;
+            }
+            _dispatch(
+              entry.previous,
+              entry.current,
+              throttleDuration: effectiveThrottle,
+            );
+          }
+        } finally {
+          _isDrainingPostFrameDispatches = false;
+          if (token == _dispatchGeneration) {
+            _pendingDispatches.clear();
+          }
+        }
+      });
+    } else {
+      _dispatch(previous, current, throttleDuration: throttleDuration);
+    }
   }
 
   void _dispatch(S previous, S current, {Duration? throttleDuration}) {
@@ -338,6 +400,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
     _cleanup?.call();
     _cleanup = null;
     _hasPendingUpdate = false;
+    _clearPendingDispatches();
     if (_isDetached ||
         (widget.take != null && _invocationCount >= widget.take!)) {
       _isDetached = true;
@@ -395,7 +458,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
               final throttleDuration = widget.throttle;
               if (throttleDuration != null) {
                 if (_rateLimitTimer?.isActive ?? false) return;
-                _dispatch(
+                _scheduleDispatch(
                   previous,
                   currentState,
                   throttleDuration: throttleDuration,
@@ -403,7 +466,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
                 return;
               }
 
-              _dispatch(previous, currentState);
+              _scheduleDispatch(previous, currentState);
             }
           }
         });

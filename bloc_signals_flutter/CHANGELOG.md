@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Fix (flutter)**: Defer `setState(() {})` and listener `_dispatch(...)` to post-frame callbacks when emissions occur during `SchedulerPhase.persistentCallbacks` or `BuildOwner.debugBuilding` in `BlocSignalBuilder`, `BlocSignalSelector`, and `BlocSignalListener` (#583).
 - **Fix (provider)**: Defer `markNeedsBuild()` to a post-frame callback when a `_SelectSubscription` emits during `SchedulerPhase.persistentCallbacks` or `BuildOwner.debugBuilding` (such as sibling `deactivate()` during `GlobalKey` reparenting) (#574).
 
 ## 1.6.1

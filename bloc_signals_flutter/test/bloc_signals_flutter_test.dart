@@ -4,6 +4,7 @@ import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 // Preserves sdk: ^3.5.0 compatibility on Flutter <3.47.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -2879,6 +2880,594 @@ void main() {
         },
       );
     });
+
+    group(
+        '(Issue #583) Post-frame deferral during locked frames & debugBuilding',
+        () {
+      testWidgets(
+        '(Issue #583) [mutator, probe] sibling deactivate on unmount does '
+        'not throw or invoke unmounted listener',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var listenerCalls = 0;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  _Issue552DeactivateMutator(
+                    onDeactivate: () {
+                      cubit
+                        ..increment()
+                        ..increment();
+                    },
+                    child: const SizedBox.shrink(),
+                  ),
+                  BlocSignalBuilder<CounterCubit, int>(
+                    bloc: cubit,
+                    builder: (context, state) => Text('B:$state'),
+                  ),
+                  BlocSignalSelector<CounterCubit, int, int>(
+                    bloc: cubit,
+                    selector: (state) => state,
+                    builder: (context, value) => Text('S:$value'),
+                  ),
+                  BlocSignalListener<CounterCubit, int>(
+                    bloc: cubit,
+                    listener: (context, state) => listenerCalls++,
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          expect(find.text('B:0'), findsOneWidget);
+          expect(find.text('S:0'), findsOneWidget);
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(listenerCalls, equals(0));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583) [mutator, probe] GlobalKey reparenting reconciles '
+        'BlocSignalBuilder, BlocSignalSelector, and BlocSignalListener',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          final builderKey = GlobalKey();
+          final selectorKey = GlobalKey();
+          final listenerKey = GlobalKey();
+          final transitions = <(int, int)>[];
+
+          final builderWidget = BlocSignalBuilder<CounterCubit, int>(
+            key: builderKey,
+            bloc: cubit,
+            builder: (context, state) => Text('B:$state'),
+          );
+          final selectorWidget = BlocSignalSelector<CounterCubit, int, int>(
+            key: selectorKey,
+            bloc: cubit,
+            selector: (state) => state,
+            builder: (context, value) => Text('S:$value'),
+          );
+          final listenerWidget =
+              BlocSignalListener<CounterCubit, int>.transition(
+            key: listenerKey,
+            bloc: cubit,
+            listener: (context, prev, curr) => transitions.add((prev, curr)),
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  _Issue552DeactivateMutator(
+                    onDeactivate: cubit.increment,
+                    child: const SizedBox.shrink(),
+                  ),
+                  builderWidget,
+                  selectorWidget,
+                  listenerWidget,
+                ],
+              ),
+            ),
+          );
+
+          expect(find.text('B:0'), findsOneWidget);
+          expect(find.text('S:0'), findsOneWidget);
+          expect(transitions, isEmpty);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Row(
+                children: [
+                  builderWidget,
+                  selectorWidget,
+                  listenerWidget,
+                ],
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(tester.takeException(), isNull);
+          expect(find.text('B:1'), findsOneWidget);
+          expect(find.text('S:1'), findsOneWidget);
+          expect(transitions, equals([(0, 1)]));
+
+          cubit.increment();
+          await tester.pump();
+
+          expect(find.text('B:2'), findsOneWidget);
+          expect(find.text('S:2'), findsOneWidget);
+          expect(transitions, equals([(0, 1), (1, 2)]));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583) coalesces rebuilds and defers listener dispatch when '
+        'emitting during debugBuilding == true',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var shouldEmitInBuild = false;
+          var builderBuilds = 0;
+          var selectorBuilds = 0;
+          final transitions = <(int, int)>[];
+          final throttledCalls = <int>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  _Issue583BuildMutator(
+                    onBuild: () {
+                      if (shouldEmitInBuild) {
+                        shouldEmitInBuild = false;
+                        cubit
+                          ..increment()
+                          ..increment();
+                      }
+                    },
+                  ),
+                  BlocSignalBuilder<CounterCubit, int>(
+                    bloc: cubit,
+                    builder: (context, state) {
+                      builderBuilds++;
+                      return Text('B:$state');
+                    },
+                  ),
+                  BlocSignalSelector<CounterCubit, int, int>(
+                    bloc: cubit,
+                    selector: (state) => state,
+                    builder: (context, value) {
+                      selectorBuilds++;
+                      return Text('S:$value');
+                    },
+                  ),
+                  BlocSignalListener<CounterCubit, int>.transition(
+                    bloc: cubit,
+                    listener: (context, prev, curr) =>
+                        transitions.add((prev, curr)),
+                  ),
+                  BlocSignalListener<CounterCubit, int>.throttle(
+                    bloc: cubit,
+                    duration: const Duration(milliseconds: 200),
+                    listener: (context, state) => throttledCalls.add(state),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          expect(builderBuilds, equals(1));
+          expect(selectorBuilds, equals(1));
+          expect(SchedulerBinding.instance.schedulerPhase, SchedulerPhase.idle);
+
+          // Mark mutator dirty and drive buildScope directly while
+          // SchedulerPhase is idle and buildOwner.debugBuilding is true.
+          shouldEmitInBuild = true;
+          tester.element(find.byType(_Issue583BuildMutator)).markNeedsBuild();
+          tester.binding.buildOwner!
+            ..buildScope(tester.binding.rootElement!)
+            ..finalizeTree();
+
+          // Deferred until post-frame callback.
+          expect(transitions, isEmpty);
+          expect(throttledCalls, isEmpty);
+
+          await tester.pump();
+
+          expect(transitions, equals([(0, 1), (1, 2)]));
+          expect(throttledCalls, equals([1]));
+
+          await tester.pump();
+
+          expect(tester.takeException(), isNull);
+          expect(find.text('B:2'), findsOneWidget);
+          expect(find.text('S:2'), findsOneWidget);
+          expect(builderBuilds, equals(2));
+          expect(selectorBuilds, equals(2));
+
+          // Advance past throttle timer so no pending timer remains.
+          await tester.pump(const Duration(milliseconds: 250));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583: BLOCKER-1) swapping bloc during locked frame cancels '
+        'old bloc queued dispatches and delivers new bloc dispatches',
+        (tester) async {
+          final cubit1 = CounterCubit();
+          final cubit2 = CounterCubit();
+          addTearDown(cubit1.close);
+          addTearDown(cubit2.close);
+          var swapped = false;
+          final transitions = <(int, int)>[];
+          late VoidCallback triggerSwap;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: StatefulBuilder(
+                builder: (context, setState) {
+                  triggerSwap = () => setState(() => swapped = true);
+                  if (swapped) {
+                    cubit1.increment();
+                  }
+                  return Column(
+                    children: [
+                      BlocSignalListener<CounterCubit, int>.transition(
+                        bloc: swapped ? cubit2 : cubit1,
+                        listener: (context, prev, curr) =>
+                            transitions.add((prev, curr)),
+                      ),
+                      if (swapped)
+                        _Issue583BuildMutator(onBuild: cubit2.increment),
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+
+          final listenerStateBefore = tester.state(
+            find.byType(BlocSignalListener<CounterCubit, int>),
+          );
+          expect(transitions, isEmpty);
+
+          triggerSwap();
+          await tester.pump();
+
+          expect(tester.takeException(), isNull);
+          expect(
+            identical(
+              tester.state(
+                find.byType(BlocSignalListener<CounterCubit, int>),
+              ),
+              listenerStateBefore,
+            ),
+            isTrue,
+          );
+          expect(transitions, equals([(0, 1)]));
+
+          cubit1.increment();
+          await tester.pump();
+          expect(transitions, equals([(0, 1)]));
+
+          cubit2.increment();
+          await tester.pump();
+          expect(transitions, equals([(0, 1), (1, 2)]));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583: BLOCKER-2) reentrant emit inside post-frame drained '
+        'listener delivers transitions in strict FIFO order',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var shouldEmitInBuild = false;
+          final transitions = <(int, int)>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  _Issue583BuildMutator(
+                    onBuild: () {
+                      if (shouldEmitInBuild) {
+                        shouldEmitInBuild = false;
+                        cubit
+                          ..increment()
+                          ..increment();
+                      }
+                    },
+                  ),
+                  BlocSignalListener<CounterCubit, int>.transition(
+                    bloc: cubit,
+                    listener: (context, prev, curr) {
+                      transitions.add((prev, curr));
+                      if (curr == 1) {
+                        cubit.increment();
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          shouldEmitInBuild = true;
+          tester.element(find.byType(_Issue583BuildMutator)).markNeedsBuild();
+          await tester.pump();
+
+          expect(tester.takeException(), isNull);
+          expect(transitions, equals([(0, 1), (1, 2), (2, 3)]));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583: BLOCKER-3) updating throttle via didUpdateWidget '
+        'during locked frame uses new rate-limit configuration at drain time',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var useThrottle = false;
+          final calls = <int>[];
+          late VoidCallback enableThrottle;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: StatefulBuilder(
+                builder: (context, setState) {
+                  enableThrottle = () => setState(() => useThrottle = true);
+                  if (useThrottle) {
+                    cubit.increment();
+                  }
+                  return Column(
+                    children: [
+                      BlocSignalListener<CounterCubit, int>(
+                        bloc: cubit,
+                        throttle: useThrottle
+                            ? const Duration(milliseconds: 200)
+                            : null,
+                        listener: (context, state) => calls.add(state),
+                      ),
+                      if (useThrottle)
+                        _Issue583BuildMutator(onBuild: cubit.increment),
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+
+          enableThrottle();
+          await tester.pump();
+
+          expect(tester.takeException(), isNull);
+          expect(calls, equals([1]));
+
+          await tester.pump(const Duration(milliseconds: 250));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583) take and takeWhile abort mid-drain across queued '
+        'locked-frame dispatches',
+        (tester) async {
+          final cubit1 = CounterCubit();
+          final cubit2 = CounterCubit();
+          addTearDown(cubit1.close);
+          addTearDown(cubit2.close);
+          var shouldEmit = false;
+          final takeCalls = <int>[];
+          final takeWhileCalls = <int>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  _Issue583BuildMutator(
+                    onBuild: () {
+                      if (shouldEmit) {
+                        shouldEmit = false;
+                        cubit1
+                          ..increment()
+                          ..increment();
+                        cubit2
+                          ..increment()
+                          ..increment()
+                          ..increment();
+                      }
+                    },
+                  ),
+                  BlocSignalListener<CounterCubit, int>(
+                    bloc: cubit1,
+                    take: 1,
+                    listener: (context, state) => takeCalls.add(state),
+                  ),
+                  BlocSignalListener<CounterCubit, int>(
+                    bloc: cubit2,
+                    takeWhile: (state) => state < 2,
+                    listener: (context, state) => takeWhileCalls.add(state),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          shouldEmit = true;
+          tester.element(find.byType(_Issue583BuildMutator)).markNeedsBuild();
+          await tester.pump();
+
+          expect(tester.takeException(), isNull);
+          expect(takeCalls, equals([1]));
+          expect(takeWhileCalls, equals([1]));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583) staying-mounted [mutator, probe] resets post-frame '
+        'flags cleanly across consecutive persistentCallbacks passes',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var step = 0;
+          var builderBuilds = 0;
+          var selectorBuilds = 0;
+          final transitions = <(int, int)>[];
+          late void Function(int next) setStep;
+
+          final builderProbe = BlocSignalBuilder<CounterCubit, int>(
+            bloc: cubit,
+            builder: (context, state) {
+              builderBuilds++;
+              return Text('B:$state');
+            },
+          );
+          final selectorProbe = BlocSignalSelector<CounterCubit, int, int>(
+            bloc: cubit,
+            selector: (state) => state,
+            builder: (context, value) {
+              selectorBuilds++;
+              return Text('S:$value');
+            },
+          );
+          final listenerProbe =
+              BlocSignalListener<CounterCubit, int>.transition(
+            bloc: cubit,
+            listener: (context, prev, curr) => transitions.add((prev, curr)),
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: StatefulBuilder(
+                builder: (context, setState) {
+                  setStep = (next) => setState(() => step = next);
+                  return Column(
+                    children: [
+                      if (step == 0)
+                        _Issue552DeactivateMutator(
+                          key: const ValueKey('issue_583_m1'),
+                          onDeactivate: () {
+                            cubit
+                              ..increment()
+                              ..increment();
+                          },
+                          child: const SizedBox.shrink(),
+                        ),
+                      if (step == 1)
+                        _Issue552DeactivateMutator(
+                          key: const ValueKey('issue_583_m2'),
+                          onDeactivate: cubit.increment,
+                          child: const SizedBox.shrink(),
+                        ),
+                      builderProbe,
+                      selectorProbe,
+                      listenerProbe,
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+
+          expect(find.text('B:0'), findsOneWidget);
+          expect(find.text('S:0'), findsOneWidget);
+          expect(builderBuilds, equals(1));
+          expect(selectorBuilds, equals(1));
+
+          // Pass 1: 2 emissions coalesce into 1 builder/selector rebuild and
+          // deliver both transitions in order.
+          setStep(1);
+          await tester.pump();
+          await tester.pump();
+          expect(find.text('B:2'), findsOneWidget);
+          expect(find.text('S:2'), findsOneWidget);
+          expect(builderBuilds, equals(2));
+          expect(selectorBuilds, equals(2));
+          expect(transitions, equals([(0, 1), (1, 2)]));
+
+          // Pass 2: _rebuildScheduled and _postFrameDispatchScheduled reset,
+          // so the second locked frame schedules and delivers cleanly.
+          setStep(2);
+          await tester.pump();
+          await tester.pump();
+          expect(find.text('B:3'), findsOneWidget);
+          expect(find.text('S:3'), findsOneWidget);
+          expect(builderBuilds, equals(3));
+          expect(selectorBuilds, equals(3));
+          expect(transitions, equals([(0, 1), (1, 2), (2, 3)]));
+        },
+      );
+
+      testWidgets(
+        '(Issue #583) throwing post-frame listener discards remaining queued '
+        'transitions without out-of-order replay',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var emitCountInBuild = 0;
+          final transitions = <(int, int)>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  _Issue583BuildMutator(
+                    onBuild: () {
+                      if (emitCountInBuild > 0) {
+                        final count = emitCountInBuild;
+                        emitCountInBuild = 0;
+                        for (var i = 0; i < count; i++) {
+                          cubit.increment();
+                        }
+                      }
+                    },
+                  ),
+                  BlocSignalListener<CounterCubit, int>.transition(
+                    bloc: cubit,
+                    listener: (context, prev, curr) {
+                      transitions.add((prev, curr));
+                      if (curr == 1) {
+                        throw StateError('boom');
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          // Queue (0, 1) and (1, 2) during build; throwing on (0, 1) discards
+          // (1, 2).
+          emitCountInBuild = 2;
+          tester.element(find.byType(_Issue583BuildMutator)).markNeedsBuild();
+          await tester.pump();
+
+          expect(tester.takeException(), isA<StateError>());
+          expect(transitions, equals([(0, 1)]));
+
+          // Subsequent idle emission delivers only (2, 3).
+          cubit.increment();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(transitions, equals([(0, 1), (2, 3)]));
+
+          // Subsequent locked-frame emission delivers only (3, 4).
+          emitCountInBuild = 1;
+          tester.element(find.byType(_Issue583BuildMutator)).markNeedsBuild();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(transitions, equals([(0, 1), (2, 3), (3, 4)]));
+        },
+      );
+    });
   });
 }
 
@@ -3557,6 +4146,7 @@ class _Issue552DeactivateMutator extends StatefulWidget {
   const _Issue552DeactivateMutator({
     required this.onDeactivate,
     required this.child,
+    super.key,
   });
 
   final VoidCallback onDeactivate;
@@ -3577,4 +4167,16 @@ class _Issue552DeactivateMutatorState
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+class _Issue583BuildMutator extends StatelessWidget {
+  const _Issue583BuildMutator({required this.onBuild});
+
+  final VoidCallback onBuild;
+
+  @override
+  Widget build(BuildContext context) {
+    onBuild();
+    return const SizedBox.shrink();
+  }
 }

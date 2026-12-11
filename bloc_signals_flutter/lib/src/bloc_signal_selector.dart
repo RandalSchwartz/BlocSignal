@@ -1,6 +1,7 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_flutter/src/bloc_signal_provider.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -167,13 +168,32 @@ class _BlocSignalSelectorState<T extends BlocSignalBase<S>, S, V>
   late V _selectedValue;
   bool _isActive = true;
   bool _hasPendingUpdate = false;
+  bool _isDisposed = false;
+  bool _rebuildScheduled = false;
+
+  void _scheduleSetState() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.persistentCallbacks ||
+        (WidgetsBinding.instance.buildOwner?.debugBuilding ?? false)) {
+      if (_rebuildScheduled) return;
+      _rebuildScheduled = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _rebuildScheduled = false;
+        if (mounted && !_isDisposed && _isActive) {
+          setState(() {});
+        }
+      });
+    } else {
+      setState(() {});
+    }
+  }
 
   void _reconcileSlot(_SelectorSlot<V> nextSlot, {required bool notify}) {
     if (_currentSlot != nextSlot) {
       _currentSlot = nextSlot;
       _selectedValue = nextSlot.value;
       if (notify) {
-        setState(() {});
+        _scheduleSetState();
       }
     }
   }
@@ -292,7 +312,9 @@ class _BlocSignalSelectorState<T extends BlocSignalBase<S>, S, V>
 
   @override
   void dispose() {
+    _isDisposed = true;
     _hasPendingUpdate = false;
+    _rebuildScheduled = false;
     _cleanup?.call();
     super.dispose();
   }

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
 - **Feat (lint)**: add `avoid_event_in_constructor` rule flagging `add()`, `emit()`, and `Future`/`FutureOr` async helper calls directly inside `BlocSignal` and `CubitSignal` constructors (#533).
 - **Feat (lint)**: add `avoid_shadow_state_fields` rule flagging mutable fields and writable `Signal` fields inside `BlocSignal` and `CubitSignal` containers (#534).
 - **Fix (lint)**: handle `PatternVariableDeclarationStatement` and sibling statement/guard `await` boundaries in `avoid_multiple_synchronous_emits` (#580).

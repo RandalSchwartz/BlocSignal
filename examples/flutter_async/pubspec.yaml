@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   bloc_signals: ^1.11.0
-  bloc_signals_flutter: ^1.6.1
+  bloc_signals_flutter: ^1.6.2
   signals_core: ^7.0.0
 
 dev_dependencies:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- **Fix (riverpod)**: Suppress `invalid_use_of_internal_member` on Riverpod 3.5+ `$Notifier` / `$NotifierProvider` adapter base types to preserve 160/160 `pana` / `pub.dev` static analysis score.
+
 ## 2.0.0
 - **BREAKING (riverpod)**: Drop Riverpod 2.x support and raise minimum `riverpod` constraint to `^3.0.0` (#560).
 - **Fix (riverpod)**: Check `hasError` before `hasValue` and preserve `isRefreshing` / `isReloading` flags in `toAsyncState()` and `toAsyncValue()`, target `$NotifierProvider` / `$AsyncNotifierProvider` / `$StreamNotifierProvider` so `@riverpod` codegen and `.autoDispose`/`.family` providers preserve `.notifier` access, document `RiverpodNotifierBlocSignal.fromRef` fallback behavior, and include `WidgetRef` guidance in `_resolveContainer` `ArgumentError` (#560).

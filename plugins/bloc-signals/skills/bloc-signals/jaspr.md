@@ -142,3 +142,7 @@ class const CounterApp({super.key}) extends StatelessComponent {
 }
 ```
 
+## Lifecycle & `GlobalKey` Reparenting Safety
+
+`BlocSignalBuilder`, `BlocSignalListener`, `BlocSignalSelector`, `context.select`, and `context.value` handle `GlobalKey` reparenting during sibling `deactivate()` without prematurely disposing active subscriptions, and wrap predicate/selector/listener callbacks in `untracked()` so external signal reads never create accidental reactive dependencies.
+

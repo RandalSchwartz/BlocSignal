@@ -105,7 +105,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_flutter')],
                   ),
                 ]),
-                td([Component.text('^1.6.1')]),
+                td([Component.text('^1.6.2')]),
                 td([
                   Component.text(
                     'Flutter bindings, O(1) providers, builders, listeners, selectors, and context extensions.',
@@ -123,7 +123,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_jaspr')],
                   ),
                 ]),
-                td([Component.text('^1.4.1')]),
+                td([Component.text('^1.4.2')]),
                 td([
                   Component.text(
                     'Jaspr web component integration, InheritedComponent providers, builders, and listeners.',
@@ -159,7 +159,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_lint')],
                   ),
                 ]),
-                td([Component.text('^2.1.1')]),
+                td([Component.text('^2.2.0')]),
                 td([
                   Component.text(
                     'Custom analyzer lints and automated IDE quick-fixes for enforcing best practices.',
@@ -213,7 +213,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_riverpod')],
                   ),
                 ]),
-                td([Component.text('^2.0.0')]),
+                td([Component.text('^2.0.1')]),
                 td([
                   Component.text(
                     'Bidirectional read-and-mutate Riverpod 3 interoperability adapters.',
@@ -372,7 +372,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
           code: '''
 plugins:
   bloc_signals_lint:
-    version: ^2.1.1
+    version: ^2.2.0
     diagnostics:
       avoid_duplicate_event_handlers: true
       require_super_on_event: true

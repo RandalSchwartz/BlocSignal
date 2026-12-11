@@ -1,3 +1,9 @@
+// `$Notifier`, `$NotifierProvider`, `$AsyncNotifier`, `$AsyncNotifierProvider`,
+// `$StreamNotifier`, and `$StreamNotifierProvider` are marked `@internal` in
+// Riverpod 3.5+ but are the canonical base types for `@riverpod` codegen and
+// third-party adapter extensions.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'dart:async';
 
 import 'package:bloc_signals/bloc_signals.dart';
@@ -429,7 +435,6 @@ extension AsyncStateToAsyncValueX<T> on AsyncState<T> {
       if (isLoading) {
         // `copyWithPrevious` is marked `@internal` in Riverpod 3 but is the
         // canonical way to preserve refreshing/reloading flags with prior state.
-        // ignore: invalid_use_of_internal_member
         return AsyncValue<T>.loading().copyWithPrevious(
           baseError,
           isRefresh: isRefreshing,
@@ -441,7 +446,6 @@ extension AsyncStateToAsyncValueX<T> on AsyncState<T> {
       if (isLoading) {
         // `copyWithPrevious` is `@internal` in Riverpod 3; used here to
         // preserve refreshing/reloading flags when converting from `AsyncState`.
-        // ignore: invalid_use_of_internal_member
         return AsyncValue<T>.loading().copyWithPrevious(
           baseData,
           isRefresh: isRefreshing,

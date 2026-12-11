@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2
 
 - **Fix (provider)**: Handle `GlobalKey` reparenting during sibling `deactivate()` in `context.select` and `context.value` without prematurely disposing active subscriptions (#574).
 

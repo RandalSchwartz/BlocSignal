@@ -26,7 +26,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_flutter',
-    version: '1.6.1',
+    version: '1.6.2',
     desc: 'Flutter UI bindings, InheritedWidget providers, builders, listeners, selectors, and Listenable interop.',
     icon: '💙',
     category: 'Core & UI',
@@ -44,7 +44,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_jaspr',
-    version: '1.4.1',
+    version: '1.4.2',
     desc: 'Jaspr web component integration, InheritedComponent providers, builders, listeners, and selectors.',
     icon: '🌐',
     category: 'Core & UI',
@@ -53,7 +53,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_riverpod',
-    version: '2.0.0',
+    version: '2.0.1',
     desc: 'Bidirectional read-and-mutate Riverpod 3 interop adapters (toBlocSignal / toProvider / typed Notifier access).',
     icon: '🌊',
     category: 'State & Interop',
@@ -134,12 +134,12 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_lint',
-    version: '2.1.1',
+    version: '2.2.0',
     desc: 'Analyzer plugin with 30 static analysis lint rules and 17 automated IDE quick-fixes.',
     icon: '🛡️',
     category: 'DevTools & Tooling',
     pubUrl: 'https://pub.dev/packages/bloc_signals_lint',
-    installCmd: 'plugins:\n  bloc_signals_lint: ^2.1.1',
+    installCmd: 'plugins:\n  bloc_signals_lint: ^2.2.0',
   ),
 ];
 

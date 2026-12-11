@@ -265,7 +265,7 @@ BlocSignalBuilder<CounterBloc, int>(
 )
 ```
 
-`BlocSignalBuilder`, `BlocSignalListener`, and `BlocSignalSelector` also suppress initial-pass callbacks even for non-reflexive `equals` comparators, guard reactive callbacks with `mounted`, and check container swaps via `!identical(...)` (safe for value-equal container subclasses). `BlocSignalProvider.didUpdateWidget` handles `create:` / `.value(...)` and `lazy` transitions cleanly across widget updates.
+`BlocSignalBuilder`, `BlocSignalListener`, and `BlocSignalSelector` also suppress initial-pass callbacks even for non-reflexive `equals` comparators, guard reactive callbacks with `mounted`, and check container swaps via `!identical(...)` (safe for value-equal container subclasses). When emissions occur during `SchedulerPhase.persistentCallbacks` or `BuildOwner.debugBuilding` (for example during sibling `deactivate()` in `GlobalKey` reparenting), `BlocSignalBuilder`, `BlocSignalSelector`, `BlocSignalListener`, and `context.select` automatically defer `setState()`, `markNeedsBuild()`, and listener dispatch to coalesced post-frame callbacks (`addPostFrameCallback`) without throwing Flutter's "setState() or markNeedsBuild() called during build" assertion. `BlocSignalProvider.didUpdateWidget` handles `create:` / `.value(...)` and `lazy` transitions cleanly across widget updates.
 
 `BlocSignalConsumer<T, S>` combines that listener with `BlocSignalBuilder`. It forwards both `listenWhen` and `buildWhen`. Its provider lookup does listen for instance replacement.
 

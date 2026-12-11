@@ -29,6 +29,7 @@ import 'package:bloc_signals_lint/src/rules/avoid_direct_signal_mutation_outside
 import 'package:bloc_signals_lint/src/rules/avoid_duplicate_event_handlers.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_emit_in_build.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_emit_or_add_in_computed.dart';
+import 'package:bloc_signals_lint/src/rules/avoid_event_in_constructor.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_invalid_context_select_generics.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_manual_close_on_provided_bloc.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_multiple_synchronous_emits.dart';
@@ -73,7 +74,7 @@ class _RecordingPluginRegistry implements PluginRegistry {
 
 void main() {
   group('bloc_signals_lint plugin entrypoint', () {
-    test('plugin exposes BlocSignalsPlugin with 29 rules and 17 fixes', () {
+    test('plugin exposes BlocSignalsPlugin with 30 rules and 17 fixes', () {
       expect(plugin, isA<Plugin>());
       expect(plugin, isA<BlocSignalsPlugin>());
       expect(identical(main_entrypoint.plugin, plugin), isTrue);
@@ -83,7 +84,7 @@ void main() {
       plugin.register(registry);
 
       final rules = registry.warningRules;
-      expect(rules, hasLength(29));
+      expect(rules, hasLength(30));
       expect(rules, contains(isA<AvoidDuplicateEventHandlers>()));
       expect(rules, contains(isA<RequireSuperOnEvent>()));
       expect(rules, contains(isA<AvoidStreamTransformersOnBlocSignal>()));
@@ -113,6 +114,7 @@ void main() {
       expect(rules, contains(isA<AvoidContextSelectOutsideBuild>()));
       expect(rules, contains(isA<AvoidUnmanagedSignalSubscription>()));
       expect(rules, contains(isA<AvoidShadowStateFields>()));
+      expect(rules, contains(isA<AvoidEventInConstructor>()));
 
       expect(registry.fixes, hasLength(16));
       final totalProducers = registry.fixes.values.fold<int>(
@@ -361,6 +363,15 @@ void main() {
         rule.diagnosticCode.lowerCaseName,
         equals('avoid_shadow_state_fields'),
       );
+    });
+
+    test('AvoidEventInConstructor code is properly configured', () {
+      final rule = AvoidEventInConstructor();
+      expect(
+        rule.diagnosticCode.lowerCaseName,
+        equals('avoid_event_in_constructor'),
+      );
+      expect(rule.diagnosticCode.severity, equals(DiagnosticSeverity.WARNING));
     });
   });
 

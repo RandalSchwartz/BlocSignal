@@ -24,6 +24,7 @@ import 'package:bloc_signals_lint/src/rules/avoid_direct_signal_mutation_outside
 import 'package:bloc_signals_lint/src/rules/avoid_duplicate_event_handlers.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_emit_in_build.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_emit_or_add_in_computed.dart';
+import 'package:bloc_signals_lint/src/rules/avoid_event_in_constructor.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_invalid_context_select_generics.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_manual_close_on_provided_bloc.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_multiple_synchronous_emits.dart';
@@ -90,6 +91,7 @@ class BlocSignalsPlugin extends Plugin {
       ..registerWarningRule(AvoidContextSelectOutsideBuild())
       ..registerWarningRule(AvoidUnmanagedSignalSubscription())
       ..registerWarningRule(AvoidShadowStateFields())
+      ..registerWarningRule(AvoidEventInConstructor())
       ..registerFixForRule(RequireSuperOnEvent.code, AddSuperOnEventFix.new)
       ..registerFixForRule(
         AvoidRawSignalEffectsInBloc.code,

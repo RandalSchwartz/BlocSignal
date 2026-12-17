@@ -197,16 +197,24 @@ pre,
   transition: border-color var(--transition-base), background var(--transition-base);
 }
 
+.navbar .container {
+  max-width: 1320px;
+  padding: 0 20px;
+}
+
 .nav-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
   text-decoration: none;
   color: var(--text-primary);
   transition: opacity var(--transition-fast);
@@ -217,7 +225,7 @@ pre,
 }
 
 .brand-title {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   background: var(--gradient-accent);
@@ -229,9 +237,9 @@ pre,
   background: rgba(56, 189, 248, 0.12);
   color: var(--accent-cyan);
   border: 1px solid rgba(56, 189, 248, 0.28);
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 9999px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   font-family: 'JetBrains Mono', monospace;
@@ -239,17 +247,20 @@ pre,
 
 .nav-links {
   display: flex;
-  gap: 20px;
+  gap: 4px;
   align-items: center;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .nav-links a {
   color: var(--text-secondary);
   text-decoration: none;
   font-weight: 600;
-  font-size: 0.92rem;
-  padding: 6px 10px;
+  font-size: 0.8125rem;
+  padding: 6px 6px;
   border-radius: 8px;
+  white-space: nowrap;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 
@@ -266,7 +277,7 @@ pre,
 .btn-github {
   background: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
-  padding: 8px 16px;
+  padding: 6px 10px;
   border-radius: 8px;
   color: var(--text-primary) !important;
   transition: all var(--transition-fast) !important;
@@ -283,14 +294,14 @@ pre,
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   background: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   color: var(--text-primary);
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1;
   transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
@@ -543,7 +554,26 @@ pre,
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1240px) {
+  .brand-badge {
+    display: none;
+  }
+
+  .nav-links {
+    gap: 2px;
+  }
+
+  .nav-links a {
+    font-size: 0.78rem;
+    padding: 5px 5px;
+  }
+
+  .btn-github {
+    padding: 5px 8px;
+  }
+}
+
+@media (max-width: 1120px) {
   .nav-desktop {
     display: none !important;
   }
@@ -555,7 +585,9 @@ pre,
   .brand-badge {
     display: none;
   }
+}
 
+@media (max-width: 860px) {
   .container {
     padding: 0 20px;
   }

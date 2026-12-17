@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Fix (flutter)**: Guard `_SignalBuildWidgetState` (`ReadonlySignal.build` / `.build.child`) against `setState()` during `SchedulerPhase.persistentCallbacks` and `BuildOwner.debugBuilding` by coalescing via `addPostFrameCallback` (#587).
+
 ## 1.6.2
 
 - **Fix (flutter)**: Defer `setState(() {})` and listener `_dispatch(...)` to post-frame callbacks when emissions occur during `SchedulerPhase.persistentCallbacks` or `BuildOwner.debugBuilding` in `BlocSignalBuilder`, `BlocSignalSelector`, and `BlocSignalListener` (#583).

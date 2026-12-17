@@ -1,5 +1,6 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:signals_flutter/signals_flutter.dart';
@@ -23,6 +24,7 @@ class _DeactivateMutator extends StatefulWidget {
   const _DeactivateMutator({
     required this.onDeactivate,
     required this.child,
+    super.key,
   });
 
   final VoidCallback onDeactivate;
@@ -50,6 +52,18 @@ final class _IncrementEvent extends _CounterEvent {}
 class _CounterBloc extends BlocSignal<_CounterEvent, int> {
   _CounterBloc([int initial = 0]) : super(initialState: initial) {
     on<_IncrementEvent>((event, emit) => emit(stateValue + 1));
+  }
+}
+
+class _BuildMutator extends StatelessWidget {
+  const _BuildMutator({required this.onBuild});
+
+  final VoidCallback onBuild;
+
+  @override
+  Widget build(BuildContext context) {
+    onBuild();
+    return const SizedBox.shrink();
   }
 }
 
@@ -1232,6 +1246,336 @@ void main() {
         await tester.pump();
         expect(builds, 2);
         expect(buildWhenCalls, 1);
+      },
+    );
+
+    group(
+      '(Issue #587) Post-frame deferral during locked frames & debugBuilding',
+      () {
+        testWidgets(
+          '(Issue #587) [mutator, probe] sibling deactivate on unmount does '
+          'not throw for .build and .build.child',
+          (tester) async {
+            final counter = signal<int>(0);
+            addTearDown(counter.dispose);
+
+            await tester.pumpWidget(
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Column(
+                  children: [
+                    _DeactivateMutator(
+                      onDeactivate: () {
+                        counter
+                          ..value = 1
+                          ..value = 2;
+                      },
+                      child: const SizedBox.shrink(),
+                    ),
+                    counter.build((context, value) => Text('Build:$value')),
+                    counter.build.child(
+                      const Text('Static'),
+                      (context, value, child) => Column(
+                        children: [
+                          Text('Child:$value'),
+                          if (child != null) child,
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+
+            expect(find.text('Build:0'), findsOneWidget);
+            expect(find.text('Child:0'), findsOneWidget);
+
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        testWidgets(
+          '(Issue #587) [mutator, probe] GlobalKey reparenting reconciles '
+          '.build and .build.child without setState during build',
+          (tester) async {
+            final counter = signal<int>(10);
+            addTearDown(counter.dispose);
+            final buildKey = GlobalKey();
+            final childKey = GlobalKey();
+
+            final buildProbe = counter.build(
+              (context, value) => Text('Build:$value'),
+              key: buildKey,
+            );
+            final childProbe = counter.build.child(
+              const Text('Static'),
+              (context, value, child) => Column(
+                children: [
+                  Text('Child:$value'),
+                  if (child != null) child,
+                ],
+              ),
+              key: childKey,
+            );
+
+            await tester.pumpWidget(
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Column(
+                  children: [
+                    _DeactivateMutator(
+                      onDeactivate: () => counter.value = 99,
+                      child: const SizedBox.shrink(),
+                    ),
+                    buildProbe,
+                    childProbe,
+                  ],
+                ),
+              ),
+            );
+
+            expect(find.text('Build:10'), findsOneWidget);
+            expect(find.text('Child:10'), findsOneWidget);
+
+            await tester.pumpWidget(
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  children: [
+                    buildProbe,
+                    childProbe,
+                  ],
+                ),
+              ),
+            );
+            await tester.pump();
+
+            expect(tester.takeException(), isNull);
+            expect(find.text('Build:99'), findsOneWidget);
+            expect(find.text('Child:99'), findsOneWidget);
+
+            counter.value = 100;
+            await tester.pump();
+
+            expect(find.text('Build:100'), findsOneWidget);
+            expect(find.text('Child:100'), findsOneWidget);
+          },
+        );
+
+        testWidgets(
+          '(Issue #587) coalesces rebuilds when emitting during '
+          'debugBuilding == true for .build and .build.child',
+          (tester) async {
+            final counter = signal<int>(0);
+            addTearDown(counter.dispose);
+            var shouldEmitInBuild = false;
+            var buildCount = 0;
+            var childBuildCount = 0;
+
+            await tester.pumpWidget(
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Column(
+                  children: [
+                    _BuildMutator(
+                      onBuild: () {
+                        if (shouldEmitInBuild) {
+                          shouldEmitInBuild = false;
+                          counter
+                            ..value = 1
+                            ..value = 2;
+                        }
+                      },
+                    ),
+                    counter.build((context, value) {
+                      buildCount++;
+                      return Text('Build:$value');
+                    }),
+                    counter.build.child(
+                      const Text('Static'),
+                      (context, value, child) {
+                        childBuildCount++;
+                        return Column(
+                          children: [
+                            Text('Child:$value'),
+                            if (child != null) child,
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+
+            expect(buildCount, equals(1));
+            expect(childBuildCount, equals(1));
+            expect(
+              SchedulerBinding.instance.schedulerPhase,
+              SchedulerPhase.idle,
+            );
+
+            shouldEmitInBuild = true;
+            tester.element(find.byType(_BuildMutator)).markNeedsBuild();
+            tester.binding.buildOwner!
+              ..buildScope(tester.binding.rootElement!)
+              ..finalizeTree();
+
+            // Deferred until post-frame callback.
+            expect(buildCount, equals(1));
+            expect(childBuildCount, equals(1));
+
+            await tester.pump();
+            await tester.pump();
+
+            expect(tester.takeException(), isNull);
+            expect(find.text('Build:2'), findsOneWidget);
+            expect(find.text('Child:2'), findsOneWidget);
+            expect(buildCount, equals(2));
+            expect(childBuildCount, equals(2));
+          },
+        );
+
+        testWidgets(
+          '(Issue #587) staying-mounted [mutator, probe] resets post-frame '
+          'flags cleanly across consecutive persistentCallbacks passes',
+          (tester) async {
+            final counter = signal<int>(0);
+            addTearDown(counter.dispose);
+            var step = 0;
+            var buildCount = 0;
+            var childBuildCount = 0;
+            late void Function(int next) setStep;
+
+            final buildProbe = counter.build((context, value) {
+              buildCount++;
+              return Text('Build:$value');
+            });
+            final childProbe = counter.build.child(
+              const Text('Static'),
+              (context, value, child) {
+                childBuildCount++;
+                return Column(
+                  children: [
+                    Text('Child:$value'),
+                    if (child != null) child,
+                  ],
+                );
+              },
+            );
+
+            await tester.pumpWidget(
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    setStep = (next) => setState(() => step = next);
+                    return Column(
+                      children: [
+                        if (step == 0)
+                          _DeactivateMutator(
+                            key: const ValueKey('issue_587_m1'),
+                            onDeactivate: () {
+                              counter
+                                ..value = 1
+                                ..value = 2;
+                            },
+                            child: const SizedBox.shrink(),
+                          ),
+                        if (step == 1)
+                          _DeactivateMutator(
+                            key: const ValueKey('issue_587_m2'),
+                            onDeactivate: () => counter.value = 3,
+                            child: const SizedBox.shrink(),
+                          ),
+                        buildProbe,
+                        childProbe,
+                      ],
+                    );
+                  },
+                ),
+              ),
+            );
+
+            expect(find.text('Build:0'), findsOneWidget);
+            expect(find.text('Child:0'), findsOneWidget);
+            expect(buildCount, equals(1));
+            expect(childBuildCount, equals(1));
+
+            // Pass 1: 2 emissions coalesce into 1 rebuild per probe.
+            setStep(1);
+            await tester.pump();
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            expect(find.text('Build:2'), findsOneWidget);
+            expect(find.text('Child:2'), findsOneWidget);
+            expect(buildCount, equals(2));
+            expect(childBuildCount, equals(2));
+
+            // Pass 2: _rebuildScheduled reset cleanly, so pass 2 delivers.
+            setStep(2);
+            await tester.pump();
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            expect(find.text('Build:3'), findsOneWidget);
+            expect(find.text('Child:3'), findsOneWidget);
+            expect(buildCount, equals(3));
+            expect(childBuildCount, equals(3));
+          },
+        );
+
+        testWidgets(
+          '(Issue #587) disposed before post-frame callback fires does not '
+          'throw for .build and .build.child',
+          (tester) async {
+            final counter = signal<int>(0);
+            addTearDown(counter.dispose);
+            var shouldEmitInBuild = false;
+
+            await tester.pumpWidget(
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Column(
+                  children: [
+                    _BuildMutator(
+                      onBuild: () {
+                        if (shouldEmitInBuild) {
+                          shouldEmitInBuild = false;
+                          counter.value = 1;
+                        }
+                      },
+                    ),
+                    counter.build((context, value) => Text('Build:$value')),
+                    counter.build.child(
+                      const Text('Static'),
+                      (context, value, child) => Column(
+                        children: [
+                          Text('Child:$value'),
+                          if (child != null) child,
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+
+            // Schedule post-frame rebuild during debugBuilding == true, then
+            // dispose the probes before the post-frame callback executes.
+            shouldEmitInBuild = true;
+            tester.element(find.byType(_BuildMutator)).markNeedsBuild();
+            tester.binding.buildOwner!
+              ..buildScope(tester.binding.rootElement!)
+              ..finalizeTree();
+
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pump();
+
+            expect(tester.takeException(), isNull);
+          },
+        );
       },
     );
   });

@@ -1,6 +1,7 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_flutter/src/bloc_signal_builder.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -257,6 +258,25 @@ class _SignalBuildWidgetState<T> extends State<_SignalBuildWidget<T>> {
   EffectCleanup? _cleanup;
   bool _isActive = true;
   bool _hasPendingUpdate = false;
+  bool _isDisposed = false;
+  bool _rebuildScheduled = false;
+
+  void _scheduleSetState() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.persistentCallbacks ||
+        (WidgetsBinding.instance.buildOwner?.debugBuilding ?? false)) {
+      if (_rebuildScheduled) return;
+      _rebuildScheduled = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _rebuildScheduled = false;
+        if (mounted && !_isDisposed && _isActive) {
+          setState(() {});
+        }
+      });
+    } else {
+      setState(() {});
+    }
+  }
 
   void _reconcileValue(T current, {required bool notify}) {
     final previous = _previousValue;
@@ -266,7 +286,7 @@ class _SignalBuildWidgetState<T> extends State<_SignalBuildWidget<T>> {
       if (widget.buildWhen == null || widget.buildWhen!(previous, current)) {
         _value = current;
         if (notify) {
-          setState(() {});
+          _scheduleSetState();
         }
       }
     }
@@ -335,7 +355,9 @@ class _SignalBuildWidgetState<T> extends State<_SignalBuildWidget<T>> {
 
   @override
   void dispose() {
+    _isDisposed = true;
     _hasPendingUpdate = false;
+    _rebuildScheduled = false;
     _cleanup?.call();
     _cleanup = null;
     super.dispose();

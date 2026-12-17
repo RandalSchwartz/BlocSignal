@@ -1,5 +1,6 @@
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
 import 'package:blocsignal_website/src/cubits/navigation_cubit.dart';
+import 'package:blocsignal_website/src/cubits/theme_cubit.dart';
 import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
@@ -27,6 +28,37 @@ class _NavbarState() extends State<Navbar> {
     }
   }
 
+  void _cycleTheme(BuildContext context) {
+    try {
+      context.read<ThemeCubit>().cycleTheme();
+      // Intentional fallback when ThemeCubit is not mounted.
+      // ignore: avoid_catching_errors
+    } on StateError catch (_) {}
+  }
+
+  static String _themeIcon(ThemePreference preference) => switch (preference) {
+    ThemePreference.system => '🖥️',
+    ThemePreference.light => '☀️',
+    ThemePreference.dark => '🌙',
+  };
+
+  static String _themeCurrentLabel(ThemeState state) =>
+      switch (state.preference) {
+        ThemePreference.system =>
+          state.resolvedTheme == ResolvedTheme.dark
+              ? 'System (Dark)'
+              : 'System (Light)',
+        ThemePreference.light => 'Light',
+        ThemePreference.dark => 'Dark',
+      };
+
+  static String _themePreferenceLabel(ThemePreference preference) =>
+      switch (preference) {
+        ThemePreference.system => 'System',
+        ThemePreference.light => 'Light',
+        ThemePreference.dark => 'Dark',
+      };
+
   @override
   Component build(BuildContext context) {
     final activeRoute =
@@ -42,6 +74,30 @@ class _NavbarState() extends State<Navbar> {
             return AppRoute.home;
           }
         })();
+
+    final (themeState, nextTheme) = (() {
+      try {
+        return context.select<ThemeCubit, (ThemeState, ThemePreference)>(
+          (c) => (c.stateValue, c.nextPreference()),
+        );
+        // Intentional fallback when ThemeCubit is not mounted.
+        // ignore: avoid_catching_errors
+      } on StateError catch (_) {
+        return (
+          const ThemeState(
+            preference: ThemePreference.system,
+            resolvedTheme: ResolvedTheme.dark,
+          ),
+          ThemePreference.light,
+        );
+      }
+    })();
+
+    final themeIcon = _themeIcon(themeState.preference);
+    final currentLabel = _themeCurrentLabel(themeState);
+    final nextLabel = _themePreferenceLabel(nextTheme);
+    final themeAriaLabel = 'Theme: $currentLabel — switch to $nextLabel';
+    final themeTitle = 'Theme: $currentLabel — click to switch to $nextLabel';
 
     return header(classes: 'navbar', [
       div(classes: 'container nav-content', [
@@ -111,6 +167,19 @@ class _NavbarState() extends State<Navbar> {
             attributes: {'rel': 'noopener noreferrer'},
             classes: 'btn-github',
             [Component.text('GitHub ⭐️')],
+          ),
+          button(
+            type: ButtonType.button,
+            classes: 'theme-toggle-btn',
+            onClick: () => _cycleTheme(context),
+            attributes: {'aria-label': themeAriaLabel, 'title': themeTitle},
+            [
+              span(
+                classes: 'theme-toggle-icon',
+                attributes: const {'aria-hidden': 'true'},
+                [Component.text(themeIcon)],
+              ),
+            ],
           ),
         ]),
 
@@ -252,15 +321,29 @@ class _NavbarState() extends State<Navbar> {
                 ],
               ),
             ]),
-            const div(classes: 'drawer-actions', [
-              a(
+            div(classes: 'drawer-actions', [
+              button(
+                type: ButtonType.button,
+                classes: 'drawer-btn drawer-theme-btn',
+                onClick: () => _cycleTheme(context),
+                attributes: {'aria-label': themeAriaLabel, 'title': themeTitle},
+                [
+                  span(
+                    classes: 'theme-toggle-icon',
+                    attributes: const {'aria-hidden': 'true'},
+                    [Component.text(themeIcon)],
+                  ),
+                  Component.text('Theme: $currentLabel'),
+                ],
+              ),
+              const a(
                 href: 'https://pub.dev/packages/bloc_signals',
                 target: Target.blank,
                 attributes: {'rel': 'noopener noreferrer'},
                 classes: 'drawer-btn drawer-btn-pub',
                 [Component.text('View on pub.dev ↗')],
               ),
-              a(
+              const a(
                 href: 'https://github.com/RandalSchwartz/BlocSignal',
                 target: Target.blank,
                 attributes: {'rel': 'noopener noreferrer'},

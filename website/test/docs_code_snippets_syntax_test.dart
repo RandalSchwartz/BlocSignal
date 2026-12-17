@@ -207,5 +207,55 @@ void main() {
       expect(genuiDartSnippets, contains('ProcessMessage('));
       expect(genuiDartSnippets, contains('AgentFunctionResponseMessage('));
     });
+
+    test('(Issue #543) docs snippets calling computed() with bloc_signals import also import a signals package', () {
+      final blocks = <DocsCodeBlock>[];
+      for (final category in DocsRegistry.categories) {
+        for (final section in category.sections) {
+          final pageComponent = section.builder();
+          _collectCodeBlocks(pageComponent, blocks);
+        }
+      }
+
+      expect(
+        blocks,
+        isNotEmpty,
+        reason: 'Expected to find DocsCodeBlock instances across docs',
+      );
+
+      final blocSignalsImport = RegExp(
+        r'''import\s+['"]package:bloc_signals/bloc_signals\.dart['"]''',
+      );
+      final signalsImport = RegExp(
+        r'''import\s+['"]package:(?:signals_core/signals_core|signals_flutter/signals_flutter|signals_dart/signals_dart|signals/signals)\.dart['"]''',
+      );
+      final computedCall = RegExp(r'\bcomputed\s*(?:<[^>]+>)?\s*\(');
+
+      final violations = <String>[];
+
+      for (final block in blocks) {
+        final title = block.displayTitle ?? 'Untitled';
+        for (final (label, snippet) in [
+          ('dart313Code', block.dart313Code),
+          ('dart35Code', block.dart35Code),
+          ('code', block.code),
+        ]) {
+          if (snippet == null) continue;
+          if (blocSignalsImport.hasMatch(snippet) &&
+              computedCall.hasMatch(snippet) &&
+              !signalsImport.hasMatch(snippet)) {
+            violations.add('$title [$label]');
+          }
+        }
+      }
+
+      expect(
+        violations,
+        isEmpty,
+        reason:
+            'Found docs snippets importing package:bloc_signals/bloc_signals.dart and calling computed() without importing a signals package:\n'
+            '${violations.join('\n')}',
+      );
+    });
   });
 }

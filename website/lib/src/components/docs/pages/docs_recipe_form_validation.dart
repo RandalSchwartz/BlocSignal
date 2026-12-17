@@ -62,6 +62,7 @@ class const DocsRecipeFormValidationPage({super.key})
           title: 'lib/login_form_cubit.dart',
           dart313Code: '''
 import 'package:bloc_signals/bloc_signals.dart';
+import 'package:signals_core/signals_core.dart';
 
 class LoginFormState {
   const LoginFormState({
@@ -126,6 +127,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
 }''',
           dart35Code: '''
 import 'package:bloc_signals/bloc_signals.dart';
+import 'package:signals_core/signals_core.dart';
 
 class LoginFormState {
   const LoginFormState({

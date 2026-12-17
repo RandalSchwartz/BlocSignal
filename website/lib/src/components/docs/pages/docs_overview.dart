@@ -120,6 +120,7 @@ class const DocsOverviewPage({super.key}) extends StatelessComponent {
           title: 'computed_derivation.dart',
           dart313Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
+import 'package:signals_core/signals_core.dart';
 
 class CounterCubit() extends CubitSignal<int> {
   this : super(initialState: 0);
@@ -140,6 +141,7 @@ void main() {
 ''',
           dart35Code: r'''
 import 'package:bloc_signals/bloc_signals.dart';
+import 'package:signals_core/signals_core.dart';
 
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix (provider)**: Replace disposed `_SelectSubscription` slots in `_selectFromProvider` when an element reactivates or rebuilds under the same `BlocSignalProvider` (#570).
+
 ## 1.4.2
 
 - **Fix (provider)**: Handle `GlobalKey` reparenting during sibling `deactivate()` in `context.select` and `context.value` without prematurely disposing active subscriptions (#574).

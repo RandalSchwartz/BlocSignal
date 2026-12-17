@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Fix (provider)**: Replace disposed `_SelectSubscription` slots in `_selectFromProvider` when an element reactivates or rebuilds under the same `BlocSignalProvider` (#570).
 - **Fix (flutter)**: Guard `_SignalBuildWidgetState` (`ReadonlySignal.build` / `.build.child`) against `setState()` during `SchedulerPhase.persistentCallbacks` and `BuildOwner.debugBuilding` by coalescing via `addPostFrameCallback` (#587).
 
 ## 1.6.2

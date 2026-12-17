@@ -43,6 +43,12 @@ class CounterCubit extends CubitSignal<int> {
   void increment() => emit(stateValue + 1);
 }
 
+class _ThemeCubit extends CubitSignal<String> {
+  _ThemeCubit([String initial = 'light']) : super(initialState: initial);
+
+  void toggle() => emit(stateValue == 'light' ? 'dark' : 'light');
+}
+
 /// One entry per build of whichever child widget is mounted, holding what that
 /// build observed.
 ///
@@ -644,6 +650,393 @@ void main() {
       final error = tester.takeException() as FlutterError;
       expect(error.message, contains('CounterCubit'));
       expect(builds, isEmpty);
+    });
+  });
+
+  group('(Issue #400: F25-3) slot type switching', () {
+    testWidgets(
+        '(Issue #400: F25-3) same-provider R switch replaces subscription '
+        'without TypeError and disposes displaced selector', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+      final key = GlobalKey<HostState>();
+
+      var intCalls = 0;
+      var stringCalls = 0;
+      int intSelector(CounterCubit c) {
+        intCalls++;
+        return c.stateValue;
+      }
+
+      String stringSelector(CounterCubit c) {
+        stringCalls++;
+        return 'v:${c.stateValue}';
+      }
+
+      await tester.pumpWidget(
+        Host(
+          key: key,
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                if (generation == 0) {
+                  builds.add(
+                    'int:${context.select<CounterCubit, int>(intSelector)}',
+                  );
+                } else {
+                  final strVal =
+                      context.select<CounterCubit, String>(stringSelector);
+                  builds.add('str:$strVal');
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(builds, ['int:0']);
+      expect(intCalls, 1);
+      expect(stringCalls, 0);
+
+      key.currentState!.bump();
+      await tester.pump();
+      expect(builds, ['int:0', 'str:v:0']);
+      expect(stringCalls, 1);
+
+      final intCallsBefore = intCalls;
+      cubit.increment();
+      await tester.pump();
+
+      expect(builds, ['int:0', 'str:v:0', 'str:v:1']);
+      expect(intCalls, intCallsBefore);
+      expect(stringCalls, 2);
+    });
+
+    testWidgets(
+        '(Issue #400) same-provider subtype-to-supertype R switch replaces '
+        'subscription without TypeError and disposes displaced selector',
+        (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+      final key = GlobalKey<HostState>();
+
+      var intCalls = 0;
+      var nullableIntCalls = 0;
+      int intSelector(CounterCubit c) {
+        intCalls++;
+        return c.stateValue;
+      }
+
+      int? nullableIntSelector(CounterCubit c) {
+        nullableIntCalls++;
+        return c.stateValue;
+      }
+
+      await tester.pumpWidget(
+        Host(
+          key: key,
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                if (generation == 0) {
+                  builds.add(
+                    'int:${context.select<CounterCubit, int>(intSelector)}',
+                  );
+                } else {
+                  final val =
+                      context.select<CounterCubit, int?>(nullableIntSelector);
+                  builds.add('int?:$val');
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(builds, ['int:0']);
+      expect(intCalls, 1);
+      expect(nullableIntCalls, 0);
+
+      key.currentState!.bump();
+      await tester.pump();
+      expect(builds, ['int:0', 'int?:0']);
+      expect(nullableIntCalls, 1);
+
+      final intCallsBefore = intCalls;
+      cubit.increment();
+      await tester.pump();
+
+      expect(builds, ['int:0', 'int?:0', 'int?:1']);
+      expect(intCalls, intCallsBefore);
+      expect(nullableIntCalls, 2);
+    });
+
+    testWidgets(
+        '(Issue #400: F25-3) cross-provider T switch replaces subscription '
+        'and stops listening to displaced provider', (tester) async {
+      final counterCubit = CounterCubit();
+      final themeCubit = _ThemeCubit();
+      addTearDown(counterCubit.close);
+      addTearDown(themeCubit.close);
+      final key = GlobalKey<HostState>();
+
+      var counterCalls = 0;
+      var themeCalls = 0;
+      int counterSelector(CounterCubit c) {
+        counterCalls++;
+        return c.stateValue;
+      }
+
+      String themeSelector(_ThemeCubit t) {
+        themeCalls++;
+        return t.stateValue;
+      }
+
+      await tester.pumpWidget(
+        Host(
+          key: key,
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: counterCubit,
+            child: BlocSignalProvider<_ThemeCubit>.value(
+              value: themeCubit,
+              child: Builder(
+                builder: (context) {
+                  if (generation == 0) {
+                    final countVal =
+                        context.select<CounterCubit, int>(counterSelector);
+                    builds.add('select:$countVal');
+                  } else {
+                    final themeVal =
+                        context.select<_ThemeCubit, String>(themeSelector);
+                    builds.add('select:$themeVal');
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(builds, ['select:0']);
+      expect(counterCalls, 1);
+      expect(themeCalls, 0);
+
+      key.currentState!.bump();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:light']);
+      expect(themeCalls, 1);
+
+      final counterCallsBefore = counterCalls;
+      counterCubit.increment();
+      await tester.pump();
+      expect(counterCalls, counterCallsBefore);
+      expect(builds, ['select:0', 'select:light']);
+
+      themeCubit.toggle();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:light', 'select:dark']);
+    });
+  });
+
+  group(
+      '(Issue #400) multi-provider partial unmount and conditional '
+      'contraction/re-expansion', () {
+    testWidgets(
+        '(Issue #400) 2 -> 1 -> 2 multi-provider partial unmount and '
+        're-entry preserves surviving provider and resumes both',
+        (tester) async {
+      final counterA = CounterCubit();
+      addTearDown(counterA.close);
+      late _ThemeCubit themeB1;
+      late _ThemeCubit themeB2;
+      final hostKey = GlobalKey<HostState>();
+      final childKey = GlobalKey();
+
+      String themeOf(_ThemeCubit t) => t.stateValue;
+
+      Widget buildChild(bool selectTheme) {
+        return Builder(
+          key: childKey,
+          builder: (context) {
+            final count = context.select<CounterCubit, int>(counterOf);
+            if (selectTheme) {
+              final theme = context.select<_ThemeCubit, String>(themeOf);
+              builds.add('both:$count:$theme');
+            } else {
+              builds.add('only:$count');
+            }
+            return const SizedBox.shrink();
+          },
+        );
+      }
+
+      await tester.pumpWidget(
+        Host(
+          key: hostKey,
+          (generation) {
+            if (generation == 0) {
+              return BlocSignalProvider<CounterCubit>.value(
+                value: counterA,
+                child: BlocSignalProvider<_ThemeCubit>(
+                  create: (_) => themeB1 = _ThemeCubit(),
+                  child: buildChild(true),
+                ),
+              );
+            }
+            if (generation == 1) {
+              return BlocSignalProvider<CounterCubit>.value(
+                value: counterA,
+                child: buildChild(false),
+              );
+            }
+            return BlocSignalProvider<CounterCubit>.value(
+              value: counterA,
+              child: BlocSignalProvider<_ThemeCubit>(
+                create: (_) => themeB2 = _ThemeCubit(),
+                child: buildChild(true),
+              ),
+            );
+          },
+        ),
+      );
+      expect(builds, ['both:0:light']);
+
+      // Generation 1: ProviderB unmounts while ProviderA stays mounted.
+      hostKey.currentState!.bump();
+      await tester.pump();
+      await tester.pump();
+      expect(themeB1.isClosed, isTrue);
+      expect(builds, ['both:0:light', 'only:0']);
+
+      counterA.increment();
+      await tester.pump();
+      expect(builds, ['both:0:light', 'only:0', 'only:1']);
+
+      // Generation 2: ProviderB remounts above the GlobalKey child.
+      hostKey.currentState!.bump();
+      await tester.pump();
+      expect(builds, ['both:0:light', 'only:0', 'only:1', 'both:1:light']);
+
+      counterA.increment();
+      await tester.pump();
+      expect(
+        builds,
+        ['both:0:light', 'only:0', 'only:1', 'both:1:light', 'both:2:light'],
+      );
+
+      themeB2.toggle();
+      await tester.pump();
+      expect(
+        builds,
+        [
+          'both:0:light',
+          'only:0',
+          'only:1',
+          'both:1:light',
+          'both:2:light',
+          'both:2:dark',
+        ],
+      );
+    });
+
+    testWidgets(
+        '(Issue #400) 1 -> 0 -> 1 conditional contraction and re-expansion '
+        'trims when inactive and resumes on re-entry', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+      final key = GlobalKey<HostState>();
+
+      await tester.pumpWidget(
+        Host(
+          key: key,
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: MaybeSelectingChild(selecting: generation.isEven),
+          ),
+        ),
+      );
+      expect(builds, ['select:0']);
+
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1']);
+
+      // Generation 1: stop selecting -> post-frame _trimDependents cleans slot.
+      key.currentState!.bump();
+      await tester.pump();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1', 'plain']);
+
+      final callsWhenStopped = selectorCalls;
+      final buildsWhenStopped = builds.length;
+      cubit.increment();
+      await tester.pump();
+      await tester.pump();
+      expect(selectorCalls, callsWhenStopped);
+      expect(builds.length, buildsWhenStopped);
+
+      // Generation 2: re-expand to 1 slot -> resumes rebuilding.
+      key.currentState!.bump();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1', 'plain', 'select:2']);
+
+      cubit.increment();
+      await tester.pump();
+      expect(
+        builds,
+        ['select:0', 'select:1', 'plain', 'select:2', 'select:3'],
+      );
+    });
+
+    testWidgets(
+        '(Issue #400) 1 -> 2 conditional expansion subscribes to both slots '
+        'independently', (tester) async {
+      final counterCubit = CounterCubit();
+      final themeCubit = _ThemeCubit();
+      addTearDown(counterCubit.close);
+      addTearDown(themeCubit.close);
+      final key = GlobalKey<HostState>();
+
+      String themeOf(_ThemeCubit t) => t.stateValue;
+
+      await tester.pumpWidget(
+        Host(
+          key: key,
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: counterCubit,
+            child: BlocSignalProvider<_ThemeCubit>.value(
+              value: themeCubit,
+              child: Builder(
+                builder: (context) {
+                  final count = context.select<CounterCubit, int>(counterOf);
+                  if (generation == 0) {
+                    builds.add('one:$count');
+                  } else {
+                    final theme = context.select<_ThemeCubit, String>(themeOf);
+                    builds.add('two:$count:$theme');
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(builds, ['one:0']);
+
+      key.currentState!.bump();
+      await tester.pump();
+      expect(builds, ['one:0', 'two:0:light']);
+
+      counterCubit.increment();
+      await tester.pump();
+      expect(builds, ['one:0', 'two:0:light', 'two:1:light']);
+
+      themeCubit.toggle();
+      await tester.pump();
+      expect(builds, ['one:0', 'two:0:light', 'two:1:light', 'two:1:dark']);
     });
   });
 }

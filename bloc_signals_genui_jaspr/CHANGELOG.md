@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Bump `bloc_signals_jaspr` constraint to `^1.4.2` (#593).
+
 ## 2.2.1
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).
 - **Fix (genui_jaspr)**: Dispatch `_dispatchParsedAction(modelAction)` without also invoking `rawAction()` for non-`functionCall` `NodeAction` `Map` / `String` actions in `A2uiComponentContext.triggerAction`, and reset `_isSelfRebuild` in `_ResolvedNodeComponentState.didUpdateComponent` so parent surface render passes enforce the shared `nodeBudget` (#559).

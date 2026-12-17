@@ -120,6 +120,7 @@ Future<void> main(List<String> args) async {
         '-p',
         'vm',
         'test/navigation_cubit_test.dart',
+        'test/theme_cubit_test.dart',
       ];
       print(
         '➡️ Running VM SSR tests in $pkg ($executable ${vmTestArgs.join(' ')})',

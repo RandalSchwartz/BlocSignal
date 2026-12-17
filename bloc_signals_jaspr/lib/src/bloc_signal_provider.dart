@@ -441,8 +441,10 @@ extension BlocSignalProviderExtension on BuildContext {
         ? selectorState.subscriptions[currentIndex]
         : null;
     final _SelectSubscription<T, R> subscription;
-    if (existing != null && !existing._isDisposed) {
-      subscription = (existing as _SelectSubscription<T, R>)
+    if (existing is _SelectSubscription<T, R> &&
+        existing._matchesSlotTypes<T, R>() &&
+        !existing._isDisposed) {
+      subscription = existing
         ..update(bloc, selector, inheritedElement, equals: resolvedEquals);
     } else {
       subscription = _SelectSubscription<T, R>(
@@ -454,6 +456,7 @@ extension BlocSignalProviderExtension on BuildContext {
       );
       if (existing != null) {
         _selectFinalizer.detach(existing);
+        existing.dispose();
         selectorState.subscriptions[currentIndex] = subscription;
       } else {
         selectorState.subscriptions.add(subscription);
@@ -630,6 +633,8 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
   int _subscriptionGeneration = 0;
 
   R get value => _selectedValue;
+
+  bool _matchesSlotTypes<U, V>() => T == U && R == V;
 
   Element? get inheritedElement => _inheritedRef.target;
 

@@ -1,4 +1,6 @@
 import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
+import 'package:bloc_signals_flutter/src/bloc_signal_provider.dart'
+    show debugDisposeSelectSubscription;
 // Preserves sdk: ^3.5.0 compatibility on Flutter <3.47.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -834,6 +836,651 @@ void main() {
         user.rename('Charlie');
         await tester.pump();
         expect(find.text('select:Charlie'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: GlobalKey reparenting) keeps subscription live when '
+      'element reactivates and rebuilds under the same provider',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        const probeKey = GlobalObjectKey('issue_570_fl_select_reactivate');
+        final mutator = _DeactivateMutatorWidget(
+          onDeactivate: () => user.rename('Bob'),
+        );
+        late VoidCallback reparent;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _ReparentHost(
+              key: const ValueKey('issue_570_select_host'),
+              onCreated: (trigger) => reparent = trigger,
+              builder: (context, reparented) => !reparented
+                  ? Column(
+                      children: [
+                        Column(
+                          children: [
+                            // Non-const Column with const probe.
+                            const _ConstSelectUserProbe(key: probeKey),
+                            mutator,
+                          ],
+                        ),
+                        const SizedBox.shrink(),
+                      ],
+                    )
+                  : const Column(
+                      children: [
+                        SizedBox.shrink(),
+                        Column(
+                          children: [
+                            _ConstSelectUserProbe(key: probeKey),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+        expect(find.text('select:Alice'), findsOneWidget);
+
+        reparent();
+        await tester.pump();
+        expect(find.text('select:Bob'), findsOneWidget);
+
+        user.rename('Charlie');
+        await tester.pump();
+        expect(find.text('select:Charlie'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: context.value GlobalKey reparenting) keeps subscription '
+      'live when element reactivates and rebuilds under the same provider',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        const probeKey = GlobalObjectKey('issue_570_fl_value_reactivate');
+        final mutator = _DeactivateMutatorWidget(
+          onDeactivate: () => user.rename('Bob'),
+        );
+        late VoidCallback reparent;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _ReparentHost(
+              key: const ValueKey('issue_570_value_host'),
+              onCreated: (trigger) => reparent = trigger,
+              builder: (context, reparented) => !reparented
+                  ? Column(
+                      children: [
+                        Column(
+                          children: [
+                            const _ConstValueUserProbe(key: probeKey),
+                            mutator,
+                          ],
+                        ),
+                        const SizedBox.shrink(),
+                      ],
+                    )
+                  : const Column(
+                      children: [
+                        SizedBox.shrink(),
+                        Column(
+                          children: [
+                            _ConstValueUserProbe(key: probeKey),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+        expect(find.text('value:Alice'), findsOneWidget);
+
+        reparent();
+        await tester.pump();
+        expect(find.text('value:Bob'), findsOneWidget);
+
+        user.rename('Charlie');
+        await tester.pump();
+        expect(find.text('value:Charlie'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: disposed slot reactivation) replaces disposed '
+      '_SelectSubscription slot when element rebuilds under the same '
+      'provider',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        BuildContext? capturedContext;
+        late VoidCallback triggerRebuild;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _RebuildHost(
+              onCreated: (cb) => triggerRebuild = cb,
+              childBuilder: () => Builder(
+                builder: (context) {
+                  capturedContext = context;
+                  final name = context.select<_UserCubit, String>(
+                    _ConstSelectUserProbe._selectUser,
+                  );
+                  return Text('select:$name', textDirection: TextDirection.ltr);
+                },
+              ),
+            ),
+          ),
+        );
+        expect(find.text('select:Alice'), findsOneWidget);
+
+        // Simulate _SelectSubscription.dispose() while detached before
+        // rebuilding under the same provider.
+        debugDisposeSelectSubscription<_UserCubit>(capturedContext!);
+        user.rename('Bob');
+        await tester.pump();
+        expect(find.text('select:Alice'), findsOneWidget);
+
+        // Rebuild the element under the same provider: must replace the
+        // disposed slot, return fresh state ('Bob'), and keep listening.
+        triggerRebuild();
+        await tester.pump();
+        expect(find.text('select:Bob'), findsOneWidget);
+
+        user.rename('Charlie');
+        await tester.pump();
+        expect(find.text('select:Charlie'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: SelectorThrewSlotUnchanged) leaves disposed slot '
+      'unreplaced when selector throws and replaces it on subsequent '
+      'non-throwing rebuild',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        BuildContext? capturedContext;
+        late VoidCallback triggerRebuild;
+        var shouldThrow = false;
+
+        String selectWithThrow(_UserCubit cubit) {
+          if (shouldThrow) {
+            throw StateError('selector failed');
+          }
+          return cubit.stateValue;
+        }
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _RebuildHost(
+              onCreated: (cb) => triggerRebuild = cb,
+              childBuilder: () => Builder(
+                builder: (context) {
+                  capturedContext = context;
+                  final name = context.select<_UserCubit, String>(
+                    selectWithThrow,
+                  );
+                  return Text('select:$name', textDirection: TextDirection.ltr);
+                },
+              ),
+            ),
+          ),
+        );
+        expect(find.text('select:Alice'), findsOneWidget);
+
+        debugDisposeSelectSubscription<_UserCubit>(capturedContext!);
+        shouldThrow = true;
+        triggerRebuild();
+        await tester.pump();
+        expect(tester.takeException(), isA<SignalEffectException>());
+
+        // Disposed slot must remain unreplaced/uncorrupted: emissions do not
+        // re-invoke the throwing selector or update the widget.
+        user.rename('Bob');
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        // Subsequent non-throwing rebuild replaces the disposed slot and
+        // resumes live updates.
+        shouldThrow = false;
+        triggerRebuild();
+        await tester.pump();
+        expect(find.text('select:Bob'), findsOneWidget);
+
+        user.rename('Charlie');
+        await tester.pump();
+        expect(find.text('select:Charlie'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: AbortedBuild) trims disposed slot cleanly when next '
+      'rebuild drops from 2 slots to 1 while live slot 0 invokes '
+      '_selectFromProvider',
+      (tester) async {
+        final pair = _PairCubit(first: 'A', second: 1);
+        addTearDown(pair.close);
+
+        BuildContext? capturedContext;
+        late void Function(bool includeSecond) setIncludeSecond;
+        var firstCalls = 0;
+        var secondCalls = 0;
+
+        String selectFirst(_PairCubit cubit) {
+          firstCalls++;
+          return cubit.stateValue.first;
+        }
+
+        int selectSecond(_PairCubit cubit) {
+          secondCalls++;
+          return cubit.stateValue.second;
+        }
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_PairCubit>.value(
+            value: pair,
+            child: _UnrebuiltAncestorToggleHost(
+              onCreated: (setter) => setIncludeSecond = setter,
+              builder: (context, includeSecond) {
+                capturedContext = context;
+                final first = context.select<_PairCubit, String>(selectFirst);
+                if (!includeSecond) {
+                  return Text('first:$first', textDirection: TextDirection.ltr);
+                }
+                final second = context.select<_PairCubit, int>(selectSecond);
+                return Text(
+                  '$first:$second',
+                  textDirection: TextDirection.ltr,
+                );
+              },
+            ),
+          ),
+        );
+        expect(find.text('A:1'), findsOneWidget);
+        expect(firstCalls, 1);
+        expect(secondCalls, 1);
+
+        // Dispose slot 1, then drop from 2 slots to 1 while live slot 0
+        // invokes _selectFromProvider, scheduling post-frame trimming of
+        // disposed slot 1.
+        debugDisposeSelectSubscription<_PairCubit>(capturedContext!, index: 1);
+        setIncludeSecond(false);
+        await tester.pump();
+        expect(find.text('first:A'), findsOneWidget);
+
+        // Disposed slot 1 was popped and detached: emitting second-field
+        // updates must never invoke slot 1's selector again.
+        final callsAfterTrim = secondCalls;
+        pair.emitSecond(2);
+        await tester.pump();
+        expect(secondCalls, callsAfterTrim);
+        expect(find.text('first:A'), findsOneWidget);
+
+        // Live slot 0 continues receiving updates.
+        pair.emitFirst('B');
+        await tester.pump();
+        expect(find.text('first:B'), findsOneWidget);
+        expect(secondCalls, callsAfterTrim);
+
+        // Re-enabling slot 1 creates a fresh live slot.
+        setIncludeSecond(true);
+        await tester.pump();
+        expect(find.text('B:2'), findsOneWidget);
+
+        pair.emitSecond(3);
+        await tester.pump();
+        expect(find.text('B:3'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: context.value disposed slot reactivation) replaces '
+      'disposed context.value _SelectSubscription slot at index 0 when '
+      'element rebuilds under the same provider',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        BuildContext? capturedContext;
+        late VoidCallback triggerRebuild;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _RebuildHost(
+              onCreated: (cb) => triggerRebuild = cb,
+              childBuilder: () => Builder(
+                builder: (context) {
+                  capturedContext = context;
+                  final name = context.value<_UserCubit, String>();
+                  return Text('value:$name', textDirection: TextDirection.ltr);
+                },
+              ),
+            ),
+          ),
+        );
+        expect(find.text('value:Alice'), findsOneWidget);
+
+        debugDisposeSelectSubscription<_UserCubit>(capturedContext!);
+        user.rename('Bob');
+        await tester.pump();
+        expect(find.text('value:Alice'), findsOneWidget);
+
+        triggerRebuild();
+        await tester.pump();
+        expect(find.text('value:Bob'), findsOneWidget);
+
+        user.rename('Charlie');
+        await tester.pump();
+        expect(find.text('value:Charlie'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: multi-slot index > 0 disposed slot reactivation) replaces '
+      'disposed slot at index 1 while preserving sibling slot 0 untouched',
+      (tester) async {
+        final pair = _PairCubit(first: 'A', second: 1);
+        addTearDown(pair.close);
+
+        BuildContext? capturedContext;
+        late VoidCallback triggerRebuild;
+        var firstCalls = 0;
+        var secondCalls = 0;
+
+        String selectFirst(_PairCubit cubit) {
+          firstCalls++;
+          return cubit.stateValue.first;
+        }
+
+        int selectSecond(_PairCubit cubit) {
+          secondCalls++;
+          return cubit.stateValue.second;
+        }
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_PairCubit>.value(
+            value: pair,
+            child: _RebuildHost(
+              onCreated: (cb) => triggerRebuild = cb,
+              childBuilder: () => Builder(
+                builder: (context) {
+                  capturedContext = context;
+                  final first = context.select<_PairCubit, String>(selectFirst);
+                  final second = context.select<_PairCubit, int>(selectSecond);
+                  return Text(
+                    '$first:$second',
+                    textDirection: TextDirection.ltr,
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        expect(find.text('A:1'), findsOneWidget);
+        expect(firstCalls, 1);
+        expect(secondCalls, 1);
+
+        // Dispose only slot index 1; slot index 0 must remain live.
+        debugDisposeSelectSubscription<_PairCubit>(capturedContext!, index: 1);
+        final secondCallsAfterDispose = secondCalls;
+        pair.emitSecond(2);
+        await tester.pump();
+        expect(secondCalls, secondCallsAfterDispose);
+        expect(find.text('A:1'), findsOneWidget);
+
+        // Slot 0 is still live and triggers a rebuild on first-field emission,
+        // which also replaces disposed slot 1 with fresh state (2).
+        pair.emitFirst('B');
+        await tester.pump();
+        expect(find.text('B:2'), findsOneWidget);
+
+        // Verify slot 1 is now live again for subsequent second-field updates.
+        pair.emitSecond(3);
+        await tester.pump();
+        expect(find.text('B:3'), findsOneWidget);
+
+        // Also verify explicit rebuild after disposing slot 1 directly.
+        debugDisposeSelectSubscription<_PairCubit>(capturedContext!, index: 1);
+        pair.emitSecond(4);
+        await tester.pump();
+        expect(find.text('B:3'), findsOneWidget);
+
+        triggerRebuild();
+        await tester.pump();
+        expect(find.text('B:4'), findsOneWidget);
+
+        pair.emitSecond(5);
+        await tester.pump();
+        expect(find.text('B:5'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: caught throw index sync) keeps slot indices synchronized '
+      'when a throwing selector is caught and followed by a fallback '
+      'context.select in multi-slot build',
+      (tester) async {
+        final pair = _PairCubit(first: 'A', second: 1);
+        addTearDown(pair.close);
+
+        BuildContext? capturedContext;
+        late VoidCallback triggerRebuild;
+        var shouldThrowFirst = false;
+        var throwingCalls = 0;
+        var fallbackCalls = 0;
+        var secondCalls = 0;
+
+        String selectFirstWithThrow(_PairCubit cubit) {
+          throwingCalls++;
+          if (shouldThrowFirst) {
+            throw StateError('slot 0 failed');
+          }
+          return cubit.stateValue.first;
+        }
+
+        String selectFallback(_PairCubit cubit) {
+          fallbackCalls++;
+          return 'fallback:${cubit.stateValue.first}';
+        }
+
+        int selectSecond(_PairCubit cubit) {
+          secondCalls++;
+          return cubit.stateValue.second;
+        }
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_PairCubit>.value(
+            value: pair,
+            child: _RebuildHost(
+              onCreated: (cb) => triggerRebuild = cb,
+              childBuilder: () => Builder(
+                builder: (context) {
+                  capturedContext = context;
+                  String first;
+                  try {
+                    first = context.select<_PairCubit, String>(
+                      selectFirstWithThrow,
+                    );
+                  } on Object {
+                    first = context.select<_PairCubit, String>(selectFallback);
+                  }
+                  final second = context.select<_PairCubit, int>(selectSecond);
+                  return Text(
+                    '$first:$second',
+                    textDirection: TextDirection.ltr,
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        expect(find.text('A:1'), findsOneWidget);
+        expect(throwingCalls, 1);
+        expect(fallbackCalls, 0);
+        expect(secondCalls, 1);
+
+        // Dispose slot 0, then throw inside slot 0 and catch to call fallback.
+        // Slot 0 must not be skipped: fallback must occupy slot 0 and
+        // selectSecond must remain at slot 1.
+        debugDisposeSelectSubscription<_PairCubit>(capturedContext!);
+        shouldThrowFirst = true;
+        triggerRebuild();
+        await tester.pump();
+        expect(find.text('fallback:A:1'), findsOneWidget);
+        expect(throwingCalls, 2);
+        expect(fallbackCalls, 1);
+
+        // Subsequent emissions hit fallback at slot 0 and selectSecond at
+        // slot 1, keeping indices synchronized.
+        pair.emitFirst('B');
+        await tester.pump();
+        expect(find.text('fallback:B:1'), findsOneWidget);
+        expect(fallbackCalls, 3);
+
+        pair.emitSecond(2);
+        await tester.pump();
+        expect(find.text('fallback:B:2'), findsOneWidget);
+        expect(fallbackCalls, 5);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: PermanentUnmount) tears down cleanly with zero exceptions '
+      'and zero selector calls when disposed slot element is permanently '
+      'unmounted without reactivation',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        BuildContext? capturedContext;
+        late void Function(bool includeChild) setIncludeChild;
+        var selectorCalls = 0;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _UnrebuiltAncestorToggleHost(
+              onCreated: (setter) => setIncludeChild = setter,
+              builder: (context, includeChild) {
+                if (!includeChild) {
+                  return const SizedBox.shrink();
+                }
+                return Builder(
+                  builder: (innerContext) {
+                    capturedContext = innerContext;
+                    final name = innerContext.select<_UserCubit, String>((
+                      cubit,
+                    ) {
+                      selectorCalls++;
+                      return cubit.stateValue;
+                    });
+                    return Text(
+                      'select:$name',
+                      textDirection: TextDirection.ltr,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        );
+        expect(find.text('select:Alice'), findsOneWidget);
+        expect(selectorCalls, 1);
+
+        debugDisposeSelectSubscription<_UserCubit>(capturedContext!);
+        setIncludeChild(false);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.text('select:Alice'), findsNothing);
+
+        final callsAfterUnmount = selectorCalls;
+        user.rename('Bob');
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(selectorCalls, callsAfterUnmount);
+      },
+    );
+
+    testWidgets(
+      '(Issue #570: SubscriptionLeaked prevention) disposes reactivated '
+      'replacement subscription cleanly on permanent unmount',
+      (tester) async {
+        final user = _UserCubit('Alice');
+        addTearDown(user.close);
+
+        BuildContext? capturedContext;
+        late VoidCallback triggerRebuild;
+        late void Function(bool includeChild) setIncludeChild;
+        var selectorCalls = 0;
+
+        await tester.pumpWidget(
+          BlocSignalProvider<_UserCubit>.value(
+            value: user,
+            child: _UnrebuiltAncestorToggleHost(
+              onCreated: (setter) => setIncludeChild = setter,
+              builder: (context, includeChild) {
+                if (!includeChild) {
+                  return const SizedBox.shrink();
+                }
+                return _RebuildHost(
+                  onCreated: (cb) => triggerRebuild = cb,
+                  childBuilder: () => Builder(
+                    builder: (innerContext) {
+                      capturedContext = innerContext;
+                      final name = innerContext.select<_UserCubit, String>((
+                        cubit,
+                      ) {
+                        selectorCalls++;
+                        return cubit.stateValue;
+                      });
+                      return Text(
+                        'select:$name',
+                        textDirection: TextDirection.ltr,
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        expect(find.text('select:Alice'), findsOneWidget);
+
+        // Dispose initial slot, then reactivate so a replacement subscription
+        // (newSub) is installed and responds to emissions.
+        debugDisposeSelectSubscription<_UserCubit>(capturedContext!);
+        triggerRebuild();
+        await tester.pump();
+
+        user.rename('Bob');
+        await tester.pump();
+        expect(find.text('select:Bob'), findsOneWidget);
+
+        // Permanently unmount: replacement subscription must be disposed with
+        // zero subsequent selector invocations on further bloc emissions.
+        setIncludeChild(false);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        final callsAfterUnmount = selectorCalls;
+        user.rename('Charlie');
+        await tester.pump();
+        user.rename('Dave');
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(selectorCalls, callsAfterUnmount);
       },
     );
   });

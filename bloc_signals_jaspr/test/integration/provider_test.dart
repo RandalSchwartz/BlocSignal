@@ -15,6 +15,8 @@
 // runs.
 
 import 'package:bloc_signals_jaspr/bloc_signals_jaspr.dart';
+import 'package:bloc_signals_jaspr/src/bloc_signal_provider.dart'
+    show debugDisposeSelectSubscription;
 import 'package:jaspr/jaspr.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 
@@ -715,5 +717,420 @@ void main() {
         expect(selectorCalls, callsAfterUnmount);
       });
     }
+
+    testComponents(
+        '(Issue #570: disposed slot reactivation) replaces disposed '
+        '_SelectSubscription slot when element rebuilds under the same '
+        'provider', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      BuildContext? capturedContext;
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                capturedContext = context;
+                builds.add(
+                  'select:${context.select<CounterCubit, int>(counterOf)}',
+                );
+                return const Component.empty();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['select:0']);
+
+      // Simulate _SelectSubscription.dispose() while detached before
+      // rebuilding under the same provider.
+      debugDisposeSelectSubscription<CounterCubit>(capturedContext!);
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['select:0']);
+
+      // Rebuild the element under the same provider: must replace the disposed
+      // slot, return fresh state (1), and keep listening for future updates.
+      HostState.current!.bump();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1']);
+
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1', 'select:2']);
+    });
+
+    testComponents(
+        '(Issue #570: GlobalKey reparenting) keeps subscription live when '
+        'GlobalKey-reparented element reactivates in same build pass after '
+        'sibling deactivate() emission', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      const probeKey = GlobalObjectKey('issue_570_jaspr_reparent');
+      final mutator = DeactivateMutator(onDeactivate: cubit.increment);
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: generation == 0
+                ? Component.element(
+                    tag: 'div',
+                    children: [
+                      const SelectingChild(key: probeKey),
+                      mutator,
+                    ],
+                  )
+                : const Component.element(
+                    tag: 'section',
+                    children: [
+                      Component.element(
+                        tag: 'div',
+                        children: [SelectingChild(key: probeKey)],
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['select:0']);
+
+      HostState.current!.bump();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1']);
+
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1', 'select:2']);
+    });
+
+    testComponents(
+        '(Issue #570: SelectorThrewSlotUnchanged) leaves disposed slot '
+        'unreplaced when selector throws and replaces it on subsequent '
+        'non-throwing rebuild', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      BuildContext? capturedContext;
+      var shouldThrow = false;
+
+      int selectWithThrow(CounterCubit bloc) {
+        selectorCalls++;
+        if (shouldThrow) {
+          throw StateError('selector failed');
+        }
+        return bloc.stateValue;
+      }
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                capturedContext = context;
+                final selected =
+                    context.select<CounterCubit, int>(selectWithThrow);
+                builds.add('select:$selected');
+                return const Component.empty();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['select:0']);
+
+      debugDisposeSelectSubscription<CounterCubit>(capturedContext!);
+      shouldThrow = true;
+      HostState.current!.bump();
+      await tester.pump();
+      // `Builder` threw before reaching `builds.add(...)`, so `builds` stays
+      // `['select:0']` while `selectorCalls` incremented to 2, proving the
+      // rebuild aborted on throw under `jaspr_test`.
+      expect(builds, ['select:0']);
+      expect(selectorCalls, 2);
+
+      // Disposed slot must remain unreplaced/uncorrupted: emissions do not
+      // re-invoke the throwing selector.
+      final callsAfterThrow = selectorCalls;
+      cubit.increment();
+      await tester.pump();
+      expect(selectorCalls, callsAfterThrow);
+      expect(builds, ['select:0']);
+
+      // Subsequent non-throwing rebuild replaces the disposed slot at index 0
+      // (verifying index did not stay shifted) and resumes live updates.
+      shouldThrow = false;
+      HostState.current!.bump();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1']);
+
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:1', 'select:2']);
+    });
+
+    testComponents(
+        '(Issue #570: AbortedBuild) trims disposed slot cleanly when next '
+        'rebuild drops the selection call', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      BuildContext? capturedContext;
+      var includeSelect = true;
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                capturedContext = context;
+                if (!includeSelect) {
+                  builds.add('aborted');
+                  return const Component.empty();
+                }
+                builds.add(
+                  'select:${context.select<CounterCubit, int>(counterOf)}',
+                );
+                return const Component.empty();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['select:0']);
+      expect(selectorCalls, 1);
+
+      debugDisposeSelectSubscription<CounterCubit>(capturedContext!);
+      includeSelect = false;
+      HostState.current!.bump();
+      await tester.pump();
+      expect(builds, ['select:0', 'aborted']);
+
+      final callsAfterTrim = selectorCalls;
+      cubit.increment();
+      await tester.pump();
+      expect(selectorCalls, callsAfterTrim);
+      expect(builds, ['select:0', 'aborted']);
+
+      // Re-enabling selection creates a fresh live slot.
+      includeSelect = true;
+      HostState.current!.bump();
+      await tester.pump();
+      expect(builds, ['select:0', 'aborted', 'select:1']);
+
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['select:0', 'aborted', 'select:1', 'select:2']);
+    });
+
+    testComponents(
+        '(Issue #570: context.value disposed slot reactivation) replaces '
+        'disposed context.value _SelectSubscription slot at index 0 when '
+        'element rebuilds under the same provider', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      BuildContext? capturedContext;
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                capturedContext = context;
+                builds.add('value:${context.value<CounterCubit, int>()}');
+                return const Component.empty();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['value:0']);
+
+      debugDisposeSelectSubscription<CounterCubit>(capturedContext!);
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['value:0']);
+
+      HostState.current!.bump();
+      await tester.pump();
+      expect(builds, ['value:0', 'value:1']);
+
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['value:0', 'value:1', 'value:2']);
+    });
+
+    testComponents(
+        '(Issue #570: multi-slot index > 0 disposed slot reactivation) '
+        'replaces disposed slot at index 1 while preserving sibling slot 0 '
+        'untouched', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      BuildContext? capturedContext;
+      var slot0Calls = 0;
+      var slot1Calls = 0;
+
+      int selectSlot0(CounterCubit bloc) {
+        slot0Calls++;
+        return bloc.stateValue;
+      }
+
+      int selectSlot1(CounterCubit bloc) {
+        slot1Calls++;
+        return bloc.stateValue * 10;
+      }
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: Builder(
+              builder: (context) {
+                capturedContext = context;
+                final first = context.select<CounterCubit, int>(selectSlot0);
+                final second = context.select<CounterCubit, int>(selectSlot1);
+                builds.add('$first:$second');
+                return const Component.empty();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['0:0']);
+      expect(slot0Calls, 1);
+      expect(slot1Calls, 1);
+
+      // Dispose only slot index 1; slot index 0 must remain live.
+      debugDisposeSelectSubscription<CounterCubit>(capturedContext!, index: 1);
+      final slot1CallsAfterDispose = slot1Calls;
+
+      // Incrementing triggers slot 0 (which is still live), rebuilding the
+      // element and replacing disposed slot 1 with fresh state (10).
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['0:0', '1:10']);
+      expect(slot1Calls, slot1CallsAfterDispose + 1);
+
+      // Verify slot 1 is now live again for subsequent updates.
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['0:0', '1:10', '2:20']);
+    });
+
+    testComponents(
+        '(Issue #570: PermanentUnmount) tears down cleanly with zero '
+        'exceptions and zero selector calls when disposed slot element is '
+        'permanently unmounted without reactivation', (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      BuildContext? capturedContext;
+      var includeChild = true;
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: includeChild
+                ? Builder(
+                    builder: (context) {
+                      capturedContext = context;
+                      final value =
+                          context.select<CounterCubit, int>(counterOf);
+                      builds.add('select:$value');
+                      return const Component.empty();
+                    },
+                  )
+                : const Component.empty(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['select:0']);
+      expect(selectorCalls, 1);
+
+      debugDisposeSelectSubscription<CounterCubit>(capturedContext!);
+      includeChild = false;
+      HostState.current!.bump();
+      await tester.pump();
+      expect(builds, ['select:0']);
+
+      final callsAfterUnmount = selectorCalls;
+      cubit.increment();
+      await tester.pump();
+      expect(selectorCalls, callsAfterUnmount);
+      expect(builds, ['select:0']);
+    });
+
+    testComponents(
+        '(Issue #570: SubscriptionLeaked prevention) disposes reactivated '
+        'replacement subscription cleanly on permanent unmount',
+        (tester) async {
+      final cubit = CounterCubit();
+      addTearDown(cubit.close);
+
+      BuildContext? capturedContext;
+      var includeChild = true;
+
+      tester.pumpComponent(
+        Host(
+          (generation) => BlocSignalProvider<CounterCubit>.value(
+            value: cubit,
+            child: includeChild
+                ? Builder(
+                    builder: (context) {
+                      capturedContext = context;
+                      final value =
+                          context.select<CounterCubit, int>(counterOf);
+                      builds.add('select:$value');
+                      return const Component.empty();
+                    },
+                  )
+                : const Component.empty(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(builds, ['select:0']);
+
+      // Dispose initial slot, then reactivate so a replacement subscription
+      // (newSub) is installed and responds to emissions.
+      debugDisposeSelectSubscription<CounterCubit>(capturedContext!);
+      HostState.current!.bump();
+      await tester.pump();
+
+      cubit.increment();
+      await tester.pump();
+      expect(builds, ['select:0', 'select:0', 'select:1']);
+
+      // Permanently unmount: replacement subscription must be disposed with
+      // zero subsequent selector invocations on further bloc emissions.
+      includeChild = false;
+      HostState.current!.bump();
+      await tester.pump();
+
+      final callsAfterUnmount = selectorCalls;
+      cubit.increment();
+      await tester.pump();
+      cubit.increment();
+      await tester.pump();
+      expect(selectorCalls, callsAfterUnmount);
+      expect(builds, ['select:0', 'select:0', 'select:1']);
+    });
   });
 }

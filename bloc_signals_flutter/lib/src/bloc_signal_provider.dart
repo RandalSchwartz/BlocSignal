@@ -734,13 +734,13 @@ extension BlocSignalProviderExtension on BuildContext {
       ..generation = inheritedElement._generation
       ..lastBuildEpoch = tracker.buildEpoch;
     final currentIndex = selectorState.index;
-    selectorState.index++;
-    selectorState.lastAccessedIndex = selectorState.index;
 
-    _SelectSubscription<T, R> subscription;
-    if (currentIndex < selectorState.subscriptions.length) {
-      subscription = (selectorState.subscriptions[currentIndex]
-          as _SelectSubscription<T, R>)
+    final existing = currentIndex < selectorState.subscriptions.length
+        ? selectorState.subscriptions[currentIndex]
+        : null;
+    final _SelectSubscription<T, R> subscription;
+    if (existing != null && !existing._isDisposed) {
+      subscription = (existing as _SelectSubscription<T, R>)
         ..update(bloc, selector, equals: resolvedEquals);
     } else {
       subscription = _SelectSubscription<T, R>(
@@ -749,9 +749,16 @@ extension BlocSignalProviderExtension on BuildContext {
         element: element,
         equals: resolvedEquals,
       );
-      selectorState.subscriptions.add(subscription);
+      if (existing != null) {
+        _selectFinalizer.detach(existing);
+        selectorState.subscriptions[currentIndex] = subscription;
+      } else {
+        selectorState.subscriptions.add(subscription);
+      }
       _selectFinalizer.attach(element, subscription, detach: subscription);
     }
+    selectorState.index = currentIndex + 1;
+    selectorState.lastAccessedIndex = selectorState.index;
 
     return subscription.value;
   }
@@ -1018,4 +1025,19 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
       _dispose();
     }
   }
+}
+
+/// Disposes the `_SelectSubscription` at [index] for [context] and provider
+/// type [T] in tests to deterministically simulate mid-pass detachment
+/// disposal before reactivation under the same provider.
+@visibleForTesting
+void debugDisposeSelectSubscription<T extends BlocSignalBase<dynamic>>(
+  BuildContext context, {
+  int index = 0,
+}) {
+  final element = context as Element;
+  final inheritedElement = element.getElementForInheritedWidgetOfExactType<
+          _BlocSignalProviderInherited<T>>()!
+      as _BlocSignalProviderInheritedElement<T>;
+  inheritedElement._dependentSelectors[element]!.subscriptions[index].dispose();
 }

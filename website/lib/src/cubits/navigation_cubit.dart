@@ -11,14 +11,12 @@ class NavigationCubit._(final NavigationBrowserBridge _browser)
 
   this : super(initialState: _browser.resolveCurrentRoute()) {
     _browser.registerListeners(_syncFromBrowser);
-    _browser.trackPageView(stateValue.path);
   }
 
   void _syncFromBrowser() {
     final next = _browser.resolveCurrentRoute();
     if (next != stateValue) {
       emit(next);
-      _browser.trackPageView(next.path);
     }
   }
 
@@ -28,7 +26,6 @@ class NavigationCubit._(final NavigationBrowserBridge _browser)
 
     _browser.pushState(targetRoute.path);
     emit(targetRoute);
-    _browser.trackPageView(targetRoute.path);
   }
 
   @override

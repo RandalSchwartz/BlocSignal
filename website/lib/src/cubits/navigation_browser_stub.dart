@@ -14,7 +14,4 @@ class NavigationBrowserBridge() {
 
   /// Pushes browser history state (no-op on VM/SSR).
   void pushState(String path) {}
-
-  /// Tracks a page view in analytics (no-op on VM/SSR).
-  void trackPageView(String path) {}
 }

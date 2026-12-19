@@ -1,5 +1,6 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_flutter/src/bloc_signal_provider.dart';
+import 'package:bloc_signals_flutter/src/frame_lock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -172,9 +173,7 @@ class _BlocSignalSelectorState<T extends BlocSignalBase<S>, S, V>
   bool _rebuildScheduled = false;
 
   void _scheduleSetState() {
-    if (SchedulerBinding.instance.schedulerPhase ==
-            SchedulerPhase.persistentCallbacks ||
-        (WidgetsBinding.instance.buildOwner?.debugBuilding ?? false)) {
+    if (isFrameLocked) {
       if (_rebuildScheduled) return;
       _rebuildScheduled = true;
       SchedulerBinding.instance.addPostFrameCallback((_) {

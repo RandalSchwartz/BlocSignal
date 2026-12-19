@@ -74,9 +74,9 @@ Or declare it in your `pubspec.yaml`:
 dependencies:
   jaspr: ^0.23.1
   bloc_signals: ^1.11.0
-  bloc_signals_jaspr: ^1.4.2
+  bloc_signals_jaspr: ^1.4.3
   bloc_signals_genui: ^2.2.1
-  bloc_signals_genui_jaspr: ^2.2.1
+  bloc_signals_genui_jaspr: ^2.2.2
   a2ui_core: ^0.7.0
 ```
 

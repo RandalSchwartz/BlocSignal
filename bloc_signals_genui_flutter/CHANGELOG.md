@@ -2,8 +2,9 @@
 
 All notable changes to `bloc_signals_genui_flutter` will be documented in this file.
 
-## Unreleased
+## 2.2.2
 
+- **Dependencies**: Bump `bloc_signals_flutter` to `^1.6.3`.
 - **Dependencies**: Bump `bloc_signals_flutter` constraint to `^1.6.2` (#593).
 
 ## 2.2.1

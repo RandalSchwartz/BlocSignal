@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.3
 
 - **Fix (provider)**: Guard `_selectFromProvider` slot reuse with exact `<T, R>` type matching (`_matchesSlotTypes<T, R>()`) and detach/dispose displaced subscriptions when a slot changes return type `R` (#400).
 - **Fix (provider)**: Replace disposed `_SelectSubscription` slots in `_selectFromProvider` when an element reactivates or rebuilds under the same `BlocSignalProvider` (#570).

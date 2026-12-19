@@ -26,7 +26,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_flutter',
-    version: '1.6.2',
+    version: '1.6.3',
     desc: 'Flutter UI bindings, InheritedWidget providers, builders, listeners, selectors, and Listenable interop.',
     icon: '💙',
     category: 'Core & UI',
@@ -44,7 +44,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_jaspr',
-    version: '1.4.2',
+    version: '1.4.3',
     desc: 'Jaspr web component integration, InheritedComponent providers, builders, listeners, and selectors.',
     icon: '🌐',
     category: 'Core & UI',
@@ -107,7 +107,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_genui_flutter',
-    version: '2.2.1',
+    version: '2.2.2',
     desc: 'Declarative Flutter surface containers and A2UI catalog widget adapters for generative user interfaces.',
     icon: '🎨',
     category: 'Generative UI',
@@ -116,7 +116,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_genui_jaspr',
-    version: '2.2.1',
+    version: '2.2.2',
     desc: 'Declarative Jaspr web components and DOM catalog adapters for generative user interfaces.',
     icon: '🌐',
     category: 'Generative UI',

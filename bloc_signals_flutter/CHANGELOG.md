@@ -1,4 +1,4 @@
-## Unreleased
+## 1.6.3
 
 - **Refactor (flutter)**: Extract duplicated frame-lock predicate into package-internal `isFrameLocked` helper across provider, builder, selector, listener, and signal build extension (#586).
 - **Fix (provider)**: Guard `_selectFromProvider` slot reuse with exact `<T, R>` type matching (`_matchesSlotTypes<T, R>()`) and detach/dispose displaced subscriptions when a slot changes return type `R` (#400).

@@ -1,7 +1,7 @@
 name: bloc_signals_genui_flutter
 resolution: workspace
 description: Flutter UI bindings, declarative surface views, and catalog widgets for Generative UI (A2UI) with BlocSignal.
-version: 2.2.1
+version: 2.2.2
 repository: https://github.com/RandalSchwartz/BlocSignal
 issue_tracker: https://github.com/RandalSchwartz/BlocSignal/issues
 
@@ -19,7 +19,7 @@ environment:
 dependencies:
   a2ui_core: ^0.7.0
   bloc_signals: ^1.11.0
-  bloc_signals_flutter: ^1.6.2
+  bloc_signals_flutter: ^1.6.3
   bloc_signals_genui: ^2.2.1
   flutter:
     sdk: flutter

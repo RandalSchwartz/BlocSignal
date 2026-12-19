@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.2.2
 
+- **Dependencies**: Bump `bloc_signals_jaspr` to `^1.4.3`.
 - **Dependencies**: Bump `bloc_signals_jaspr` constraint to `^1.4.2` (#593).
 
 ## 2.2.1

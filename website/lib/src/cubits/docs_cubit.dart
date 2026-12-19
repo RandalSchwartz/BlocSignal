@@ -5,9 +5,6 @@ import 'package:blocsignal_website/src/models/docs_models.dart';
 import 'package:blocsignal_website/src/models/docs_registry.dart';
 import 'package:web/web.dart' as web;
 
-@JS('trackGaPageView')
-external void _trackGaPageView(JSString path);
-
 /// Cubit managing documentation hub state, active article, search filters, and mobile drawer.
 class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
   this
@@ -38,8 +35,6 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
       web.window.addEventListener('popstate', _popStateListener);
       web.window.addEventListener('hashchange', _hashChangeListener);
     } on Object catch (_) {}
-
-    _trackDocsPageView(stateValue.activeSectionId);
   }
 
   late final JSFunction _popStateListener;
@@ -87,7 +82,6 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
     final nextId = _resolveInitialSectionFromBrowser();
     if (nextId != stateValue.activeSectionId) {
       emit(stateValue.copyWith(activeSectionId: nextId));
-      _trackDocsPageView(nextId);
     }
   }
 
@@ -121,8 +115,6 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
         isMobileDrawerOpen: false,
       ),
     );
-
-    _trackDocsPageView(targetSection.id);
 
     // Scroll to top of article on next animation frame to prevent click hijacking.
     // Intentional on Object catch (SCAR-ERR-02): web.window throws
@@ -171,14 +163,6 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
     if (version != stateValue.selectedDartVersion) {
       emit(stateValue.copyWith(selectedDartVersion: version));
     }
-  }
-
-  void _trackDocsPageView(String sectionId) {
-    // Intentional on Object catch (SCAR-ERR-02): JS interop binding throws
-    // when invoked outside a browser or during Jaspr SSR pre-rendering.
-    try {
-      _trackGaPageView('/docs/$sectionId'.toJS);
-    } on Object catch (_) {}
   }
 
   @override

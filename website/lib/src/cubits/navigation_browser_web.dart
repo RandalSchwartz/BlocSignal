@@ -3,9 +3,6 @@ import 'dart:js_interop';
 import 'package:blocsignal_website/src/models/app_route.dart';
 import 'package:web/web.dart' as web;
 
-@JS('trackGaPageView')
-external void _trackGaPageView(JSString path);
-
 /// Platform browser bridge for `NavigationCubit` on `dart:js_interop` targets.
 class NavigationBrowserBridge() {
   JSFunction? _popStateListener;
@@ -69,17 +66,6 @@ class NavigationBrowserBridge() {
       web.window.history.pushState(null, '', path);
     } on Object catch (_) {
       // Fallback or non-browser context.
-    }
-  }
-
-  /// Tracks a page view via `window.trackGaPageView`.
-  void trackPageView(String path) {
-    // Intentional on Object catch (SCAR-ERR-02): JS interop binding throws
-    // when invoked outside a browser or during Jaspr SSR pre-rendering.
-    try {
-      _trackGaPageView(path.toJS);
-    } on Object catch (_) {
-      // Ignore if outside browser or JS binding is unavailable.
     }
   }
 }

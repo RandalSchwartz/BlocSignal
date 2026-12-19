@@ -271,13 +271,11 @@ void main() {
       expect(headerMap, contains('Content-Security-Policy'));
       final csp = headerMap['Content-Security-Policy']!;
       expect(csp, contains("default-src 'self'"));
-      expect(
-        csp,
-        contains("script-src 'self' https://www.googletagmanager.com"),
-      );
       final scriptSrcMatch = RegExp('script-src[^;]+').firstMatch(csp);
       expect(scriptSrcMatch, isNotNull);
-      final scriptSrc = scriptSrcMatch!.group(0)!;
+      final scriptSrc = scriptSrcMatch!.group(0)!.trim();
+      expect(scriptSrc, equals("script-src 'self'"));
+      expect(scriptSrc, isNot(contains('googletagmanager')));
       expect(scriptSrc, isNot(contains("'unsafe-inline'")));
       expect(scriptSrc, isNot(contains("'unsafe-eval'")));
       expect(
@@ -288,12 +286,14 @@ void main() {
       );
       expect(csp, contains("font-src 'self' https://fonts.gstatic.com data:"));
       expect(csp, contains("img-src 'self' data: https:"));
-      expect(
-        csp,
-        contains(
-          "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com",
-        ),
-      );
+      expect(csp, contains("connect-src 'self';"));
+      final connectSrcMatch = RegExp('connect-src[^;]+').firstMatch(csp);
+      expect(connectSrcMatch, isNotNull);
+      final connectSrc = connectSrcMatch!.group(0)!.trim();
+      expect(connectSrc, equals("connect-src 'self'"));
+      expect(connectSrc, isNot(contains('google-analytics.com')));
+      expect(connectSrc, isNot(contains('analytics.google.com')));
+      expect(connectSrc, isNot(contains('googletagmanager.com')));
       expect(
         csp,
         contains(
@@ -334,44 +334,46 @@ void main() {
       );
     });
 
-    test(
-      '(Issue #478) website/web/index.html has no inline scripts, '
-      'gtag-init.js exists, and build_static.dart compiles with --csp -O2',
-      () {
-        final indexHtml = _resolveRepoFile('website/web/index.html');
-        expect(indexHtml.existsSync(), isTrue);
-        final html = indexHtml.readAsStringSync();
+    test('(Issue #478, #542) website/web/index.html has no inline scripts or '
+        'Google Analytics, gtag-init.js does not exist, and build_static.dart '
+        'compiles with --csp -O2', () {
+      final indexHtml = _resolveRepoFile('website/web/index.html');
+      expect(indexHtml.existsSync(), isTrue);
+      final html = indexHtml.readAsStringSync();
 
-        final scriptMatches = RegExp(
-          r'<script\b([^>]*)>([\s\S]*?)</script>',
-          caseSensitive: false,
-        ).allMatches(html);
-        expect(scriptMatches, isNotEmpty);
-        for (final match in scriptMatches) {
-          final attrs = match.group(1) ?? '';
-          final body = (match.group(2) ?? '').trim();
-          expect(
-            attrs,
-            contains('src='),
-            reason: 'All <script> tags in index.html must load external src',
-          );
-          expect(
-            body,
-            isEmpty,
-            reason: 'Inline <script> bodies violate strict CSP',
-          );
-        }
+      expect(html, isNot(contains('gtag')));
+      expect(html, isNot(contains('googletagmanager')));
+      expect(html, isNot(contains('G-34LKXX2GN0')));
 
-        final gtagInit = _resolveRepoFile('website/web/gtag-init.js');
-        expect(gtagInit.existsSync(), isTrue);
+      final scriptMatches = RegExp(
+        r'<script\b([^>]*)>([\s\S]*?)</script>',
+        caseSensitive: false,
+      ).allMatches(html);
+      expect(scriptMatches, isNotEmpty);
+      for (final match in scriptMatches) {
+        final attrs = match.group(1) ?? '';
+        final body = (match.group(2) ?? '').trim();
+        expect(
+          attrs,
+          contains('src='),
+          reason: 'All <script> tags in index.html must load external src',
+        );
+        expect(
+          body,
+          isEmpty,
+          reason: 'Inline <script> bodies violate strict CSP',
+        );
+      }
 
-        final buildStatic = _resolveRepoFile('website/tool/build_static.dart');
-        expect(buildStatic.existsSync(), isTrue);
-        final buildSource = buildStatic.readAsStringSync();
-        expect(buildSource, contains("'--csp'"));
-        expect(buildSource, contains("'-O2'"));
-      },
-    );
+      final gtagInit = _resolveRepoFile('website/web/gtag-init.js');
+      expect(gtagInit.existsSync(), isFalse);
+
+      final buildStatic = _resolveRepoFile('website/tool/build_static.dart');
+      expect(buildStatic.existsSync(), isTrue);
+      final buildSource = buildStatic.readAsStringSync();
+      expect(buildSource, contains("'--csp'"));
+      expect(buildSource, contains("'-O2'"));
+    });
 
     test('(Issue #426: F03) external Target.blank links across modified files '
         'include rel="noopener noreferrer"', () {

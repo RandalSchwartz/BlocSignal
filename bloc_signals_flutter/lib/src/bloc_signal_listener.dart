@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_flutter/src/bloc_signal_provider.dart';
+import 'package:bloc_signals_flutter/src/frame_lock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -323,10 +324,7 @@ class _BlocSignalListenerState<T extends BlocSignalBase<S>, S>
     S current, {
     Duration? throttleDuration,
   }) {
-    if (_isDrainingPostFrameDispatches ||
-        SchedulerBinding.instance.schedulerPhase ==
-            SchedulerPhase.persistentCallbacks ||
-        (WidgetsBinding.instance.buildOwner?.debugBuilding ?? false)) {
+    if (_isDrainingPostFrameDispatches || isFrameLocked) {
       _pendingDispatches.add((previous: previous, current: current));
       if (_isDrainingPostFrameDispatches || _postFrameDispatchScheduled) {
         return;

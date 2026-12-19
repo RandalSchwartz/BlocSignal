@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_signals/bloc_signals.dart';
+import 'package:bloc_signals_flutter/src/frame_lock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -927,9 +928,7 @@ class _SelectSubscription<T extends BlocSignalBase<dynamic>, R> {
   bool _matchesSlotTypes<U, V>() => T == U && R == V;
 
   void _scheduleRebuild(Element el) {
-    if (SchedulerBinding.instance.schedulerPhase ==
-            SchedulerPhase.persistentCallbacks ||
-        (WidgetsBinding.instance.buildOwner?.debugBuilding ?? false)) {
+    if (isFrameLocked) {
       if (_rebuildScheduled) return;
       _rebuildScheduled = true;
       final elRef = WeakReference<Element>(el);

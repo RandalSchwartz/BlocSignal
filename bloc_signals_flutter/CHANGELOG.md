@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Refactor (flutter)**: Extract duplicated frame-lock predicate into package-internal `isFrameLocked` helper across provider, builder, selector, listener, and signal build extension (#586).
 - **Fix (provider)**: Guard `_selectFromProvider` slot reuse with exact `<T, R>` type matching (`_matchesSlotTypes<T, R>()`) and detach/dispose displaced subscriptions when a slot changes return type `R` (#400).
 - **Fix (provider)**: Replace disposed `_SelectSubscription` slots in `_selectFromProvider` when an element reactivates or rebuilds under the same `BlocSignalProvider` (#570).
 - **Fix (flutter)**: Guard `_SignalBuildWidgetState` (`ReadonlySignal.build` / `.build.child`) against `setState()` during `SchedulerPhase.persistentCallbacks` and `BuildOwner.debugBuilding` by coalescing via `addPostFrameCallback` (#587).

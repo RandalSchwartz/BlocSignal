@@ -71,36 +71,33 @@ void main() {
     );
   });
 
+  Map<String, String> loadPublishedPackageVersions() {
+    final rootDir = Directory.current;
+    final pkgDirs = rootDir.listSync().whereType<Directory>().where((d) {
+      final name = d.uri.pathSegments.where((s) => s.isNotEmpty).last;
+      return name == 'bloc_signals' || name.startsWith('bloc_signals_');
+    }).toList()..sort((a, b) => a.path.compareTo(b.path));
+
+    final versions = <String, String>{};
+    final versionRegex = RegExp(r'^version:\s*(\S+)\s*$', multiLine: true);
+    for (final dir in pkgDirs) {
+      final pubspecFile = File('${dir.path}/pubspec.yaml');
+      if (!pubspecFile.existsSync()) continue;
+      final content = pubspecFile.readAsStringSync();
+      if (RegExp(r'^publish_to:\s*none\b', multiLine: true).hasMatch(content)) {
+        continue;
+      }
+      final pkgName = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
+      final match = versionRegex.firstMatch(content);
+      if (match != null) {
+        versions[pkgName] = match.group(1)!;
+      }
+    }
+    return versions;
+  }
+
   group('(Issue #334: R20, #561) Workspace Pubspec, Runner, '
       'and Per-Package Coverage Hygiene', () {
-    Map<String, String> loadPublishedPackageVersions() {
-      final rootDir = Directory.current;
-      final pkgDirs = rootDir.listSync().whereType<Directory>().where((d) {
-        final name = d.uri.pathSegments.where((s) => s.isNotEmpty).last;
-        return name == 'bloc_signals' || name.startsWith('bloc_signals_');
-      }).toList()..sort((a, b) => a.path.compareTo(b.path));
-
-      final versions = <String, String>{};
-      final versionRegex = RegExp(r'^version:\s*(\S+)\s*$', multiLine: true);
-      for (final dir in pkgDirs) {
-        final pubspecFile = File('${dir.path}/pubspec.yaml');
-        if (!pubspecFile.existsSync()) continue;
-        final content = pubspecFile.readAsStringSync();
-        if (RegExp(
-          r'^publish_to:\s*none\b',
-          multiLine: true,
-        ).hasMatch(content)) {
-          continue;
-        }
-        final pkgName = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
-        final match = versionRegex.firstMatch(content);
-        if (match != null) {
-          versions[pkgName] = match.group(1)!;
-        }
-      }
-      return versions;
-    }
-
     List<String> loadWorkspaceMembers() {
       final rootPubspec = File('pubspec.yaml').readAsStringSync();
       final members = <String>[];
@@ -726,4 +723,158 @@ dev_dependencies:
       );
     });
   });
+
+  group(
+    '(Issue #607) CONTRIBUTING.md and Skill Version Banner Drift Checks',
+    () {
+      test(
+        '(Issue #607) CONTRIBUTING.md catalogs all 14 published bloc_signals* '
+        'packages and omits stale descriptions and headings',
+        () {
+          final versions = loadPublishedPackageVersions();
+          expect(versions.length, equals(14));
+
+          final contributing = File('CONTRIBUTING.md').readAsStringSync();
+          final catalogStart = contributing.indexOf(
+            '### Member Packages (repository root):',
+          );
+          expect(catalogStart, isNonNegative);
+          final catalogEnd = contributing.indexOf(
+            '### Getting Started:',
+            catalogStart,
+          );
+          expect(catalogEnd, greaterThan(catalogStart));
+          final catalogSection = contributing.substring(
+            catalogStart,
+            catalogEnd,
+          );
+          for (final pkgName in versions.keys) {
+            expect(
+              catalogSection,
+              matches(
+                RegExp('^\\* `${RegExp.escape(pkgName)}`:', multiLine: true),
+              ),
+              reason:
+                  'CONTRIBUTING.md Member Packages catalog must list '
+                  'published package $pkgName',
+            );
+          }
+
+          expect(
+            catalogSection,
+            contains(
+              'Dedicated Flutter DevTools extension UI for inspecting '
+              'BlocSignal containers',
+            ),
+            reason:
+                'CONTRIBUTING.md Member Packages catalog must contain the '
+                'current bloc_signals_devtools description',
+          );
+          expect(
+            contributing,
+            isNot(contains('Universal DevTools telemetry observer')),
+            reason:
+                'CONTRIBUTING.md must not contain stale '
+                '"Universal DevTools telemetry observer" description',
+          );
+          expect(
+            contributing,
+            isNot(contains('(`packages/` / root)')),
+            reason:
+                'CONTRIBUTING.md must not contain stale '
+                '(`packages/` / root) heading',
+          );
+          final sdkPolicyStart = contributing.indexOf(
+            '### 2. Dual SDK Baseline Policy',
+          );
+          expect(sdkPolicyStart, isNonNegative);
+          final sdkPolicyEnd = contributing.indexOf(
+            '### 3. Strict Linter Rules',
+            sdkPolicyStart,
+          );
+          expect(sdkPolicyEnd, greaterThan(sdkPolicyStart));
+          final sdkPolicySection = contributing.substring(
+            sdkPolicyStart,
+            sdkPolicyEnd,
+          );
+          expect(
+            sdkPolicySection,
+            matches(RegExp(r'bloc_signals_lint[^\n]*sdk:\s*\^3\.13\.0')),
+            reason:
+                'CONTRIBUTING.md Dual SDK Baseline Policy must document the '
+                'bloc_signals_lint sdk: ^3.13.0 exception',
+          );
+          final constructorErgonomicsLine = RegExp(
+            r'^\* \*\*Constructor Ergonomics\*\*:[^\n]*$',
+            multiLine: true,
+          ).firstMatch(contributing)?.group(0);
+          expect(
+            constructorErgonomicsLine,
+            isNotNull,
+            reason:
+                'CONTRIBUTING.md must contain a * **Constructor Ergonomics**: '
+                'bullet line',
+          );
+          expect(
+            constructorErgonomicsLine,
+            contains('`value`'),
+            reason:
+                'CONTRIBUTING.md Constructor Ergonomics bullet must mention '
+                'the preferred value getter alongside stateValue',
+          );
+          expect(
+            constructorErgonomicsLine,
+            contains('`stateValue`'),
+            reason:
+                'CONTRIBUTING.md Constructor Ergonomics bullet must mention '
+                'the backward-compatible stateValue alias alongside value',
+          );
+        },
+      );
+
+      test('(Issue #607) core.md and flutter.md skill version banners match '
+          'pubspec major.minor.x', () {
+        final versions = loadPublishedPackageVersions();
+
+        String toMajorMinorX(String version) {
+          final parts = version.split('.');
+          return '${parts[0]}.${parts[1]}.x';
+        }
+
+        final coreExpected = toMajorMinorX(versions['bloc_signals']!);
+        final coreSkill = File(
+          'plugins/bloc-signals/skills/bloc-signals/core.md',
+        ).readAsStringSync();
+        final coreBannerMatch = RegExp(
+          r'^This reference matches `bloc_signals` (\d+\.\d+\.x)\.',
+          multiLine: true,
+        ).firstMatch(coreSkill);
+        expect(
+          coreBannerMatch?.group(1),
+          equals(coreExpected),
+          reason:
+              'plugins/bloc-signals/skills/bloc-signals/core.md version banner '
+              'must match bloc_signals $coreExpected',
+        );
+
+        final flutterExpected = toMajorMinorX(
+          versions['bloc_signals_flutter']!,
+        );
+        final flutterSkill = File(
+          'plugins/bloc-signals/skills/bloc-signals/flutter.md',
+        ).readAsStringSync();
+        final flutterBannerMatch = RegExp(
+          r'^This reference matches `bloc_signals_flutter` (\d+\.\d+\.x)\.',
+          multiLine: true,
+        ).firstMatch(flutterSkill);
+        expect(
+          flutterBannerMatch?.group(1),
+          equals(flutterExpected),
+          reason:
+              'plugins/bloc-signals/skills/bloc-signals/flutter.md version '
+              'banner must match bloc_signals_flutter $flutterExpected',
+        );
+      });
+    },
+  );
 }

@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:bloc_signals/bloc_signals.dart';
-import 'package:web/web.dart' as web;
+import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
+import 'package:blocsignal_website/src/cubits/web_local_storage_hydrated_storage.dart';
+import 'package:blocsignal_website/src/cubits/web_storage_bridge_stub.dart'
+    if (dart.library.js_interop) 'package:blocsignal_website/src/cubits/web_storage_bridge_web.dart';
+import 'package:meta/meta.dart';
 
 enum Difficulty({
   required final int rows,
@@ -22,6 +25,12 @@ enum GameStatus() {
   lost,
 }
 
+List<List<MinesweeperCell>> _freezeBoard(List<List<MinesweeperCell>> board) =>
+    List<List<MinesweeperCell>>.unmodifiable(
+      board.map(List<MinesweeperCell>.unmodifiable),
+    );
+
+@immutable
 class const MinesweeperCell({
   required final int row,
   required final int col,
@@ -31,13 +40,36 @@ class const MinesweeperCell({
   final int adjacentMines = 0,
 }) {
   factory fromJson(Map<String, dynamic> json) {
+    final cell = tryFromJson(json);
+    if (cell == null) {
+      throw const FormatException('Invalid MinesweeperCell JSON');
+    }
+    return cell;
+  }
+
+  static MinesweeperCell? tryFromJson(dynamic json) {
+    if (json is! Map) return null;
+    final row = json['row'];
+    final col = json['col'];
+    final hasMine = json['hasMine'];
+    final isRevealed = json['isRevealed'];
+    final isFlagged = json['isFlagged'];
+    final adjacentMines = json['adjacentMines'];
+    if (row is! int ||
+        col is! int ||
+        hasMine is! bool ||
+        isRevealed is! bool ||
+        isFlagged is! bool ||
+        adjacentMines is! int) {
+      return null;
+    }
     return MinesweeperCell(
-      row: json['row'] as int,
-      col: json['col'] as int,
-      hasMine: json['hasMine'] as bool,
-      isRevealed: json['isRevealed'] as bool,
-      isFlagged: json['isFlagged'] as bool,
-      adjacentMines: json['adjacentMines'] as int,
+      row: row,
+      col: col,
+      hasMine: hasMine,
+      isRevealed: isRevealed,
+      isFlagged: isFlagged,
+      adjacentMines: adjacentMines,
     );
   }
 
@@ -65,8 +97,28 @@ class const MinesweeperCell({
     'isFlagged': isFlagged,
     'adjacentMines': adjacentMines,
   };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MinesweeperCell &&
+          other.row == row &&
+          other.col == col &&
+          other.hasMine == hasMine &&
+          other.isRevealed == isRevealed &&
+          other.isFlagged == isFlagged &&
+          other.adjacentMines == adjacentMines;
+
+  @override
+  int get hashCode =>
+      Object.hash(row, col, hasMine, isRevealed, isFlagged, adjacentMines);
 }
 
+/// Immutable snapshot of a Minesweeper game board and metadata.
+///
+/// Direct callers constructing [MinesweeperState] must supply unmodifiable
+/// board lists; prefer [copyWith] or [tryFromJson] to preserve immutability.
+@immutable
 class const MinesweeperState({
   required final Difficulty difficulty,
   required final List<List<MinesweeperCell>> board,
@@ -76,32 +128,75 @@ class const MinesweeperState({
   required final int seed,
 }) {
   factory fromJson(Map<String, dynamic> json) {
-    final diff = Difficulty.values.firstWhere(
-      (d) => d.name == json['difficulty'],
-      orElse: () => Difficulty.beginner,
-    );
-    final boardJson = json['board'] as List<dynamic>;
-    final board = boardJson
-        .map(
-          (rowJson) => (rowJson as List<dynamic>)
-              .map(
-                (cellJson) =>
-                    MinesweeperCell.fromJson(cellJson as Map<String, dynamic>),
-              )
-              .toList(),
-        )
-        .toList();
-    final status = GameStatus.values.firstWhere(
-      (s) => s.name == json['status'],
-      orElse: () => GameStatus.initial,
-    );
+    final state = tryFromJson(json);
+    if (state == null) {
+      throw const FormatException('Invalid MinesweeperState JSON');
+    }
+    return state;
+  }
+
+  static MinesweeperState? tryFromJson(dynamic json) {
+    if (json is! Map) return null;
+    final rawDiff = json['difficulty'];
+    final rawStatus = json['status'];
+    final rawBoard = json['board'];
+    final minesRemaining = json['minesRemaining'];
+    final timerSeconds = json['timerSeconds'];
+    final seed = json['seed'];
+    if (rawDiff is! String ||
+        rawStatus is! String ||
+        rawBoard is! List ||
+        minesRemaining is! int ||
+        timerSeconds is! int ||
+        seed is! int) {
+      return null;
+    }
+
+    Difficulty? diff;
+    for (final candidate in Difficulty.values) {
+      if (candidate.name == rawDiff) {
+        diff = candidate;
+        break;
+      }
+    }
+    if (diff == null) return null;
+
+    GameStatus? status;
+    for (final candidate in GameStatus.values) {
+      if (candidate.name == rawStatus) {
+        status = candidate;
+        break;
+      }
+    }
+    if (status == null) return null;
+
+    if (rawBoard.length != diff.rows) return null;
+    final board = <List<MinesweeperCell>>[];
+    for (var r = 0; r < rawBoard.length; r++) {
+      final rawRow = rawBoard[r];
+      if (rawRow is! List || rawRow.length != diff.cols) return null;
+      final row = <MinesweeperCell>[];
+      for (var c = 0; c < rawRow.length; c++) {
+        final cell = MinesweeperCell.tryFromJson(rawRow[c]);
+        if (cell == null ||
+            cell.row != r ||
+            cell.col != c ||
+            cell.adjacentMines < 0 ||
+            cell.adjacentMines > 8) {
+          return null;
+        }
+        row.add(cell);
+      }
+      board.add(row);
+    }
+
     return MinesweeperState(
       difficulty: diff,
-      board: board,
+      board: _freezeBoard(board),
       status: status,
-      minesRemaining: json['minesRemaining'] as int,
-      timerSeconds: json['timerSeconds'] as int,
-      seed: json['seed'] as int,
+      minesRemaining: minesRemaining,
+      timerSeconds: timerSeconds,
+      seed: seed,
     );
   }
 
@@ -115,7 +210,7 @@ class const MinesweeperState({
   }) {
     return MinesweeperState(
       difficulty: difficulty ?? this.difficulty,
-      board: board ?? this.board,
+      board: board == null ? this.board : _freezeBoard(board),
       status: status ?? this.status,
       minesRemaining: minesRemaining ?? this.minesRemaining,
       timerSeconds: timerSeconds ?? this.timerSeconds,
@@ -133,29 +228,139 @@ class const MinesweeperState({
     'timerSeconds': timerSeconds,
     'seed': seed,
   };
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! MinesweeperState ||
+        other.difficulty != difficulty ||
+        other.status != status ||
+        other.minesRemaining != minesRemaining ||
+        other.timerSeconds != timerSeconds ||
+        other.seed != seed ||
+        other.board.length != board.length) {
+      return false;
+    }
+    for (var r = 0; r < board.length; r++) {
+      final row = board[r];
+      final otherRow = other.board[r];
+      if (row.length != otherRow.length) return false;
+      for (var c = 0; c < row.length; c++) {
+        if (row[c] != otherRow[c]) return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    difficulty,
+    status,
+    minesRemaining,
+    timerSeconds,
+    seed,
+    Object.hashAll(board.map(Object.hashAll)),
+  );
 }
 
-class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
-    extends CubitSignal<MinesweeperState> {
-  this : super(initialState: _loadInitialState(difficulty));
-
-  static const _storageKey = 'blocsignal_minesweeper_state';
-
-  static MinesweeperState _loadInitialState(Difficulty difficulty) {
-    // Intentional on Object catch (SCAR-ERR-02): web.window.localStorage
-    // throws UnsupportedError during Jaspr SSR pre-rendering or SecurityError
-    // in restricted iframes.
-    try {
-      final saved = web.window.localStorage.getItem(_storageKey);
-      if (saved != null && saved.isNotEmpty) {
-        final decoded = jsonDecode(saved);
-        if (decoded is Map<String, dynamic>) {
-          return MinesweeperState.fromJson(decoded);
-        }
-      }
-    } on Object catch (_) {}
-    return _generateNewGame(difficulty: difficulty);
+class MinesweeperCubit._(
+  HydratedStorage storage, {
+  Difficulty difficulty = Difficulty.beginner,
+  int? seed,
+}) extends HydratedCubitSignal<MinesweeperState> {
+  /// Creates a [MinesweeperCubit] backed by browser `localStorage` via
+  /// [WebLocalStorageHydratedStorage].
+  factory({Difficulty difficulty = Difficulty.beginner}) {
+    final bridge = WebStorageBridge();
+    final storage = WebLocalStorageHydratedStorage(bridge);
+    _migrateLegacyState(bridge, storage);
+    return MinesweeperCubit._(storage, difficulty: difficulty);
   }
+
+  /// Creates a [MinesweeperCubit] with explicit [storage] and optional
+  /// [bridge], [difficulty], and [seed] dependencies for testing.
+  @visibleForTesting
+  factory withDependencies({
+    required HydratedStorage storage,
+    WebStorageBridge? bridge,
+    Difficulty difficulty = Difficulty.beginner,
+    int? seed,
+  }) {
+    if (bridge != null && storage is WebLocalStorageHydratedStorage) {
+      _migrateLegacyState(bridge, storage);
+    }
+    return MinesweeperCubit._(storage, difficulty: difficulty, seed: seed);
+  }
+
+  this
+    : super(
+        initialState: _generateNewGame(difficulty: difficulty, seed: seed),
+        storage: storage,
+      );
+
+  static const _storagePrefix = 'MinesweeperCubit';
+  static const _legacyStorageKey = 'blocsignal_minesweeper_state';
+
+  static void _migrateLegacyState(
+    WebStorageBridge bridge,
+    WebLocalStorageHydratedStorage storage,
+  ) {
+    final String? rawLegacy;
+    try {
+      rawLegacy = bridge.readStorage(_legacyStorageKey);
+    } on Object catch (error) {
+      // SCAR-ERR-02: Justified exception: JS interop `localStorage.getItem` can
+      // throw non-Dart DOMException/SecurityError objects on restricted origins.
+      if (error is Error) rethrow;
+      return;
+    }
+    if (rawLegacy == null || rawLegacy.isEmpty) return;
+
+    // Skip migration if the new hydrated key already exists or throws so
+    // HydratedMixin.initHydratedState handles corrupt new-key JSON via onError.
+    final Object? existing;
+    try {
+      existing = storage.read(_storagePrefix);
+    } on Object catch (error) {
+      // SCAR-ERR-02: Justified exception: storage.read wraps JS interop
+      // `localStorage` access which may throw non-Dart DOMException objects.
+      if (error is Error) rethrow;
+      return;
+    }
+    if (existing != null) return;
+
+    final MinesweeperState? migrated;
+    try {
+      final decoded = jsonDecode(rawLegacy);
+      migrated = MinesweeperState.tryFromJson(decoded);
+    } on FormatException catch (_) {
+      return;
+    }
+    if (migrated == null) return;
+
+    try {
+      storage.write(_storagePrefix, migrated.toJson());
+      // Only remove the legacy key after confirming persistence succeeded.
+      if (storage.read(_storagePrefix) != null) {
+        bridge.removeStorage(_legacyStorageKey);
+      }
+    } on Object catch (error) {
+      // SCAR-ERR-02: Justified exception: JS interop `localStorage.setItem` /
+      // `removeItem` may throw non-Dart DOMException (such as
+      // QuotaExceededError or SecurityError).
+      if (error is Error) rethrow;
+    }
+  }
+
+  @override
+  String get storagePrefix => _storagePrefix;
+
+  @override
+  MinesweeperState? fromJson(dynamic json) =>
+      MinesweeperState.tryFromJson(json);
+
+  @override
+  Map<String, dynamic> toJson(MinesweeperState state) => state.toJson();
 
   static MinesweeperState _generateNewGame({
     required Difficulty difficulty,
@@ -207,7 +412,7 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
 
     return MinesweeperState(
       difficulty: difficulty,
-      board: board,
+      board: _freezeBoard(board),
       status: GameStatus.initial,
       minesRemaining: difficulty.mines,
       timerSeconds: 0,
@@ -215,24 +420,16 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
     );
   }
 
-  void _persistState(MinesweeperState state) {
-    // Intentional on Object catch (SCAR-ERR-02): web.window.localStorage
-    // throws UnsupportedError during Jaspr SSR pre-rendering or SecurityError
-    // in restricted iframes.
-    try {
-      web.window.localStorage.setItem(_storageKey, jsonEncode(state.toJson()));
-    } on Object catch (_) {}
-  }
-
   void resetGame({Difficulty? difficulty, int? seed}) {
+    if (isClosed) return;
     final diff = difficulty ?? stateValue.difficulty;
     final newState = _generateNewGame(difficulty: diff, seed: seed);
     emit(newState);
-    _persistState(newState);
   }
 
   void revealCell(int row, int col) {
-    if (stateValue.status == GameStatus.won ||
+    if (isClosed ||
+        stateValue.status == GameStatus.won ||
         stateValue.status == GameStatus.lost) {
       return;
     }
@@ -328,11 +525,10 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
             ? GameStatus.lost
             : (hasWon ? GameStatus.won : GameStatus.playing);
         final newState = stateValue.copyWith(
-          board: newBoard,
+          board: _freezeBoard(newBoard),
           status: nextStatus,
         );
         emit(newState);
-        _persistState(newState);
       }
       return;
     }
@@ -388,11 +584,10 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
         }
       }
       final newState = stateValue.copyWith(
-        board: newBoard,
+        board: _freezeBoard(newBoard),
         status: GameStatus.lost,
       );
       emit(newState);
-      _persistState(newState);
       return;
     }
 
@@ -431,13 +626,16 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
     }
 
     final nextStatus = hasWon ? GameStatus.won : GameStatus.playing;
-    final newState = stateValue.copyWith(board: newBoard, status: nextStatus);
+    final newState = stateValue.copyWith(
+      board: _freezeBoard(newBoard),
+      status: nextStatus,
+    );
     emit(newState);
-    _persistState(newState);
   }
 
   void toggleFlag(int row, int col) {
-    if (stateValue.status == GameStatus.won ||
+    if (isClosed ||
+        stateValue.status == GameStatus.won ||
         stateValue.status == GameStatus.lost) {
       return;
     }
@@ -453,12 +651,11 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
 
     final delta = newFlagged ? -1 : 1;
     final newState = stateValue.copyWith(
-      board: newBoard,
+      board: _freezeBoard(newBoard),
       minesRemaining: stateValue.minesRemaining + delta,
       status: GameStatus.playing,
     );
     emit(newState);
-    _persistState(newState);
   }
 
   String generatePasscode() {
@@ -467,6 +664,7 @@ class MinesweeperCubit({Difficulty difficulty = Difficulty.beginner})
   }
 
   bool loadPasscode(String code) {
+    if (isClosed) return false;
     try {
       final decoded = utf8.decode(base64Url.decode(code.trim()));
       final parts = decoded.split(':');

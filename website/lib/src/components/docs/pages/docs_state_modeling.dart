@@ -26,6 +26,10 @@ class const DocsStateModelingPage({super.key}) extends StatelessComponent {
       title: 'Custom SignalOptions Comparators',
       anchor: 'custom-comparators',
     ),
+    TocHeading(
+      title: 'Finite State Machines & Pure Reducers',
+      anchor: 'finite-state-machines',
+    ),
   ];
 
   @override
@@ -269,6 +273,213 @@ class CaseInsensitiveCubit extends CubitSignal<String> {
 // cubit.updateText('Flutter');
 // cubit.updateText('flutter'); // Dropped as duplicate! No rebuild triggered.
 ''',
+        ),
+      ]),
+
+      // 7. Finite State Machines & Pure Reducers
+      const section(id: 'finite-state-machines', classes: 'docs-section', [
+        h2([Component.text('Finite State Machines & Pure Reducers')]),
+        p([
+          Component.text(
+            'You do not need an external state-machine package to build a strict Finite State Machine (FSM) in BlocSignal. '
+            'Register a single root event handler (on<GameEvent>) that delegates to a pure static reducer switching on the '
+            'record tuple (stateValue, event). Because both GameState and GameEvent are sealed classes, the Dart compiler '
+            'enforces total exhaustiveness across the entire (State, Event) transition matrix at compile time with zero extra dependencies.',
+          ),
+        ]),
+        p([
+          Component.text(
+            'Extracting the transition table into static GameState reduce(GameState state, GameEvent event) provides two architectural benefits: '
+            'every state change flows through a single emit() choke point (preserving transition telemetry and observer auditability), '
+            'and you can unit-test every cell of the transition matrix directly without spinning up a container instance.',
+          ),
+        ]),
+        DocsCodeBlock(
+          filename: 'game_bloc.dart',
+          dart313Code: '''
+import 'package:bloc_signals/bloc_signals.dart';
+
+sealed class const GameEvent();
+
+final class const StartGame() extends GameEvent;
+
+final class const ScorePoint(final int points) extends GameEvent;
+
+final class const PauseGame() extends GameEvent;
+
+final class const ResetGame() extends GameEvent;
+
+sealed class const GameState();
+
+final class const GameIdle() extends GameState {
+  @override
+  bool operator ==(Object other) => identical(this, other) || other is GameIdle;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
+
+final class const GamePlaying(final int score) extends GameState {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GamePlaying &&
+          runtimeType == other.runtimeType &&
+          score == other.score;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, score);
+}
+
+final class const GamePaused(final int score) extends GameState {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GamePaused &&
+          runtimeType == other.runtimeType &&
+          score == other.score;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, score);
+}
+
+class GameBloc() extends BlocSignal<GameEvent, GameState> {
+  this : super(initialState: const GameIdle()) {
+    on<GameEvent>((event, emit) {
+      emit(reduce(stateValue, event));
+    });
+  }
+
+  /// Pure transition reducer: testable without instantiating [GameBloc].
+  static GameState reduce(GameState state, GameEvent event) {
+    return switch ((state, event)) {
+      (GameIdle(), StartGame()) => const GamePlaying(0),
+      (GamePlaying(:final score), ScorePoint(:final points)) =>
+        GamePlaying(score + points),
+      (GamePlaying(:final score), PauseGame()) => GamePaused(score),
+      (GamePaused(:final score), StartGame()) => GamePlaying(score),
+      (GameIdle() || GamePlaying() || GamePaused(), ResetGame()) =>
+        const GameIdle(),
+      // Invalid transitions return the current state as a deterministic no-op.
+      (GameIdle(), ScorePoint() || PauseGame()) => state,
+      (GamePlaying(), StartGame()) => state,
+      (GamePaused(), ScorePoint() || PauseGame()) => state,
+    };
+  }
+}''',
+          dart35Code: '''
+import 'package:bloc_signals/bloc_signals.dart';
+
+sealed class GameEvent {
+  const GameEvent();
+}
+
+final class StartGame extends GameEvent {
+  const StartGame();
+}
+
+final class ScorePoint extends GameEvent {
+  const ScorePoint(this.points);
+  final int points;
+}
+
+final class PauseGame extends GameEvent {
+  const PauseGame();
+}
+
+final class ResetGame extends GameEvent {
+  const ResetGame();
+}
+
+sealed class GameState {
+  const GameState();
+}
+
+final class GameIdle extends GameState {
+  const GameIdle();
+
+  @override
+  bool operator ==(Object other) => identical(this, other) || other is GameIdle;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
+
+final class GamePlaying extends GameState {
+  const GamePlaying(this.score);
+  final int score;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GamePlaying &&
+          runtimeType == other.runtimeType &&
+          score == other.score;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, score);
+}
+
+final class GamePaused extends GameState {
+  const GamePaused(this.score);
+  final int score;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GamePaused &&
+          runtimeType == other.runtimeType &&
+          score == other.score;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, score);
+}
+
+class GameBloc extends BlocSignal<GameEvent, GameState> {
+  GameBloc() : super(initialState: const GameIdle()) {
+    on<GameEvent>((event, emit) {
+      emit(reduce(stateValue, event));
+    });
+  }
+
+  /// Pure transition reducer: testable without instantiating [GameBloc].
+  static GameState reduce(GameState state, GameEvent event) {
+    return switch ((state, event)) {
+      (GameIdle(), StartGame()) => const GamePlaying(0),
+      (GamePlaying(:final score), ScorePoint(:final points)) =>
+        GamePlaying(score + points),
+      (GamePlaying(:final score), PauseGame()) => GamePaused(score),
+      (GamePaused(:final score), StartGame()) => GamePlaying(score),
+      (GameIdle() || GamePlaying() || GamePaused(), ResetGame()) =>
+        const GameIdle(),
+      // Invalid transitions return the current state as a deterministic no-op.
+      (GameIdle(), ScorePoint() || PauseGame()) => state,
+      (GamePlaying(), StartGame()) => state,
+      (GamePaused(), ScorePoint() || PauseGame()) => state,
+    };
+  }
+}''',
+        ),
+        DocsCallout(
+          type: CalloutType.tip,
+          title: 'Invalid Transitions & Full-Matrix Exhaustiveness',
+          children: [
+            p([
+              Component.text(
+                'Returning the current state on an invalid transition relies on BlocSignal automatic equality de-duplication '
+                '(previous == next) to suppress onTransition, onChange, signal notifications, and rebuilds, '
+                'while BlocSignalObserver.onEvent and onEventCompleted still fire for the dispatched event. '
+                'When an invalid transition should be surfaced to the user or logs, return an explicit error state instead of ignoring it.',
+              ),
+            ]),
+            p([
+              Component.text(
+                'Avoid registering separate on<SubEvent>() handlers when modeling a strict state machine: splitting events across '
+                'multiple handlers bypasses full-matrix exhaustiveness checking, making it easy to forget a (State, Event) pair when '
+                'adding new states or events later. Keep a single root on<GameEvent> handler so the compiler guards every combination.',
+              ),
+            ]),
+          ],
         ),
       ]),
     ]);

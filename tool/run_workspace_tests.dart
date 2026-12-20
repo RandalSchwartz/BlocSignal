@@ -119,6 +119,7 @@ Future<void> main(List<String> args) async {
         'test',
         '-p',
         'vm',
+        'test/docs_state_modeling_snippets_vm_test.dart',
         'test/minesweeper_cubit_test.dart',
         'test/navigation_cubit_test.dart',
         'test/theme_cubit_test.dart',

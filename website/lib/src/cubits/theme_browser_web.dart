@@ -1,60 +1,30 @@
 import 'dart:js_interop';
 
+import 'package:blocsignal_website/src/cubits/web_storage_bridge_web.dart';
 import 'package:web/web.dart' as web;
 
 /// Platform browser bridge for `ThemeCubit` on `dart:js_interop` targets.
-class ThemeBrowserBridge() {
+class ThemeBrowserBridge() implements WebStorageBridge {
+  final WebStorageBridge _storage = WebStorageBridge();
   web.MediaQueryList? _mediaQuery;
   JSFunction? _mediaQueryListener;
 
   /// Reads a raw string value from `window.localStorage`.
-  String? readStorage(String key) {
-    // SCAR-ERR-02: Justified exception: browser storage access may throw
-    // SecurityError/DOMException or UnsupportedError in SSR/private contexts.
-    try {
-      return web.window.localStorage.getItem(key);
-    } on Object catch (_) {
-      return null;
-    }
-  }
+  @override
+  String? readStorage(String key) => _storage.readStorage(key);
 
   /// Writes a raw string value to `window.localStorage`.
-  void writeStorage(String key, String value) {
-    // SCAR-ERR-02: Justified exception: browser storage access may throw
-    // QuotaExceededError/SecurityError or UnsupportedError in SSR contexts.
-    try {
-      web.window.localStorage.setItem(key, value);
-    } on Object catch (_) {}
-  }
+  @override
+  void writeStorage(String key, String value) =>
+      _storage.writeStorage(key, value);
 
   /// Removes [key] from `window.localStorage`.
-  void removeStorage(String key) {
-    // SCAR-ERR-02: Justified exception: browser storage access may throw
-    // SecurityError or UnsupportedError in SSR contexts.
-    try {
-      web.window.localStorage.removeItem(key);
-    } on Object catch (_) {}
-  }
+  @override
+  void removeStorage(String key) => _storage.removeStorage(key);
 
   /// Lists all keys currently stored in `window.localStorage`.
-  List<String> listStorageKeys() {
-    // SCAR-ERR-02: Justified exception: browser storage access may throw
-    // SecurityError or UnsupportedError in SSR contexts.
-    try {
-      final storage = web.window.localStorage;
-      final keys = <String>[];
-      final length = storage.length;
-      for (var i = 0; i < length; i++) {
-        final key = storage.key(i);
-        if (key != null) {
-          keys.add(key);
-        }
-      }
-      return List<String>.unmodifiable(keys);
-    } on Object catch (_) {
-      return const [];
-    }
-  }
+  @override
+  List<String> listStorageKeys() => _storage.listStorageKeys();
 
   /// Returns `true` when the OS prefers dark mode, defaulting to `true` on
   /// errors or unsupported environments.

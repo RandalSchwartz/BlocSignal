@@ -105,7 +105,7 @@ class const MinesweeperPage({super.key}) extends StatelessComponent {
                 pre([
                   code([
                     Component.text('''
-class MinesweeperCubit extends CubitSignal<MinesweeperState> {
+class MinesweeperCubit extends HydratedCubitSignal<MinesweeperState> {
   void revealCell(int row, int col) {
     if (stateValue.status == GameStatus.won ||
         stateValue.status == GameStatus.lost) return;
@@ -137,9 +137,8 @@ class MinesweeperCubit extends CubitSignal<MinesweeperState> {
 
     floodFill(row, col);
 
-    // Synchronous state emission -> UI updates in exact same frame!
+    // Synchronous state emission -> UI updates in exact same frame and auto-persists!
     emit(stateValue.copyWith(board: newBoard));
-    _persistState(stateValue);
   }
 }'''),
                   ]),

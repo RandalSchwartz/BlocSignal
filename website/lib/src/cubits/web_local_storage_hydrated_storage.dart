@@ -1,17 +1,17 @@
 import 'dart:convert';
 
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
-import 'package:blocsignal_website/src/cubits/theme_browser_stub.dart'
-    if (dart.library.js_interop) 'theme_browser_web.dart';
+import 'package:blocsignal_website/src/cubits/web_storage_bridge_stub.dart'
+    if (dart.library.js_interop) 'web_storage_bridge_web.dart';
 
 /// [HydratedStorage] adapter backed by browser `localStorage` via
-/// [ThemeBrowserBridge].
+/// [WebStorageBridge].
 ///
 /// Keys are namespaced with [prefix] (defaulting to
 /// [kDefaultHydratedStoragePrefix]) so [clear] never touches unrelated
 /// application keys.
 class WebLocalStorageHydratedStorage(
-  final ThemeBrowserBridge _browser, {
+  final WebStorageBridge _browser, {
   final String prefix = kDefaultHydratedStoragePrefix,
 }) extends HydratedStorage {
   String _scopedKey(String key) => '$prefix$key';

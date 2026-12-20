@@ -397,8 +397,8 @@ Widget buildWithChildArgs(BuildContext context) {
       },
     );
 
-    test('(BLOCKER-1) ignores non-Widget nested instances such as TextStyle, '
-        'Color, and ValueKey', () async {
+    test('(Issue #504: BLOCKER-1) ignores non-Widget nested instances such '
+        'as TextStyle, Color, and ValueKey', () async {
       const code = '''
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
@@ -430,7 +430,7 @@ Widget buildNonWidgetProps(BuildContext context) {
       expect(lints, isEmpty);
     });
 
-    test('(BLOCKER-2) ignores Container(child: null)', () async {
+    test('(Issue #504: BLOCKER-2) ignores Container(child: null)', () async {
       const code = '''
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
@@ -446,8 +446,8 @@ Widget buildNullChild(BuildContext context) {
       expect(lints, isEmpty);
     });
 
-    test('(BLOCKER-3) allows subtrees referencing builder-local variables, '
-        'pattern variables, and local functions', () async {
+    test('(Issue #504: BLOCKER-3) allows subtrees referencing builder-local '
+        'variables, pattern variables, and local functions', () async {
       const code = r'''
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
@@ -496,8 +496,8 @@ Widget buildLocals(BuildContext context) {
       expect(lints, isEmpty);
     });
 
-    test('(BLOCKER-4) allows subtrees referencing builder context in any '
-        'expression', () async {
+    test('(Issue #504: BLOCKER-4) allows subtrees referencing builder context '
+        'in any expression', () async {
       const code = r'''
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
@@ -549,8 +549,8 @@ Widget buildContextAny(BuildContext context) {
       expect(lints, isEmpty);
     });
 
-    test('(BLOCKER-5) allows parenthesized and cascaded reactive context '
-        'calls', () async {
+    test('(Issue #504: BLOCKER-5) allows parenthesized and cascaded reactive '
+        'context calls', () async {
       const code = r'''
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
@@ -751,6 +751,50 @@ Widget buildPrefixMutation(BuildContext context) {
 ''';
       final lints = await runLintRule(PreferBuilderChild(), code);
       expect(lints, isEmpty);
+    });
+
+    test('(Issue #504) flags static nested Widget in non-child named arg '
+        'and traverses non-dependent mutation expressions', () async {
+      const code = '''
+class CounterCubit extends CubitSignal<int> {
+  CounterCubit() : super(initialState: 0);
+}
+
+class HeaderBox extends Widget {
+  const HeaderBox({required Widget header});
+}
+
+var externalFlag = false;
+var externalCount = 0;
+
+Widget buildCoverageCases(BuildContext context) {
+  final a = BlocSignalBuilder<CounterCubit, int>(
+    builder: (context, state) => HeaderBox(
+      header: Text('Static header'),
+    ),
+  );
+  final b = BlocSignalBuilder<CounterCubit, int>(
+    builder: (context, state) => Column(
+      children: [
+        Icon(Icons.star),
+        ElevatedButton(
+          onPressed: () {
+            externalFlag = true;
+            ++externalCount;
+            externalCount++;
+            (externalFlag,) = (false,);
+          },
+          child: Text('Mutate external'),
+        ),
+      ],
+    ),
+  );
+  return Column(children: [a, b]);
+}
+''';
+      final lints = await runLintRule(PreferBuilderChild(), code);
+      expect(lints, hasLength(2));
+      expect(lints.map((l) => l.lexeme).toList(), ['HeaderBox', 'Column']);
     });
   });
 }

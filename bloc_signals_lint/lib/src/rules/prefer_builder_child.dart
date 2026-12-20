@@ -120,9 +120,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     final analyzer = _SubtreeAnalyzer(
       rule: rule,
       contextElement: contextParam.declaredFragment?.element,
-      contextName: contextParam.name?.lexeme,
       stateElement: stateParam.declaredFragment?.element,
-      stateName: stateParam.name?.lexeme,
       localBindings: localCollector.elements,
     );
 
@@ -226,17 +224,13 @@ class _SubtreeAnalyzer {
   new({
     required this.rule,
     required this.contextElement,
-    required this.contextName,
     required this.stateElement,
-    required this.stateName,
     required this.localBindings,
   });
 
   final PreferBuilderChild rule;
   final FormalParameterElement? contextElement;
-  final String? contextName;
   final FormalParameterElement? stateElement;
-  final String? stateName;
   final Set<Element> localBindings;
 
   void inspect(Expression expression) {
@@ -302,9 +296,7 @@ class _SubtreeAnalyzer {
   bool _referencesStateOrReactiveContext(AstNode node) {
     final detector = _DependencyDetector(
       contextElement: contextElement,
-      contextName: contextName,
       stateElement: stateElement,
-      stateName: stateName,
       localBindings: localBindings,
     );
     node.accept(detector);
@@ -333,40 +325,14 @@ class _NestedInstanceFinder extends RecursiveAstVisitor<void> {
 class _DependencyDetector extends RecursiveAstVisitor<void> {
   new({
     required this.contextElement,
-    required this.contextName,
     required this.stateElement,
-    required this.stateName,
     required this.localBindings,
   });
 
   final FormalParameterElement? contextElement;
-  final String? contextName;
   final FormalParameterElement? stateElement;
-  final String? stateName;
   final Set<Element> localBindings;
   bool found = false;
-
-  bool _isFallbackName(String name) => name != '_';
-
-  bool _matchesContext(SimpleIdentifier node) {
-    final element = node.element;
-    if (element != null && contextElement != null) {
-      return element == contextElement;
-    }
-    return contextName != null &&
-        _isFallbackName(contextName!) &&
-        node.name == contextName;
-  }
-
-  bool _matchesState(SimpleIdentifier node) {
-    final element = node.element;
-    if (element != null && stateElement != null) {
-      return element == stateElement;
-    }
-    return stateName != null &&
-        _isFallbackName(stateName!) &&
-        node.name == stateName;
-  }
 
   bool _isDependentElement(Element? element) =>
       element != null &&
@@ -383,13 +349,7 @@ class _DependencyDetector extends RecursiveAstVisitor<void> {
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
     if (found) return;
-    final element = node.element;
-    if (element != null) {
-      if (_isDependentElement(element)) {
-        found = true;
-        return;
-      }
-    } else if (_matchesState(node) || _matchesContext(node)) {
+    if (_isDependentElement(node.element)) {
       found = true;
       return;
     }

@@ -512,6 +512,7 @@ import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:signals_core/signals_core.dart';
 
 class MockUserCubit extends Mock implements UserCubit {}
 
@@ -556,6 +557,7 @@ import 'package:bloc_signals_flutter/bloc_signals_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:signals_core/signals_core.dart';
 
 class MockUserCubit extends Mock implements UserCubit {}
 

@@ -90,3 +90,14 @@ When generating or updating DEV.to draft articles:
    ```bash
    firebase deploy --only hosting
    ```
+
+---
+
+## 📖 5. GitHub Pages Unified Dartdoc API Hub
+
+Alongside the primary Jaspr site on Firebase Hosting (`https://blocsignal.dev`), the repository publishes a unified Dartdoc API reference hub for all 14 `bloc_signals*` packages to GitHub Pages:
+
+- **Builder Tool**: `tool/build_dartdoc_hub.dart` discovers the published `bloc_signals*` packages from the root `pubspec.yaml`, runs `dart doc` for each package into `<output>/api/<pkg>`, emits `.nojekyll`, and generates a lightweight responsive `<output>/index.html` with a canonical link back to `https://blocsignal.dev/`.
+  - Local invocation: `dart run tool/build_dartdoc_hub.dart [--output <dir>] [--packages <pkg1,pkg2>]`
+- **Workflow**: `.github/workflows/deploy-pages.yml` builds and deploys `build/pages` on pushes to `main` touching `bloc_signals*/**`, `pubspec.yaml`, `tool/build_dartdoc_hub.dart`, or `.github/workflows/deploy-pages.yml` (plus manual `workflow_dispatch`).
+- **One-Time Repository Setup**: In GitHub, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.

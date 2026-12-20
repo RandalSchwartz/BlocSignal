@@ -1,6 +1,6 @@
 # Flutter bindings and ownership
 
-This reference matches `bloc_signals_flutter` 1.5.x. Inspect the installed package when the version
+This reference matches `bloc_signals_flutter` 1.6.x. Inspect the installed package when the version
 differs.
 
 ## Provider ownership

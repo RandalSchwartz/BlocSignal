@@ -31,7 +31,7 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
         h2([Component.text('Overview & Installation')]),
         p([
           Component.text(
-            'The bloc_signals_lint package is an official Dart analyzer plugin (built on analysis_server_plugin) providing 30 specialized analyzer rules. '
+            'The bloc_signals_lint package is an official Dart analyzer plugin (built on analysis_server_plugin) providing 31 specialized analyzer rules. '
             'It detects dangerous runtime pitfalls—such as emitting states during widget build cycles, omitting mixin initializers, or unmanaged signal effects—directly in VS Code, Android Studio, and dart analyze with one-click automated quick-fixes.',
           ),
         ]),
@@ -552,6 +552,19 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
                 td([
                   Component.text(
                     'Flags context.select(...) and context.value(...) calls outside build(), including callbacks, closures, and non-build lifecycle methods.',
+                  ),
+                ]),
+              ]),
+              tr([
+                td([
+                  code([Component.text('prefer_builder_child')]),
+                ]),
+                td([
+                  span(classes: 'badge badge-info', [Component.text('INFO')]),
+                ]),
+                td([
+                  Component.text(
+                    'Flags non-const static widget subtrees inside BlocSignalBuilder, BlocSignalSelector, and BlocSignalConsumer builder callbacks that do not depend on state or reactive context, suggesting .child or .transitionChild.',
                   ),
                 ]),
               ]),

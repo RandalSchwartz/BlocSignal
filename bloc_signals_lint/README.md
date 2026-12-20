@@ -83,6 +83,7 @@ The `BlocSignal` monorepo consists of 14 modular packages:
 | **`require_child_outside_multi_bloc_signal`** | Warning | Flags `BlocSignalProvider`, `BlocSignalProvider.value`, and `BlocSignalListener` omitting `child:` outside `MultiBlocSignalProvider` / `MultiBlocSignalListener`. | — |
 | **`avoid_signal_creation_in_build`** | Warning | Flags direct `signal()`, `computed()`, and `effect()` allocations inside `build()` methods. | — |
 | **`avoid_context_select_outside_build`** | Warning | Flags `context.select(...)` and `context.value(...)` calls outside `build()` (callbacks, closures, `computed`/`effect`, or non-`build` lifecycle methods). | `Cmd+.` -> Replace with `context.read<B>()` |
+| **`prefer_builder_child`** | Info | Flags non-`const` static widget subtrees inside `BlocSignalBuilder`, `BlocSignalSelector`, and `BlocSignalConsumer` builder callbacks that do not depend on state or reactive context, suggesting `.child` / `.transitionChild`. | — |
 
 ---
 

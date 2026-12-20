@@ -3478,6 +3478,12 @@ pre,
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
+.badge-info {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
 /* --------------------------------------------------------------------------
    Docs Architecture Cards
    -------------------------------------------------------------------------- */
@@ -4838,6 +4844,12 @@ pre,
   background: rgba(71, 85, 105, 0.12);
   color: #475569;
   border-color: rgba(71, 85, 105, 0.3);
+}
+
+[data-theme="light"] .badge-info {
+  background: rgba(29, 78, 216, 0.12);
+  color: #1d4ed8;
+  border-color: rgba(29, 78, 216, 0.3);
 }
 
 [data-theme="light"] .state-status-badge.surfacestreaming {

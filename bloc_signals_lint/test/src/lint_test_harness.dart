@@ -588,18 +588,78 @@ class ValueNotifier<T> extends ValueListenable<T> {
 }
 class BuildContext {}
 
-class Widget {}
-class StatelessWidget extends Widget {}
-class StatefulWidget extends Widget {}
+class Widget {
+  const Widget();
+}
+class StatelessWidget extends Widget {
+  const StatelessWidget();
+}
+class StatefulWidget extends Widget {
+  const StatefulWidget();
+}
 class State<T> {
   void initState() {}
   void didChangeDependencies() {}
   void dispose() {}
   Widget build(BuildContext context) => Container();
 }
-class Container extends Widget {}
+class Key {
+  const Key();
+}
+class ValueKey<T> extends Key {
+  const ValueKey(this.value);
+  final T value;
+}
+class Color {
+  const Color(int value);
+}
+class TextStyle {
+  const TextStyle({double? fontSize, Color? color});
+}
+class EdgeInsets {
+  const EdgeInsets.all(double value);
+}
+class ThemeData {
+  const ThemeData();
+}
+class Theme extends Widget {
+  const Theme({required ThemeData data, required Widget child});
+  static ThemeData of(BuildContext context) => const ThemeData();
+}
+class ScaffoldState {
+  void showSnackBar(Object snackBar) {}
+}
+class Scaffold extends Widget {
+  const Scaffold({Widget? body});
+  static ScaffoldState of(BuildContext context) => ScaffoldState();
+}
+class Padding extends Widget {
+  const Padding({required EdgeInsets padding, Widget? child});
+}
+class Container extends Widget {
+  const Container({Key? key, Widget? child});
+}
 class Text extends Widget {
-  Text(String s);
+  const Text(String s, {Key? key, TextStyle? style});
+}
+class IconData {
+  const IconData(int codePoint);
+}
+class Icons {
+  static const IconData star = IconData(0);
+}
+class Icon extends Widget {
+  const Icon(IconData icon, {Key? key, Color? color});
+}
+class SizedBox extends Widget {
+  const SizedBox({double? width, double? height, Widget? child});
+  const SizedBox.shrink();
+}
+class Column extends Widget {
+  const Column({List<Widget> children = const []});
+}
+class Row extends Widget {
+  const Row({List<Widget> children = const []});
 }
 class Button extends Widget {
   Button({void Function()? onPressed, Widget? child});
@@ -643,6 +703,73 @@ class BlocSignalProvider<T> extends Widget {
 class BlocSignalListener<B, S> extends Widget {
   BlocSignalListener({
     void Function(BuildContext context, S state)? listener,
+    Widget? child,
+  });
+}
+
+class BlocSignalBuilder<B, S> extends Widget {
+  const BlocSignalBuilder({
+    required Widget Function(BuildContext context, S state) builder,
+    B? bloc,
+    bool Function(S previous, S current)? buildWhen,
+  });
+  const BlocSignalBuilder.child({
+    required Widget Function(BuildContext context, S state, Widget? child)
+        builder,
+    B? bloc,
+    bool Function(S previous, S current)? buildWhen,
+    Widget? child,
+  });
+}
+
+class BlocSignalSelector<B, S, T> extends Widget {
+  const BlocSignalSelector({
+    required T Function(S state) selector,
+    required Widget Function(BuildContext context, T value) builder,
+    B? bloc,
+  });
+  const BlocSignalSelector.child({
+    required T Function(S state) selector,
+    required Widget Function(BuildContext context, T value, Widget? child)
+        builder,
+    B? bloc,
+    Widget? child,
+  });
+}
+
+class BlocSignalConsumer<B, S> extends Widget {
+  const BlocSignalConsumer({
+    required Widget Function(BuildContext context, S state) builder,
+    required void Function(BuildContext context, S state) listener,
+    B? bloc,
+    bool Function(S previous, S current)? buildWhen,
+    bool Function(S previous, S current)? listenWhen,
+  });
+  const BlocSignalConsumer.transition({
+    required Widget Function(BuildContext context, S state) builder,
+    required void Function(BuildContext context, S previous, S current)
+        listener,
+    B? bloc,
+    bool Function(S previous, S current)? buildWhen,
+    bool Function(S previous, S current)? listenWhen,
+  });
+  const BlocSignalConsumer.child({
+    required Widget Function(BuildContext context, S state, Widget? child)
+        builder,
+    required void Function(BuildContext context, S state) listener,
+    B? bloc,
+    bool Function(S previous, S current)? buildWhen,
+    bool Function(S previous, S current)? listenWhen,
+    Widget? child,
+  });
+  const BlocSignalConsumer.transitionChild({
+    required Widget Function(BuildContext context, S state, Widget? child)
+        builder,
+    required void Function(BuildContext context, S previous, S current)
+        listener,
+    B? bloc,
+    bool Function(S previous, S current)? buildWhen,
+    bool Function(S previous, S current)? listenWhen,
     Widget? child,
   });
 }

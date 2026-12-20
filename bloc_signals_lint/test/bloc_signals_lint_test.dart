@@ -45,6 +45,7 @@ import 'package:bloc_signals_lint/src/rules/avoid_unmanaged_signal_effects.dart'
 import 'package:bloc_signals_lint/src/rules/avoid_unmanaged_signal_subscription.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_unused_select_result.dart';
 import 'package:bloc_signals_lint/src/rules/prefer_bloc_signal_provider_read_in_callbacks.dart';
+import 'package:bloc_signals_lint/src/rules/prefer_builder_child.dart';
 import 'package:bloc_signals_lint/src/rules/prefer_named_replay_constructor.dart';
 import 'package:bloc_signals_lint/src/rules/require_child_outside_multi_bloc_signal.dart';
 import 'package:bloc_signals_lint/src/rules/require_cubit_signal_mixin_init.dart';
@@ -74,7 +75,7 @@ class _RecordingPluginRegistry implements PluginRegistry {
 
 void main() {
   group('bloc_signals_lint plugin entrypoint', () {
-    test('plugin exposes BlocSignalsPlugin with 30 rules and 17 fixes', () {
+    test('plugin exposes BlocSignalsPlugin with 31 rules and 17 fixes', () {
       expect(plugin, isA<Plugin>());
       expect(plugin, isA<BlocSignalsPlugin>());
       expect(identical(main_entrypoint.plugin, plugin), isTrue);
@@ -84,7 +85,7 @@ void main() {
       plugin.register(registry);
 
       final rules = registry.warningRules;
-      expect(rules, hasLength(30));
+      expect(rules, hasLength(31));
       expect(rules, contains(isA<AvoidDuplicateEventHandlers>()));
       expect(rules, contains(isA<RequireSuperOnEvent>()));
       expect(rules, contains(isA<AvoidStreamTransformersOnBlocSignal>()));
@@ -115,6 +116,7 @@ void main() {
       expect(rules, contains(isA<AvoidUnmanagedSignalSubscription>()));
       expect(rules, contains(isA<AvoidShadowStateFields>()));
       expect(rules, contains(isA<AvoidEventInConstructor>()));
+      expect(rules, contains(isA<PreferBuilderChild>()));
 
       expect(registry.fixes, hasLength(16));
       final totalProducers = registry.fixes.values.fold<int>(
@@ -372,6 +374,12 @@ void main() {
         equals('avoid_event_in_constructor'),
       );
       expect(rule.diagnosticCode.severity, equals(DiagnosticSeverity.WARNING));
+    });
+
+    test('PreferBuilderChild code is properly configured', () {
+      final rule = PreferBuilderChild();
+      expect(rule.diagnosticCode.lowerCaseName, equals('prefer_builder_child'));
+      expect(rule.diagnosticCode.severity, equals(DiagnosticSeverity.INFO));
     });
   });
 

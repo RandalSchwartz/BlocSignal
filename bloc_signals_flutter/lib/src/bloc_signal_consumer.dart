@@ -129,6 +129,51 @@ class BlocSignalConsumer<T extends BlocSignalBase<S>, S>
         _transitionListener = null,
         _childBuilder = builder;
 
+  /// Creates a [BlocSignalConsumer] that preserves a static [child] subtree
+  /// across state rebuilds while delivering both `previous` and `current`
+  /// state to [listener] on each transition.
+  ///
+  /// Example:
+  /// ```dart
+  /// BlocSignalConsumer<CounterBloc, int>.transitionChild(
+  ///   listener: (context, previous, current) {
+  ///     debugPrint('Changed from $previous to $current');
+  ///   },
+  ///   child: const Icon(Icons.notifications),
+  ///   builder: (context, state, child) {
+  ///     return Row(
+  ///       children: [
+  ///         if (child != null) child,
+  ///         Text('Count: $state'),
+  ///       ],
+  ///     );
+  ///   },
+  /// )
+  /// ```
+  const BlocSignalConsumer.transitionChild({
+    required Widget Function(BuildContext context, S state, Widget? child)
+        builder,
+    required void Function(BuildContext context, S previous, S current)
+        listener,
+    this.bloc,
+    this.buildWhen,
+    this.listenWhen,
+    this.take,
+    this.takeWhile,
+    this.debounce,
+    this.throttle,
+    this.child,
+    super.key,
+  })  : assert(take == null || take >= 0, 'take must be non-negative.'),
+        assert(
+          debounce == null || throttle == null,
+          'Cannot specify both debounce and throttle.',
+        ),
+        _builder = null,
+        _listener = null,
+        _transitionListener = listener,
+        _childBuilder = builder;
+
   /// The bloc to listen and build from. If null, it is looked up from the
   /// widget tree.
   final T? bloc;

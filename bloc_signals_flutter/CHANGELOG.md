@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Feat (flutter)**: Add `BlocSignalConsumer.transitionChild` constructor for static child subtree preservation with transition listeners (#504).
+
 ## 1.6.3
 
 - **Refactor (flutter)**: Extract duplicated frame-lock predicate into package-internal `isFrameLocked` helper across provider, builder, selector, listener, and signal build extension (#586).

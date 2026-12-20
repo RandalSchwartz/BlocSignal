@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Feat (lint)**: Add `prefer_builder_child` `INFO` rule flagging non-`const` static widget subtrees inside `BlocSignalBuilder`, `BlocSignalSelector`, and `BlocSignalConsumer` builder callbacks (#504).
+
 ## 2.2.0
 - **Feat (lint)**: add `avoid_event_in_constructor` rule flagging `add()`, `emit()`, and `Future`/`FutureOr` async helper calls directly inside `BlocSignal` and `CubitSignal` constructors (#533).
 - **Feat (lint)**: add `avoid_shadow_state_fields` rule flagging mutable fields and writable `Signal` fields inside `BlocSignal` and `CubitSignal` containers (#534).

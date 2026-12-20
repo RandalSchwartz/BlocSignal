@@ -40,6 +40,7 @@ import 'package:bloc_signals_lint/src/rules/avoid_unmanaged_signal_effects.dart'
 import 'package:bloc_signals_lint/src/rules/avoid_unmanaged_signal_subscription.dart';
 import 'package:bloc_signals_lint/src/rules/avoid_unused_select_result.dart';
 import 'package:bloc_signals_lint/src/rules/prefer_bloc_signal_provider_read_in_callbacks.dart';
+import 'package:bloc_signals_lint/src/rules/prefer_builder_child.dart';
 import 'package:bloc_signals_lint/src/rules/prefer_named_replay_constructor.dart';
 import 'package:bloc_signals_lint/src/rules/require_child_outside_multi_bloc_signal.dart';
 import 'package:bloc_signals_lint/src/rules/require_cubit_signal_mixin_init.dart';
@@ -92,6 +93,7 @@ class BlocSignalsPlugin extends Plugin {
       ..registerWarningRule(AvoidUnmanagedSignalSubscription())
       ..registerWarningRule(AvoidShadowStateFields())
       ..registerWarningRule(AvoidEventInConstructor())
+      ..registerWarningRule(PreferBuilderChild())
       ..registerFixForRule(RequireSuperOnEvent.code, AddSuperOnEventFix.new)
       ..registerFixForRule(
         AvoidRawSignalEffectsInBloc.code,

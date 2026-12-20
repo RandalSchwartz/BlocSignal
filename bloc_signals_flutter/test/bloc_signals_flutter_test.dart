@@ -2250,6 +2250,277 @@ void main() {
       },
     );
 
+    group('(Issue #504: BlocSignalConsumer.transitionChild)', () {
+      testWidgets(
+        'preserves identical static child across rebuilds and delivers '
+        '(context, previous, current) to transition listener',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var childBuilds = 0;
+          var builderCalls = 0;
+          final seenChildren = <Widget?>[];
+          final transitions = <(int, int)>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: BlocSignalConsumer<CounterCubit, int>.transitionChild(
+                bloc: cubit,
+                listener: (context, previous, current) {
+                  transitions.add((previous, current));
+                },
+                child: _BuildCounterWidget(
+                  label: 'static-transition-child',
+                  onBuild: () => childBuilds++,
+                ),
+                builder: (context, state, child) {
+                  builderCalls++;
+                  seenChildren.add(child);
+                  return Column(
+                    children: [
+                      Text('TransitionConsumer: $state'),
+                      if (child != null) child,
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+
+          expect(find.text('TransitionConsumer: 0'), findsOneWidget);
+          expect(find.text('static-transition-child'), findsOneWidget);
+          expect(childBuilds, equals(1));
+          expect(builderCalls, equals(1));
+          expect(transitions, isEmpty);
+
+          cubit.increment(); // 0 -> 1
+          await tester.pump();
+          expect(transitions, equals([(0, 1)]));
+          expect(find.text('TransitionConsumer: 1'), findsOneWidget);
+          expect(childBuilds, equals(1));
+          expect(builderCalls, equals(2));
+
+          cubit.increment(); // 1 -> 2
+          await tester.pump();
+          expect(transitions, equals([(0, 1), (1, 2)]));
+          expect(find.text('TransitionConsumer: 2'), findsOneWidget);
+          expect(childBuilds, equals(1));
+          expect(builderCalls, equals(3));
+
+          expect(identical(seenChildren[0], seenChildren[1]), isTrue);
+          expect(identical(seenChildren[1], seenChildren[2]), isTrue);
+        },
+      );
+
+      testWidgets(
+        'respects buildWhen and listenWhen predicates',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          var childBuilds = 0;
+          var builderCalls = 0;
+          final transitions = <(int, int)>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: BlocSignalConsumer<CounterCubit, int>.transitionChild(
+                bloc: cubit,
+                listenWhen: (previous, current) => current.isOdd,
+                listener: (context, previous, current) {
+                  transitions.add((previous, current));
+                },
+                buildWhen: (previous, current) => current.isEven,
+                child: _BuildCounterWidget(
+                  label: 'gated-transition-child',
+                  onBuild: () => childBuilds++,
+                ),
+                builder: (context, state, child) {
+                  builderCalls++;
+                  return Column(
+                    children: [
+                      Text('Gated: $state'),
+                      if (child != null) child,
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+
+          expect(find.text('Gated: 0'), findsOneWidget);
+          expect(childBuilds, equals(1));
+          expect(builderCalls, equals(1));
+          expect(transitions, isEmpty);
+
+          cubit.increment(); // 0 -> 1 (odd: listener fires, builder gated)
+          await tester.pump();
+          expect(transitions, equals([(0, 1)]));
+          expect(find.text('Gated: 0'), findsOneWidget);
+          expect(childBuilds, equals(1));
+          expect(builderCalls, equals(1));
+
+          cubit.increment(); // 1 -> 2 (even: builder fires, listener gated)
+          await tester.pump();
+          expect(transitions, equals([(0, 1)]));
+          expect(find.text('Gated: 2'), findsOneWidget);
+          expect(childBuilds, equals(1));
+          expect(builderCalls, equals(2));
+        },
+      );
+
+      testWidgets('supports null child', (tester) async {
+        final cubit = CounterCubit();
+        addTearDown(cubit.close);
+        final transitions = <(int, int)>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: BlocSignalConsumer<CounterCubit, int>.transitionChild(
+              bloc: cubit,
+              listener: (context, previous, current) {
+                transitions.add((previous, current));
+              },
+              builder: (context, state, child) {
+                expect(child, isNull);
+                return Text('NullTransitionConsumer: $state');
+              },
+            ),
+          ),
+        );
+
+        expect(find.text('NullTransitionConsumer: 0'), findsOneWidget);
+        cubit.increment();
+        await tester.pump();
+        expect(transitions, equals([(0, 1)]));
+        expect(find.text('NullTransitionConsumer: 1'), findsOneWidget);
+      });
+
+      test('asserts on negative take and mutual debounce/throttle', () {
+        final cubit = CounterCubit();
+        addTearDown(cubit.close);
+
+        expect(
+          () => BlocSignalConsumer<CounterCubit, int>.transitionChild(
+            bloc: cubit,
+            take: -1,
+            listener: (context, previous, current) {},
+            builder: (context, state, child) => Text('$state'),
+          ),
+          throwsAssertionError,
+        );
+
+        expect(
+          () => BlocSignalConsumer<CounterCubit, int>.transitionChild(
+            bloc: cubit,
+            debounce: const Duration(milliseconds: 50),
+            throttle: const Duration(milliseconds: 50),
+            listener: (context, previous, current) {},
+            builder: (context, state, child) => Text('$state'),
+          ),
+          throwsAssertionError,
+        );
+      });
+
+      testWidgets(
+        'forwards take, takeWhile, debounce, and throttle to listener',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          final taken = <(int, int)>[];
+          final takenWhile = <(int, int)>[];
+          final debounced = <(int, int)>[];
+          final throttled = <(int, int)>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Column(
+                children: [
+                  BlocSignalConsumer<CounterCubit, int>.transitionChild(
+                    bloc: cubit,
+                    take: 2,
+                    listener: (context, prev, curr) => taken.add((prev, curr)),
+                    builder: (context, state, child) => Text('Take: $state'),
+                  ),
+                  BlocSignalConsumer<CounterCubit, int>.transitionChild(
+                    bloc: cubit,
+                    takeWhile: (state) => state <= 2,
+                    listener: (context, prev, curr) =>
+                        takenWhile.add((prev, curr)),
+                    builder: (context, state, child) => Text('While: $state'),
+                  ),
+                  BlocSignalConsumer<CounterCubit, int>.transitionChild(
+                    bloc: cubit,
+                    debounce: const Duration(milliseconds: 100),
+                    listener: (context, prev, curr) =>
+                        debounced.add((prev, curr)),
+                    builder: (context, state, child) =>
+                        Text('Debounce: $state'),
+                  ),
+                  BlocSignalConsumer<CounterCubit, int>.transitionChild(
+                    bloc: cubit,
+                    throttle: const Duration(milliseconds: 100),
+                    listener: (context, prev, curr) =>
+                        throttled.add((prev, curr)),
+                    builder: (context, state, child) =>
+                        Text('Throttle: $state'),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          cubit.increment(); // 0 -> 1
+          await tester.pump();
+          cubit.increment(); // 1 -> 2
+          await tester.pump();
+          cubit.increment(); // 2 -> 3
+          await tester.pump(const Duration(milliseconds: 150));
+
+          expect(taken, equals([(0, 1), (1, 2)]));
+          expect(takenWhile, equals([(0, 1), (1, 2)]));
+          expect(debounced, equals([(0, 3)]));
+          expect(throttled, equals([(0, 1)]));
+        },
+      );
+
+      testWidgets(
+        'resolves container from BlocSignalProvider when bloc is null',
+        (tester) async {
+          final cubit = CounterCubit();
+          addTearDown(cubit.close);
+          final transitions = <(int, int)>[];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: BlocSignalProvider<CounterCubit>.value(
+                value: cubit,
+                child: BlocSignalConsumer<CounterCubit, int>.transitionChild(
+                  listener: (context, previous, current) {
+                    transitions.add((previous, current));
+                  },
+                  child: const Text('provided-child'),
+                  builder: (context, state, child) => Column(
+                    children: [
+                      Text('Provided: $state'),
+                      if (child != null) child,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(find.text('Provided: 0'), findsOneWidget);
+          expect(find.text('provided-child'), findsOneWidget);
+
+          cubit.increment();
+          await tester.pump();
+          expect(transitions, equals([(0, 1)]));
+          expect(find.text('Provided: 1'), findsOneWidget);
+        },
+      );
+    });
+
     testWidgets(
       '(Issue #497: BLOCKER-2) BlocSignalSelector.child asserts on invalid '
       'options and accepts SignalOptions',

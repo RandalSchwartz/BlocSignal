@@ -16,7 +16,7 @@ All contributions should preserve this architectural rigor:
 * **Synchronous Propagation**: State updates propagate synchronously in the exact same frame on `emit(newState)`.
 * **Automatic De-duplication**: Transitions skip when `newState == currentState` by default.
 * **Streamless Execution**: No Rx streams or microtask queues under the hood; event transformers use higher-order functions and async `Mutex` locks.
-* **Constructor Ergonomics**: Constructors require named parameter `initialState:` (for example `: super(initialState: ...)`). Raw value access uses `stateValue`, while `state` exposes `ReadonlySignal<StateType>` for reactive subscriptions.
+* **Constructor Ergonomics**: Constructors require named parameter `initialState:` (for example `: super(initialState: ...)`). Raw value access uses `value` (the preferred modern getter) or `stateValue` (permanent alias for backward compatibility), while `state` exposes `ReadonlySignal<StateType>` for reactive subscriptions.
 
 ---
 
@@ -25,7 +25,7 @@ All contributions should preserve this architectural rigor:
 `BlocSignal` is organized as a **native Dart workspace** (Dart 3.5+):
 - The root [pubspec.yaml](./pubspec.yaml) manages workspace member packages and tooling.
 
-### Member Packages (`packages/` / root):
+### Member Packages (repository root):
 * `bloc_signals`: Core pure Dart reactive state primitives bridging BLoC and Signals.
 * `bloc_signals_flutter`: Flutter UI bindings, providers, builders, listeners, and selectors.
 * `bloc_signals_jaspr`: Jaspr web component bindings and state integrations.
@@ -68,9 +68,10 @@ We maintain **100% line coverage** across all packages in the monorepo.
   ```
 
 ### 2. Dual SDK Baseline Policy
-* **Published Packages (`bloc_signals*`)**:
+* **Published Packages (`bloc_signals*`, excluding `bloc_signals_lint`)**:
   * Must specify and strictly conform to `sdk: ^3.5.0`.
   * Must NOT use Dart language features or APIs introduced after Dart 3.5 (for example primary constructors).
+  * Exception: `bloc_signals_lint` requires `sdk: ^3.13.0` because it is built on `analysis_server_plugin` (`^0.3.26`).
 * **Monorepo Workspace, Tooling & Website (`/`, `tool/`, `website/`, `benchmarks/`)**:
   * Requires `sdk: ^3.13.0` for development, website tooling, CI orchestration, and benchmarks.
   * Allows full use of modern Dart 3.13 ergonomics (primary constructors, parameter shorthands, newer core library APIs).

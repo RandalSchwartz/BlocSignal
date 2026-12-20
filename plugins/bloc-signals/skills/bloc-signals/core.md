@@ -168,6 +168,9 @@ class AuthenticationBlocService extends BaseService
 > [!TIP]
 > **Static Lint Enforcement**:
 > `bloc_signals_lint` automatically enforces `initCubitSignal` constructor invocations via the `require_cubit_signal_mixin_init` lint rule with automated IDE quick-fixes (`Cmd+.` / `Alt+Enter`).
+>
+> **Runtime Guard (`1.10.0+`)**:
+> Calling `emit()` on a `CubitSignalMixin` container before `initCubitSignal()` runs throws a `StateError` in all build modes (not only debug assertions): `'initCubitSignal() must be called in the constructor of $runtimeType before calling emit().'`.
 
 Because `CubitSignalMixin` implements `BlocSignalBase<StateType>`, any class mixing it in is polymorphically compatible with `BlocSignalProvider`, `context.select`, `blocSignalTest`, `bloc_signals_riverpod`, `bloc_signals_hydrate`, and `bloc_signals_replay`.
 
@@ -555,7 +558,6 @@ post-close emissions are safely dropped without crashing.
 
 Use `CompositeBlocSignalObserver` (also exported as `typedef MultiBlocSignalObserver = CompositeBlocSignalObserver`) or `BlocSignalObserver.addObserver()` when logging, DevTools,
 and OpenTelemetry observers must coexist cleanly. Duplicate observer instances are automatically ignored by both `BlocSignalObserver.addObserver()` and `CompositeBlocSignalObserver.add()`.
-and telemetry must run together:
 
 ```dart
 // Register multiple observers dynamically:

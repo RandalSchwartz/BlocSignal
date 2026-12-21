@@ -19,6 +19,7 @@
   <a href="https://github.com/RandalSchwartz/BlocSignal/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
   <a href="https://pub.dev/packages/very_good_analysis"><img src="https://img.shields.io/badge/style-very_good_analysis-B22C89.svg" alt="Style: very_good_analysis" /></a>
   <a href="https://github.com/RandalSchwartz/BlocSignal"><img src="https://img.shields.io/badge/coverage-100%25-brightgreen.svg" alt="100% Test Coverage" /></a>
+  <a href="https://randalschwartz.github.io/BlocSignal/"><img src="https://img.shields.io/badge/API%20Docs-main-blue.svg" alt="API Docs (main)" /></a>
 </p>
 
 The `BlocSignal` monorepo consists of 14 published packages on pub.dev:
@@ -78,6 +79,7 @@ The `BlocSignal` monorepo consists of 14 published packages on pub.dev:
 
 ## 📚 Documentation
 
+- **[API Docs (main)](https://randalschwartz.github.io/BlocSignal/)**: Unified Dartdoc API reference hub generated from `main` (alongside per-package documentation on `pub.dev`).
 - **[Architectural Decision Matrix](./plugins/bloc-signals/skills/bloc-signals/decision_matrix.md)**: State modeling rubric comparing raw Signals, `CubitSignal`, `BlocSignal`, and mixins.
 - **[Generative UI & A2UI Protocol](./plugins/bloc-signals/skills/bloc-signals/genui.md)**: Streaming A2UI state machine, surface views, and Flutter catalog.
 - **[Migration Guide](./plugins/bloc-signals/skills/bloc-signals/migration.md)**: Moving from classic `package:bloc` / `package:flutter_bloc` to `BlocSignal`.

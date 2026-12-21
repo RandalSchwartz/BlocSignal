@@ -150,6 +150,15 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
               ],
             ),
             a(
+              href: 'https://randalschwartz.github.io/BlocSignal/',
+              target: Target.blank,
+              attributes: {'rel': 'noopener noreferrer'},
+              classes: 'docs-footer-link',
+              [
+                span([Component.text('📖 API Docs (main) ↗')]),
+              ],
+            ),
+            a(
               href: 'https://github.com/RandalSchwartz/BlocSignal',
               target: Target.blank,
               attributes: {'rel': 'noopener noreferrer'},

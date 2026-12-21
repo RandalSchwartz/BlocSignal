@@ -20,6 +20,13 @@ class const Footer({super.key}) extends StatelessComponent {
           ),
           Component.text(' • '),
           a(
+            href: 'https://randalschwartz.github.io/BlocSignal/',
+            target: Target.blank,
+            attributes: {'rel': 'noopener noreferrer'},
+            [Component.text('API Docs (main)')],
+          ),
+          Component.text(' • '),
+          a(
             href: 'https://github.com/RandalSchwartz/BlocSignal',
             target: Target.blank,
             attributes: {'rel': 'noopener noreferrer'},

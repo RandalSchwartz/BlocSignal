@@ -1312,7 +1312,8 @@ Widget _applyAccessibilityEnvelope(
   Widget child,
   Map<String, dynamic> resolvedProps,
 ) {
-  final rawA11y = unwrapBinding(resolvedProps['accessibility']);
+  final rawA11y = unwrapBinding(resolvedProps['@accessibility']) ??
+      unwrapBinding(resolvedProps['accessibility']);
   if (rawA11y is! Map) return child;
   if (asBool(rawA11y['hidden'])) {
     return const SizedBox.shrink();

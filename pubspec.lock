@@ -13,10 +13,10 @@ packages:
     dependency: transitive
     description:
       name: a2ui_core
-      sha256: b55874f4e4eef078fb8548e7f271e21e72c6e8ee49a67a0816a6c150dd016b0c
+      sha256: "1c9a39716dedc8e964f6e5e792894e28166985737fe93621499953f8a40467bc"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.11.0"
   analysis_server_plugin:
     dependency: transitive
     description:

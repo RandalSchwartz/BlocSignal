@@ -33,9 +33,9 @@ dart pub add bloc_signals_genui_jaspr bloc_signals_genui bloc_signals_jaspr
 
 ---
 
-## 🌐 Protocol & Catalog Support (`a2ui_core: ^0.7.0`)
+## 🌐 Protocol & Catalog Support (`a2ui_core: ">=0.7.0 <0.12.0"`)
 
-`bloc_signals_genui`, `bloc_signals_genui_flutter`, and `bloc_signals_genui_jaspr` target the published `a2ui_core: ^0.7.0` package on pub.dev and support both **A2UI v0.9** and **A2UI v1.0** wire protocols out of the box:
+`bloc_signals_genui`, `bloc_signals_genui_flutter`, and `bloc_signals_genui_jaspr` declare `a2ui_core: ">=0.7.0 <0.12.0"` (resolving `a2ui_core` `0.11.0` on Dart `3.13+` while preserving `sdk: ^3.5.0` and Flutter `>=3.24.0` compatibility on Dart `3.5`–`3.12`) and support both **A2UI v0.9** and **A2UI v1.0** wire protocols out of the box:
 - **Default Catalogs**: `A2uiSurfaceBloc` registers `[StandardCatalog(), BasicCatalog.v0_9(), BasicCatalog.v1_0()]` by default, enabling seamless ingestion of legacy `minimal_catalog.json` surfaces, `v0.9` basic catalog surfaces, and `v1.0` basic catalog surfaces (including inline `components` and `dataModel` in `CreateSurfaceMessage` and `@path` data bindings).
 - **Processor & Surface Model**: `A2uiSurfaceBloc.processor.model` exposes the `SurfaceGroupModel<ComponentApi>`, and `A2uiSurfaceBloc.close()` calls `processor.dispose()` to tear down the `RpcHandler` and all registered surfaces.
 - **Bidirectional RPC (`RpcHandler`)**: `A2uiSurfaceBloc` wires `MessageProcessor.rpc` so agents can invoke client catalog functions via `CallRendererFunctionMessage` (emitting `RendererFunctionResponseMessage` over `outboundMessages` and `outboundListener`), and client code can call agent-side functions via `bloc.callAgentFunction(surfaceId, call, options: ...)` (awaiting `AgentFunctionResponseMessage` with timeout, error, and lifecycle cancellation safety).

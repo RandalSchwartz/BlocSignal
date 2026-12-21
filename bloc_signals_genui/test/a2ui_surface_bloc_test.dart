@@ -6384,7 +6384,10 @@ class _DeferredFunction extends FunctionImplementation {
     required this.handler,
   }) : super(
           returnType: A2uiReturnType.string,
-          argumentSchema: Schema.object(properties: {}),
+          argumentSchema: Schema.object(
+            properties: {},
+            additionalProperties: true,
+          ),
         );
 
   final FutureOr<Object?> Function() handler;

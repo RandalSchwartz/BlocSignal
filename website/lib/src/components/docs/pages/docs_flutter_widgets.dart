@@ -552,10 +552,57 @@ BlocSignalConsumer<CartBloc, CartState>.child(
 )
 ''',
         ),
+        const p([
+          Component.text('Use '),
+          code([Component.text('BlocSignalConsumer.transitionChild')]),
+          Component.text(
+            ' when you need both transition callbacks (previous and current state) '
+            'and a preserved static child subtree across rebuilds:',
+          ),
+        ]),
+        const DocsCodeBlock(
+          title: 'BlocSignalConsumer.transitionChild Static Subtree',
+          dart313Code: '''
+BlocSignalConsumer<CartBloc, CartState>.transitionChild(
+  listener: (context, previous, current) {
+    if (previous is! CartCheckoutSuccess && current is CartCheckoutSuccess) {
+      Navigator.of(context).pushNamed('/order-confirmation');
+    }
+  },
+  child: const CartHeaderBanner(),
+  builder: (context, state, child) {
+    return Column(
+      children: [
+        if (child != null) child,
+        CartItemsList(items: state.items),
+      ],
+    );
+  },
+)
+''',
+          dart35Code: '''
+BlocSignalConsumer<CartBloc, CartState>.transitionChild(
+  listener: (BuildContext context, CartState previous, CartState current) {
+    if (previous is! CartCheckoutSuccess && current is CartCheckoutSuccess) {
+      Navigator.of(context).pushNamed('/order-confirmation');
+    }
+  },
+  child: const CartHeaderBanner(),
+  builder: (BuildContext context, CartState state, Widget? child) {
+    return Column(
+      children: <Widget>[
+        if (child != null) child,
+        CartItemsList(items: state.items),
+      ],
+    );
+  },
+)
+''',
+        ),
         p([
           apiLink(DocSymbol.blocSignalConsumer),
           const Component.text(
-            ' (default, .transition, and .child) also supports ',
+            ' (default, .transition, .child, and .transitionChild) also supports ',
           ),
           const code([Component.text('take')]),
           const Component.text(' and '),

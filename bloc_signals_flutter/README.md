@@ -60,7 +60,7 @@ Add `bloc_signals_flutter` to your `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  bloc_signals_flutter: ^1.6.3
+  bloc_signals_flutter: ^1.7.0
 ```
 
 ---
@@ -105,7 +105,7 @@ class CounterScreen extends StatelessWidget {
 }
 ```
 
-To avoid rebuilding an expensive static subtree on every state emission, use the `.child` constructor (`BlocSignalBuilder.child`, `BlocSignalConsumer.child`, or `BlocSignalSelector.child`):
+To avoid rebuilding an expensive static subtree on every state emission, use the `.child` constructor (`BlocSignalBuilder.child`, `BlocSignalConsumer.child`, `BlocSignalConsumer.transitionChild`, or `BlocSignalSelector.child`):
 
 ```dart
 BlocSignalBuilder<CounterBloc, int>.child(
@@ -237,7 +237,7 @@ BlocSignalConsumer<CartBloc, CartState>(
 )
 ```
 
-`BlocSignalConsumer` (default, `.transition`, and `.child`) also supports `take` and `takeWhile` with the same filtering, synchronous detachment, and `bloc`-swap / rebuild semantics. Quotas cap only `listener` while `builder` continues rebuilding on every state emission (subject to `buildWhen`):
+`BlocSignalConsumer` (default, `.transition`, `.child`, and `.transitionChild`) also supports `take` and `takeWhile` with the same filtering, synchronous detachment, and `bloc`-swap / rebuild semantics. Quotas cap only `listener` while `builder` continues rebuilding on every state emission (subject to `buildWhen`). Use `.transitionChild` when you need both `(context, previous, current)` in `listener` and a preserved static `child` subtree in `builder`:
 
 ```dart
 BlocSignalConsumer<CartBloc, CartState>.child(

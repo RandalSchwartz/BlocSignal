@@ -61,7 +61,7 @@ To enable or disable specific rules, configure `diagnostics:` under `plugins.blo
 ```yaml
 plugins:
   bloc_signals_lint:
-    version: ^2.2.0
+    version: ^2.3.0
     diagnostics:
       # Disable a rule
       avoid_duplicate_event_handlers: false

@@ -6,6 +6,16 @@ import '../models/publication_item.dart';
 /// All published DEV.to articles displayed on the website.
 const List<PublicationItem> publications = [
   PublicationItem(
+    title: 'Don\'t Copy My CLAUDE.md — Install the Synthetic Scars Sourdough Starter Kit Instead',
+    description: 'Why copying someone else\'s static AI rules file rots on contact, and how a 10-second install of the Synthetic Scars Sourdough Starter Kit gives Antigravity, Claude Code, Codex, Cursor, and Gemini CLI a declarative Makefile DAG, an onboarding interview, and your own domain scars.',
+    url: 'https://dev.to/gde/dont-copy-my-claudemd-install-the-synthetic-scars-sourdough-starter-kit-instead-4kdb',
+    date: 'Dec 20',
+    readTime: '6 min read',
+    category: 'Architecture',
+    type: 'Article',
+    tags: const ['ai', 'programming', 'productivity', 'softwareengineering'],
+  ),
+  PublicationItem(
     title: 'Why Your AGENTS.md Rots: The 9.87% Reflex Ceiling, the D < N * C Law, and Keeping Agent Guardrails Fresh After Compaction',
     description: 'Answering the toughest engineering questions from Part 5: why prose rules still lose 9.87% of the time, the D < N * C crossover law for deterministic locks, garbage-collecting stale scars with Turn-2 probes, and surviving context compaction and anchoring.',
     url: 'https://dev.to/gde/why-your-agentsmd-rots-the-987-reflex-ceiling-the-d-n-c-law-and-keeping-agent-guardrails-3dj4',

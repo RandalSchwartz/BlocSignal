@@ -26,7 +26,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_flutter',
-    version: '1.6.3',
+    version: '1.7.0',
     desc: 'Flutter UI bindings, InheritedWidget providers, builders, listeners, selectors, and Listenable interop.',
     icon: '💙',
     category: 'Core & UI',
@@ -107,7 +107,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_genui_flutter',
-    version: '2.2.2',
+    version: '2.2.3',
     desc: 'Declarative Flutter surface containers and A2UI catalog widget adapters for generative user interfaces.',
     icon: '🎨',
     category: 'Generative UI',
@@ -134,12 +134,12 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_lint',
-    version: '2.2.0',
+    version: '2.3.0',
     desc: 'Analyzer plugin with 31 static analysis lint rules and 17 automated IDE quick-fixes.',
     icon: '🛡️',
     category: 'DevTools & Tooling',
     pubUrl: 'https://pub.dev/packages/bloc_signals_lint',
-    installCmd: 'plugins:\n  bloc_signals_lint: ^2.2.0',
+    installCmd: 'plugins:\n  bloc_signals_lint: ^2.3.0',
   ),
 ];
 

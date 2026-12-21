@@ -1,4 +1,4 @@
-## Unreleased
+## 1.7.0
 
 - **Feat (flutter)**: Add `BlocSignalConsumer.transitionChild` constructor for static child subtree preservation with transition listeners (#504).
 

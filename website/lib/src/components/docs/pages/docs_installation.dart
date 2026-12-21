@@ -105,7 +105,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_flutter')],
                   ),
                 ]),
-                td([Component.text('^1.6.2')]),
+                td([Component.text('^1.7.0')]),
                 td([
                   Component.text(
                     'Flutter bindings, O(1) providers, builders, listeners, selectors, and context extensions.',
@@ -123,7 +123,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_jaspr')],
                   ),
                 ]),
-                td([Component.text('^1.4.2')]),
+                td([Component.text('^1.4.3')]),
                 td([
                   Component.text(
                     'Jaspr web component integration, InheritedComponent providers, builders, and listeners.',
@@ -159,7 +159,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_lint')],
                   ),
                 ]),
-                td([Component.text('^2.2.0')]),
+                td([Component.text('^2.3.0')]),
                 td([
                   Component.text(
                     'Custom analyzer lints and automated IDE quick-fixes for enforcing best practices.',
@@ -303,7 +303,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_genui_flutter')],
                   ),
                 ]),
-                td([Component.text('^2.2.1')]),
+                td([Component.text('^2.2.3')]),
                 td([
                   Component.text(
                     'Declarative Flutter surface views and Material 3 catalog widgets for A2UI.',
@@ -321,7 +321,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_genui_jaspr')],
                   ),
                 ]),
-                td([Component.text('^2.2.1')]),
+                td([Component.text('^2.2.2')]),
                 td([
                   Component.text(
                     'Declarative Jaspr web components and HTML DOM catalog adapters for A2UI.',
@@ -372,7 +372,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
           code: '''
 plugins:
   bloc_signals_lint:
-    version: ^2.2.0
+    version: ^2.3.0
     diagnostics:
       avoid_duplicate_event_handlers: true
       require_super_on_event: true

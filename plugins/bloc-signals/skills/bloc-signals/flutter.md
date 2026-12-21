@@ -1,6 +1,6 @@
 # Flutter bindings and ownership
 
-This reference matches `bloc_signals_flutter` 1.6.x. Inspect the installed package when the version
+This reference matches `bloc_signals_flutter` 1.7.x. Inspect the installed package when the version
 differs.
 
 ## Provider ownership
@@ -214,7 +214,7 @@ BlocSignalListener<AuthBloc, AuthState>(
 
 The listener callback receives only the current state; `listenWhen` receives both values. When you
 need both `previous` and `current` in the listener callback itself, use
-`BlocSignalListener.transition` or `BlocSignalConsumer.transition`:
+`BlocSignalListener.transition`, `BlocSignalConsumer.transition`, or `BlocSignalConsumer.transitionChild` (which also preserves a static `child` subtree):
 
 ```dart
 BlocSignalListener<CounterBloc, int>.transition(
@@ -285,9 +285,10 @@ selector is reinitialized when its bloc or selector callback changes. It cleans 
 effect and rebinds automatically when its bloc instance or selector changes.
 
 To avoid rebuilding an expensive static subtree on every state or selection change, use the `.child`
-named constructors (`BlocSignalBuilder.child`, `BlocSignalSelector.child`, and
-`BlocSignalConsumer.child`), which accept an optional `child` widget and pass it as the third
-argument to `builder(context, state, child)`:
+named constructors (`BlocSignalBuilder.child`, `BlocSignalSelector.child`,
+`BlocSignalConsumer.child`, and `BlocSignalConsumer.transitionChild` for transition listeners),
+which accept an optional `child` widget and pass it as the third argument to
+`builder(context, state, child)`:
 
 ```dart
 BlocSignalBuilder<CounterBloc, int>.child(

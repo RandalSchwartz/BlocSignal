@@ -44,7 +44,7 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
         DocsCodeBlock(
           title: 'analysis_options.yaml',
           language: 'yaml',
-          code: 'plugins:\n  bloc_signals_lint: ^2.2.0',
+          code: 'plugins:\n  bloc_signals_lint: ^2.3.0',
         ),
       ]),
 
@@ -587,7 +587,7 @@ class const DocsPkgLintPage({super.key}) extends StatelessComponent {
           code: '''
 plugins:
   bloc_signals_lint:
-    version: ^2.2.0
+    version: ^2.3.0
     diagnostics:
       # Disable a specific rule if needed
       avoid_duplicate_event_handlers: false''',

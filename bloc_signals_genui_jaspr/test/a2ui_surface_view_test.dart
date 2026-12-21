@@ -1540,6 +1540,84 @@ void main() {
       expect(labelledDiv, findsOneComponent);
     });
 
+    testComponents(
+        'A2uiSurfaceView applies v1.0 @accessibility and normalized bare '
+        'accessibility hidden, aria-label, and aria-description',
+        (tester) async {
+      final bloc = A2uiSurfaceBloc();
+      addTearDown(bloc.close);
+
+      bloc.add(
+        const ProcessJsonMessage({
+          'version': '1.0',
+          'createSurface': {
+            'surfaceId': 's_a11y_v1',
+            'catalogId':
+                'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+            'components': [
+              {
+                'id': 'root',
+                'component': 'Column',
+                'children': ['visible_at', 'hidden_at', 'visible_bare'],
+              },
+              {
+                'id': 'visible_at',
+                'component': 'Text',
+                'text': 'Visible v1 Text',
+                '@accessibility': {
+                  'label': 'v1 Label',
+                  'description': 'v1 Description',
+                },
+              },
+              {
+                'id': 'hidden_at',
+                'component': 'Text',
+                'text': 'Hidden v1 Text',
+                '@accessibility': {
+                  'hidden': true,
+                },
+              },
+              {
+                'id': 'visible_bare',
+                'component': 'Text',
+                'text': 'Bare v1 Text',
+                'accessibility': {
+                  'label': 'Bare Label',
+                  'description': 'Bare Description',
+                },
+              },
+            ],
+          },
+        }),
+      );
+
+      tester.pumpComponent(
+        A2uiSurfaceView(
+          bloc: bloc,
+          surfaceId: 's_a11y_v1',
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Visible v1 Text'), findsOneComponent);
+      expect(find.text('Hidden v1 Text'), findsNothing);
+      expect(find.text('Bare v1 Text'), findsOneComponent);
+      final atLabelledDiv = find.byComponentPredicate(
+        (component) =>
+            component is div &&
+            component.attributes?['aria-label'] == 'v1 Label' &&
+            component.attributes?['aria-description'] == 'v1 Description',
+      );
+      expect(atLabelledDiv, findsOneComponent);
+      final bareLabelledDiv = find.byComponentPredicate(
+        (component) =>
+            component is div &&
+            component.attributes?['aria-label'] == 'Bare Label' &&
+            component.attributes?['aria-description'] == 'Bare Description',
+      );
+      expect(bareLabelledDiv, findsOneComponent);
+    });
+
     group('(Issue #415) A2uiSurfaceView render depth and node budget', () {
       testComponents(
         '(Issue #415) exposes defaultMaxDepth/defaultNodeBudget and asserts > 0',

@@ -1293,7 +1293,8 @@ Component _wrapWithAccessibilityAndKey(
   Map<String, dynamic> resolvedProps,
   String keyValue,
 ) {
-  final rawA11y = unwrapBinding(resolvedProps['accessibility']);
+  final rawA11y = unwrapBinding(resolvedProps['@accessibility']) ??
+      unwrapBinding(resolvedProps['accessibility']);
   if (rawA11y is Map) {
     if (asBool(rawA11y['hidden'])) {
       return const Component.empty();

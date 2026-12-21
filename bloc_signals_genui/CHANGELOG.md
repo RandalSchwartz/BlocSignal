@@ -4,7 +4,7 @@ All notable changes to `bloc_signals_genui` will be documented in this file.
 
 ## Unreleased
 
-- **Dependencies**: Widen `a2ui_core` constraint from `^0.7.0` to `">=0.7.0 <0.12.0"` to support `a2ui_core` `0.11.0` on Dart `3.13+` (recovering 10 pub.dev points) while preserving `sdk: ^3.5.0` compatibility. On Dart `3.13+`, consumers resolve `a2ui_core` `0.11.0` (including upstream `0.8.0`–`0.11.0` behavioral changes such as `@`-prefixed v1.0 schema serialization, RFC 3986 URI format validation, UAX #31 expression identifiers, `unevaluatedProperties: false` on pre-v1.0 object function schemas, updated v1.0 `BasicCatalog` email validation message, and dropping `theme` from v1.0 `createSurface` under `ValidationConfig.relaxed`).
+- **Dependencies**: Widen `a2ui_core` constraint from `^0.7.0` to `">=0.7.0 <0.12.0"` to support `a2ui_core` `0.11.0` on Dart `3.13+` (recovering 10 pub.dev points) while preserving `sdk: ^3.5.0` compatibility. On Dart `3.13+`, consumers resolve `a2ui_core` `0.11.0` (including upstream `0.8.0`–`0.11.0` behavioral changes such as `@`-prefixed v1.0 schema serialization, RFC 3986 URI format validation, UAX #31 expression identifiers, `unevaluatedProperties: false` on pre-v1.0 object function schemas, updated v1.0 `BasicCatalog` email validation message, and dropping `theme` from v1.0 `createSurface` under `ValidationConfig.relaxed`) (#614).
 
 ## 2.2.1
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).

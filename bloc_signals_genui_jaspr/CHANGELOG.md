@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- **Dependencies**: Widen `a2ui_core` constraint from `^0.7.0` to `">=0.7.0 <0.12.0"` to support `a2ui_core` `0.11.0` on Dart `3.13+` (recovering 10 pub.dev points) while preserving `sdk: ^3.5.0` compatibility.
-- **Fix (genui_jaspr)**: Read `@accessibility` before falling back to bare `accessibility` in `A2uiSurfaceView._wrapWithAccessibilityAndKey` for compatibility with `a2ui_core` `0.8.0+` v1.0 envelope normalization.
+- **Dependencies**: Widen `a2ui_core` constraint from `^0.7.0` to `">=0.7.0 <0.12.0"` to support `a2ui_core` `0.11.0` on Dart `3.13+` (recovering 10 pub.dev points) while preserving `sdk: ^3.5.0` compatibility (#614).
+- **Fix (genui_jaspr)**: Read `@accessibility` before falling back to bare `accessibility` in `A2uiSurfaceView._wrapWithAccessibilityAndKey` for compatibility with `a2ui_core` `0.8.0+` v1.0 envelope normalization (#614).
 
 ## 2.2.2
 

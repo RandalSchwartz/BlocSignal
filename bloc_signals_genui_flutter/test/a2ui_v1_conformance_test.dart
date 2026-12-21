@@ -830,6 +830,110 @@ void main() {
         },
       );
 
+      testWidgets(
+        '(Issue #614) A2uiSurfaceView honors @accessibility on v1.0 and '
+        'falls back to bare accessibility on v0.9',
+        (tester) async {
+          const v09CatalogId =
+              'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json';
+          final bloc = A2uiSurfaceBloc();
+          addTearDown(bloc.close);
+
+          bloc
+            ..add(
+              const ProcessJsonMessage({
+                'version': '1.0',
+                'createSurface': {
+                  'surfaceId': 'surf_a11y_v1_prefixed',
+                  'catalogId': v1CatalogId,
+                  'components': [
+                    {
+                      'id': 'root',
+                      'component': 'Column',
+                      'children': ['txt_hidden', 'txt_sem'],
+                    },
+                    {
+                      'id': 'txt_hidden',
+                      'component': 'Text',
+                      'text': 'Secret v1',
+                      '@accessibility': {'hidden': true},
+                    },
+                    {
+                      'id': 'txt_sem',
+                      'component': 'Text',
+                      'text': 'Visible v1',
+                      '@accessibility': {
+                        'label': 'v1 Label',
+                        'description': 'v1 Description',
+                      },
+                    },
+                  ],
+                },
+              }),
+            )
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'createSurface': {
+                  'surfaceId': 'surf_a11y_v09_bare',
+                  'catalogId': v09CatalogId,
+                },
+              }),
+            )
+            ..add(
+              const ProcessJsonMessage({
+                'version': 'v0.9',
+                'updateComponents': {
+                  'surfaceId': 'surf_a11y_v09_bare',
+                  'components': [
+                    {
+                      'id': 'root',
+                      'component': 'Text',
+                      'text': 'Visible v09',
+                      'accessibility': {
+                        'label': 'Bare Label',
+                        'description': 'Bare Description',
+                      },
+                    },
+                  ],
+                },
+              }),
+            );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Column(
+                  children: [
+                    A2uiSurfaceView(
+                      bloc: bloc,
+                      surfaceId: 'surf_a11y_v1_prefixed',
+                    ),
+                    A2uiSurfaceView(
+                      bloc: bloc,
+                      surfaceId: 'surf_a11y_v09_bare',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(bloc.value, isA<SurfaceReady>());
+
+          expect(find.text('Secret v1'), findsNothing);
+          expect(find.text('Visible v1'), findsOneWidget);
+          final v1Semantics = tester.getSemantics(find.text('Visible v1'));
+          expect(v1Semantics.label, contains('v1 Label'));
+          expect(v1Semantics.hint, contains('v1 Description'));
+
+          expect(find.text('Visible v09'), findsOneWidget);
+          final v09Semantics = tester.getSemantics(find.text('Visible v09'));
+          expect(v09Semantics.label, contains('Bare Label'));
+          expect(v09Semantics.hint, contains('Bare Description'));
+        },
+      );
+
       test('A2uiComponentContext.metadata exposes component metadata', () {
         final bloc = A2uiSurfaceBloc();
         addTearDown(bloc.close);

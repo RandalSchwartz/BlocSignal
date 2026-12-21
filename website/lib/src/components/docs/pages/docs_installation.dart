@@ -285,7 +285,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_genui')],
                   ),
                 ]),
-                td([Component.text('^2.2.1')]),
+                td([Component.text('^2.2.2')]),
                 td([
                   Component.text(
                     'Pure-Dart A2UI streaming state machine and Generative UI runtime adapter.',
@@ -303,7 +303,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_genui_flutter')],
                   ),
                 ]),
-                td([Component.text('^2.2.3')]),
+                td([Component.text('^2.2.4')]),
                 td([
                   Component.text(
                     'Declarative Flutter surface views and Material 3 catalog widgets for A2UI.',
@@ -321,7 +321,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_genui_jaspr')],
                   ),
                 ]),
-                td([Component.text('^2.2.2')]),
+                td([Component.text('^2.2.3')]),
                 td([
                   Component.text(
                     'Declarative Jaspr web components and HTML DOM catalog adapters for A2UI.',

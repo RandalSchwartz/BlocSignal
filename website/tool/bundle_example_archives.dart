@@ -152,7 +152,10 @@ List<int> _buildUstarArchive(Directory rootDir) {
   final zeroBlock = List<int>.filled(512, 0);
 
   for (final entry in entries) {
-    final content = entry.value.readAsBytesSync();
+    List<int> content = entry.value.readAsBytesSync();
+    if (entry.key == 'pubspec.yaml') {
+      content = _rewriteSdkLowerBoundForDartPad(content);
+    }
     final header = _buildUstarHeader(entry.key, content.length);
     bytes
       ..addAll(header)
@@ -233,4 +236,24 @@ void _writeBytes(List<int> buffer, int offset, List<int> bytes) {
   for (var i = 0; i < bytes.length; i++) {
     buffer[offset + i] = bytes[i];
   }
+}
+
+final RegExp _dartPadLegacySdkConstraint = RegExp(
+  r'^(\s*sdk:\s*)\^3\.[56]\.0(\s*)$',
+  multiLine: true,
+);
+
+/// Raises `sdk: ^3.5.0` / `^3.6.0` to `sdk: ^3.7.0` inside archived
+/// `pubspec.yaml` files so DartPad Preview's generated Flutter wrapper
+/// (which uses `catch (_, _)`) compiles with wildcard variables enabled.
+List<int> _rewriteSdkLowerBoundForDartPad(List<int> pubspecBytes) {
+  final text = utf8.decode(pubspecBytes);
+  final updated = text.replaceAllMapped(
+    _dartPadLegacySdkConstraint,
+    (match) => '${match.group(1)}^3.7.0${match.group(2)}',
+  );
+  if (updated == text) {
+    return pubspecBytes;
+  }
+  return utf8.encode(updated);
 }

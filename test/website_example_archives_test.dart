@@ -447,5 +447,58 @@ void main() {
       final entries = _parseUstarArchive(written.single);
       expect(entries.keys.toList(), equals(['lib/main.dart', 'pubspec.yaml']));
     });
+
+    test('rewrites sdk: ^3.5.0 and ^3.6.0 to ^3.7.0 in archived pubspec.yaml '
+        'for DartPad Preview wrapper compatibility', () {
+      const legacyPubspec = '''
+name: legacy_app
+environment:
+  sdk: ^3.5.0
+''';
+      const legacy36Pubspec = '''
+name: legacy_36_app
+environment:
+  sdk: ^3.6.0
+''';
+      const modernPubspec = '''
+name: modern_app
+environment:
+  sdk: ^3.13.0
+''';
+      writeSampleFile('legacy_app/pubspec.yaml', legacyPubspec);
+      writeSampleFile('legacy_36_app/pubspec.yaml', legacy36Pubspec);
+      writeSampleFile('modern_app/pubspec.yaml', modernPubspec);
+
+      final written = bundleExampleArchives(
+        examplesDir: examplesDir,
+        outputDir: outputDir,
+      );
+
+      final legacy36Entries = _parseUstarArchive(written[0]);
+      final legacyEntries = _parseUstarArchive(written[1]);
+      final modernEntries = _parseUstarArchive(written[2]);
+      expect(
+        utf8.decode(legacy36Entries['pubspec.yaml']!),
+        contains('sdk: ^3.7.0'),
+      );
+      expect(
+        utf8.decode(legacyEntries['pubspec.yaml']!),
+        contains('sdk: ^3.7.0'),
+      );
+      expect(
+        utf8.decode(modernEntries['pubspec.yaml']!),
+        contains('sdk: ^3.13.0'),
+      );
+      // Source files on disk stay untouched.
+      expect(
+        File('${examplesDir.path}/legacy_app/pubspec.yaml').readAsStringSync(),
+        equals(legacyPubspec),
+      );
+      expect(
+        File('${examplesDir.path}/legacy_36_app/pubspec.yaml')
+            .readAsStringSync(),
+        equals(legacy36Pubspec),
+      );
+    });
   });
 }

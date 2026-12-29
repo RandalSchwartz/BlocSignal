@@ -263,7 +263,6 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link',
                     const [Component.text('BlocSignal Source →')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
@@ -271,7 +270,6 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link upstream-link',
                     const [Component.text('Original Source ↗')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: dartpadArchiveUrl(ex.localPath),
                     target: Target.blank,
@@ -307,12 +305,10 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                   span([Component.text(ex.dx)]),
                 ]),
                 div(classes: 'card-links-row', [
-                  if (ex.demoUrl != null) ...[
+                  if (ex.demoUrl != null)
                     a(href: ex.demoUrl!, classes: 'card-link demo-link', const [
                       Component.text('🎮 Play Web Demo →'),
                     ]),
-                    const span([Component.text(' • ')]),
-                  ],
                   a(
                     href:
                         'https://github.com/RandalSchwartz/BlocSignal/tree/main/${ex.localPath}',
@@ -321,7 +317,6 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link',
                     const [Component.text('BlocSignal Source →')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
@@ -329,7 +324,6 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link upstream-link',
                     const [Component.text('Original Source ↗')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: dartpadArchiveUrl(ex.localPath),
                     target: Target.blank,
@@ -363,12 +357,10 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                   span([Component.text(ex.dx)]),
                 ]),
                 div(classes: 'card-links-row', [
-                  if (ex.demoUrl != null) ...[
+                  if (ex.demoUrl != null)
                     a(href: ex.demoUrl!, classes: 'card-link demo-link', const [
                       Component.text('🎮 Play Web Demo →'),
                     ]),
-                    const span([Component.text(' • ')]),
-                  ],
                   a(
                     href:
                         'https://github.com/RandalSchwartz/BlocSignal/tree/main/${ex.localPath}',
@@ -377,7 +369,6 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link',
                     const [Component.text('BlocSignal Source →')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
@@ -385,7 +376,6 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link upstream-link',
                     const [Component.text('Original Source ↗')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: dartpadArchiveUrl(ex.localPath),
                     target: Target.blank,

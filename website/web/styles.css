@@ -2181,7 +2181,7 @@ pre,
 
 .card-links-row {
   display: flex;
-  gap: 10px;
+  gap: 8px 16px;
   align-items: center;
   flex-wrap: wrap;
 }

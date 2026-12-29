@@ -139,12 +139,10 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
               h3(classes: 'card-title', [Component.text(ex.title)]),
               p(classes: 'card-desc', [Component.text(ex.desc)]),
               div(classes: 'card-links-row', [
-                if (ex.webLink != null) ...[
+                if (ex.webLink != null)
                   a(href: ex.webLink!, classes: 'card-link demo-link', const [
                     Component.text('🎮 Play Interactive Web Demo →'),
                   ]),
-                  const span([Component.text(' • ')]),
-                ],
                 a(
                   href:
                       'https://github.com/RandalSchwartz/BlocSignal/tree/main/${ex.path}',
@@ -153,7 +151,6 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
                   classes: 'card-link',
                   const [Component.text('View Source & Tests ↗')],
                 ),
-                const span([Component.text(' • ')]),
                 a(
                   href: dartpadArchiveUrl(ex.path),
                   target: Target.blank,

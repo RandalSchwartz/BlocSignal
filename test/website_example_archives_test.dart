@@ -447,5 +447,42 @@ void main() {
       final entries = _parseUstarArchive(written.single);
       expect(entries.keys.toList(), equals(['lib/main.dart', 'pubspec.yaml']));
     });
+
+    test('rewrites sdk: ^3.5.0 and ^3.6.0 to ^3.7.0 in archived pubspec.yaml '
+        'for DartPad Preview wrapper compatibility', () {
+      const legacyPubspec = '''
+name: legacy_app
+environment:
+  sdk: ^3.5.0
+''';
+      const modernPubspec = '''
+name: modern_app
+environment:
+  sdk: ^3.13.0
+''';
+      writeSampleFile('legacy_app/pubspec.yaml', legacyPubspec);
+      writeSampleFile('modern_app/pubspec.yaml', modernPubspec);
+
+      final written = bundleExampleArchives(
+        examplesDir: examplesDir,
+        outputDir: outputDir,
+      );
+
+      final legacyEntries = _parseUstarArchive(written[0]);
+      final modernEntries = _parseUstarArchive(written[1]);
+      expect(
+        utf8.decode(legacyEntries['pubspec.yaml']!),
+        contains('sdk: ^3.7.0'),
+      );
+      expect(
+        utf8.decode(modernEntries['pubspec.yaml']!),
+        contains('sdk: ^3.13.0'),
+      );
+      // Source file on disk stays untouched.
+      expect(
+        File('${examplesDir.path}/legacy_app/pubspec.yaml').readAsStringSync(),
+        equals(legacyPubspec),
+      );
+    });
   });
 }

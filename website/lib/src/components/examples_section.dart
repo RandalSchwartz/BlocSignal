@@ -1,4 +1,5 @@
 import 'package:blocsignal_website/src/models/app_route.dart';
+import 'package:blocsignal_website/src/models/dartpad_links.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -138,12 +139,10 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
               h3(classes: 'card-title', [Component.text(ex.title)]),
               p(classes: 'card-desc', [Component.text(ex.desc)]),
               div(classes: 'card-links-row', [
-                if (ex.webLink != null) ...[
+                if (ex.webLink != null)
                   a(href: ex.webLink!, classes: 'card-link demo-link', const [
                     Component.text('🎮 Play Interactive Web Demo →'),
                   ]),
-                  const span([Component.text(' • ')]),
-                ],
                 a(
                   href:
                       'https://github.com/RandalSchwartz/BlocSignal/tree/main/${ex.path}',
@@ -151,6 +150,13 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
                   attributes: const {'rel': 'noopener noreferrer'},
                   classes: 'card-link',
                   const [Component.text('View Source & Tests ↗')],
+                ),
+                a(
+                  href: dartpadArchiveUrl(ex.path),
+                  target: Target.blank,
+                  attributes: const {'rel': 'noopener noreferrer'},
+                  classes: 'card-link dartpad-link',
+                  const [Component.text('Try in DartPad ↗')],
                 ),
               ]),
             ]),

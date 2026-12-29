@@ -1963,12 +1963,20 @@ pre,
 
 .package-card-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   margin-top: auto;
+}
+
+.package-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .btn-pkg-copy {
@@ -2173,13 +2181,21 @@ pre,
 
 .card-links-row {
   display: flex;
-  gap: 10px;
+  gap: 8px 16px;
   align-items: center;
   flex-wrap: wrap;
 }
 
 .upstream-link {
   color: var(--accent-blue) !important;
+}
+
+.dartpad-link {
+  color: var(--accent-purple-light);
+}
+
+.dartpad-link:hover {
+  color: var(--text-primary);
 }
 
 /* ==========================================================================

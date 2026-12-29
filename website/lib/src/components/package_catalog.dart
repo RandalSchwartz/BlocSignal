@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:blocsignal_website/src/models/dartpad_links.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:web/web.dart' as web;
@@ -321,19 +322,29 @@ class _PackageCatalogState() extends State<PackageCatalog> {
                       ]),
                     ],
                   ),
-                  a(
-                    href: pkg.pubUrl,
-                    target: Target.blank,
-                    attributes: const {'rel': 'noopener noreferrer'},
-                    classes: 'package-link',
-                    [
-                      Component.text(
-                        pkg.pubUrl.contains('github.com')
-                            ? 'GitHub ↗'
-                            : 'pub.dev ↗',
+                  div(classes: 'package-card-links', [
+                    if (dartpadPackageUrlFor(pkg.name) case final dartpadUrl?)
+                      a(
+                        href: dartpadUrl,
+                        target: Target.blank,
+                        attributes: const {'rel': 'noopener noreferrer'},
+                        classes: 'package-link dartpad-link',
+                        const [Component.text('Try in DartPad ↗')],
                       ),
-                    ],
-                  ),
+                    a(
+                      href: pkg.pubUrl,
+                      target: Target.blank,
+                      attributes: const {'rel': 'noopener noreferrer'},
+                      classes: 'package-link',
+                      [
+                        Component.text(
+                          pkg.pubUrl.contains('github.com')
+                              ? 'GitHub ↗'
+                              : 'pub.dev ↗',
+                        ),
+                      ],
+                    ),
+                  ]),
                 ]),
               ]),
           ])

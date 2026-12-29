@@ -1,4 +1,5 @@
 import 'package:blocsignal_website/src/models/app_route.dart';
+import 'package:blocsignal_website/src/models/dartpad_links.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -262,13 +263,19 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link',
                     const [Component.text('BlocSignal Source →')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link upstream-link',
                     const [Component.text('Original Source ↗')],
+                  ),
+                  a(
+                    href: dartpadArchiveUrl(ex.localPath),
+                    target: Target.blank,
+                    attributes: const {'rel': 'noopener noreferrer'},
+                    classes: 'card-link dartpad-link',
+                    const [Component.text('Try in DartPad ↗')],
                   ),
                 ]),
               ]),
@@ -298,12 +305,10 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                   span([Component.text(ex.dx)]),
                 ]),
                 div(classes: 'card-links-row', [
-                  if (ex.demoUrl != null) ...[
+                  if (ex.demoUrl != null)
                     a(href: ex.demoUrl!, classes: 'card-link demo-link', const [
                       Component.text('🎮 Play Web Demo →'),
                     ]),
-                    const span([Component.text(' • ')]),
-                  ],
                   a(
                     href:
                         'https://github.com/RandalSchwartz/BlocSignal/tree/main/${ex.localPath}',
@@ -312,13 +317,19 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link',
                     const [Component.text('BlocSignal Source →')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link upstream-link',
                     const [Component.text('Original Source ↗')],
+                  ),
+                  a(
+                    href: dartpadArchiveUrl(ex.localPath),
+                    target: Target.blank,
+                    attributes: const {'rel': 'noopener noreferrer'},
+                    classes: 'card-link dartpad-link',
+                    const [Component.text('Try in DartPad ↗')],
                   ),
                 ]),
               ]),
@@ -346,12 +357,10 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                   span([Component.text(ex.dx)]),
                 ]),
                 div(classes: 'card-links-row', [
-                  if (ex.demoUrl != null) ...[
+                  if (ex.demoUrl != null)
                     a(href: ex.demoUrl!, classes: 'card-link demo-link', const [
                       Component.text('🎮 Play Web Demo →'),
                     ]),
-                    const span([Component.text(' • ')]),
-                  ],
                   a(
                     href:
                         'https://github.com/RandalSchwartz/BlocSignal/tree/main/${ex.localPath}',
@@ -360,13 +369,19 @@ class const PortedExamplesSection({super.key}) extends StatelessComponent {
                     classes: 'card-link',
                     const [Component.text('BlocSignal Source →')],
                   ),
-                  const span([Component.text(' • ')]),
                   a(
                     href: ex.upstreamUrl,
                     target: Target.blank,
                     attributes: const {'rel': 'noopener noreferrer'},
                     classes: 'card-link upstream-link',
                     const [Component.text('Original Source ↗')],
+                  ),
+                  a(
+                    href: dartpadArchiveUrl(ex.localPath),
+                    target: Target.blank,
+                    attributes: const {'rel': 'noopener noreferrer'},
+                    classes: 'card-link dartpad-link',
+                    const [Component.text('Try in DartPad ↗')],
                   ),
                 ]),
               ]),

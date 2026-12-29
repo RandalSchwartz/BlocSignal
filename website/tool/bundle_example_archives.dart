@@ -5,9 +5,14 @@ import 'dart:io';
 const Set<String> _excludedDirectoryNames = <String>{
   '.dart_tool',
   '.idea',
+  '.gradle',
+  '.cxx',
   'build',
   'coverage',
   'ephemeral',
+  'Pods',
+  'xcuserdata',
+  'DerivedData',
 };
 
 /// File basenames excluded when archiving example packages.
@@ -15,12 +20,19 @@ const Set<String> _excludedFileNames = <String>{
   'pubspec.lock',
   '.DS_Store',
   'local.properties',
+  'key.properties',
   'Generated.xcconfig',
   'flutter_export_environment.sh',
   'flutter_native_integration.env',
   'Flutter-Generated.xcconfig',
   '.swift_pm.lock',
 };
+
+/// File basename prefixes excluded when archiving example packages.
+const Set<String> _excludedFilePrefixes = <String>{'._', '.flutter-plugins'};
+
+/// File basename suffixes excluded when archiving example packages.
+const Set<String> _excludedFileSuffixes = <String>{'.iml', '.keystore', '.jks'};
 
 /// Bundles each valid example package directory under [examplesDir] into a
 /// deterministic POSIX ustar `.tar.gz` archive inside [outputDir].
@@ -31,11 +43,18 @@ const Set<String> _excludedFileNames = <String>{
 /// Immediate children of [examplesDir] are archived when they are non-hidden
 /// directories containing a regular `pubspec.yaml` file (top-level symlinks
 /// and symlinked `pubspec.yaml` manifests are ignored). Files under
-/// `.dart_tool/`, `.idea/`, `build/`, `coverage/`, or `ephemeral/`, as well as
-/// `pubspec.lock`, `.DS_Store`, AppleDouble (`._*`), `local.properties`,
+/// `.dart_tool/`, `.idea/`, `.gradle/`, `.cxx/`, `build/`, `coverage/`,
+/// `ephemeral/`, `Pods/`, `xcuserdata/`, or `DerivedData/`, as well as
+/// `pubspec.lock`, `.DS_Store`, `local.properties`, `key.properties`,
 /// `Generated.xcconfig`, `flutter_export_environment.sh`,
 /// `flutter_native_integration.env`, `Flutter-Generated.xcconfig`,
-/// `.swift_pm.lock`, and `*.iml` files, are excluded.
+/// `.swift_pm.lock`, files matching prefixes `._*` or `.flutter-plugins*`,
+/// and files matching suffixes `*.iml`, `*.keystore`, or `*.jks`, are
+/// excluded.
+///
+/// Archived entry modes are normalized to `0755` for executable files (on
+/// POSIX via execute permission bits; on Windows for `gradlew` and `*.sh`)
+/// and `0644` for regular files (including `pubspec.yaml`).
 ///
 /// Throws an [ArgumentError] if [examplesDir] does not exist.
 List<File> bundleExampleArchives({
@@ -120,8 +139,8 @@ bool _isExcludedPath(String relativePosixPath) {
   final basename = segments.last;
   return _excludedDirectoryNames.contains(basename) ||
       _excludedFileNames.contains(basename) ||
-      basename.startsWith('._') ||
-      basename.endsWith('.iml');
+      _excludedFilePrefixes.any(basename.startsWith) ||
+      _excludedFileSuffixes.any(basename.endsWith);
 }
 
 void _collectArchiveEntries(
@@ -156,7 +175,8 @@ List<int> _buildUstarArchive(Directory rootDir) {
     if (entry.key == 'pubspec.yaml') {
       content = _rewriteSdkLowerBoundForDartPad(content);
     }
-    final header = _buildUstarHeader(entry.key, content.length);
+    final mode = _resolveArchiveMode(entry.key, entry.value);
+    final header = _buildUstarHeader(entry.key, content.length, mode: mode);
     bytes
       ..addAll(header)
       ..addAll(content);
@@ -175,12 +195,29 @@ List<int> _buildUstarArchive(Directory rootDir) {
   return bytes;
 }
 
-List<int> _buildUstarHeader(String relativePosixPath, int fileSize) {
+String _resolveArchiveMode(String relativePosixPath, File file) {
+  if (relativePosixPath == 'pubspec.yaml') {
+    return '0000644\x00';
+  }
+  if (Platform.isWindows) {
+    final basename = _basename(relativePosixPath);
+    return (basename == 'gradlew' || basename.endsWith('.sh'))
+        ? '0000755\x00'
+        : '0000644\x00';
+  }
+  return (file.statSync().mode & 0x49) != 0 ? '0000755\x00' : '0000644\x00';
+}
+
+List<int> _buildUstarHeader(
+  String relativePosixPath,
+  int fileSize, {
+  required String mode,
+}) {
   final split = _splitUstarPath(relativePosixPath);
   final header = List<int>.filled(512, 0);
 
   _writeBytes(header, 0, utf8.encode(split.name));
-  _writeAscii(header, 100, '0000644\x00');
+  _writeAscii(header, 100, mode);
   _writeAscii(header, 108, '0000000\x00');
   _writeAscii(header, 116, '0000000\x00');
   _writeAscii(header, 124, '${fileSize.toRadixString(8).padLeft(11, '0')}\x00');

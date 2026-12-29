@@ -33,7 +33,9 @@ bool _isAllZeros(List<int> bytes, int offset, int length) {
   return true;
 }
 
-Map<String, List<int>> _parseUstarArchive(File archiveFile) {
+Map<String, ({String mode, List<int> content})> _parseUstarArchiveWithModes(
+  File archiveFile,
+) {
   final tarBytes = gzip.decode(archiveFile.readAsBytesSync());
   expect(
     tarBytes.length % 512,
@@ -41,7 +43,7 @@ Map<String, List<int>> _parseUstarArchive(File archiveFile) {
     reason: '${archiveFile.path} decompressed size must be a multiple of 512',
   );
 
-  final entries = <String, List<int>>{};
+  final entries = <String, ({String mode, List<int> content})>{};
   var offset = 0;
   while (offset + 512 <= tarBytes.length) {
     if (_isAllZeros(tarBytes, offset, 512)) {
@@ -75,6 +77,7 @@ Map<String, List<int>> _parseUstarArchive(File archiveFile) {
     );
 
     final name = _readNullTerminatedString(header, 0, 100);
+    final mode = _readNullTerminatedString(header, 100, 8).trim();
     final prefix = _readNullTerminatedString(header, 345, 155);
     final fullPath = prefix.isEmpty ? name : '$prefix/$name';
 
@@ -86,13 +89,21 @@ Map<String, List<int>> _parseUstarArchive(File archiveFile) {
       lessThanOrEqualTo(tarBytes.length),
       reason: 'Entry "$fullPath" exceeds archive length',
     );
-    entries[fullPath] = tarBytes.sublist(offset, offset + size);
+    entries[fullPath] = (
+      mode: mode,
+      content: tarBytes.sublist(offset, offset + size),
+    );
 
     final paddedSize = ((size + 511) ~/ 512) * 512;
     offset += paddedSize;
   }
 
   return entries;
+}
+
+Map<String, List<int>> _parseUstarArchive(File archiveFile) {
+  return _parseUstarArchiveWithModes(archiveFile)
+      .map((path, entry) => MapEntry<String, List<int>>(path, entry.content));
 }
 
 bool _isExcludedEntry(String posixPath) {
@@ -102,7 +113,12 @@ bool _isExcludedEntry(String posixPath) {
         segment == '.idea' ||
         segment == 'build' ||
         segment == 'coverage' ||
-        segment == 'ephemeral') {
+        segment == 'ephemeral' ||
+        segment == '.gradle' ||
+        segment == '.cxx' ||
+        segment == 'Pods' ||
+        segment == 'xcuserdata' ||
+        segment == 'DerivedData') {
       return true;
     }
   }
@@ -110,13 +126,17 @@ bool _isExcludedEntry(String posixPath) {
   return basename == 'pubspec.lock' ||
       basename == '.DS_Store' ||
       basename == 'local.properties' ||
+      basename == 'key.properties' ||
       basename == 'Generated.xcconfig' ||
       basename == 'flutter_export_environment.sh' ||
       basename == 'flutter_native_integration.env' ||
       basename == 'Flutter-Generated.xcconfig' ||
       basename == '.swift_pm.lock' ||
       basename.startsWith('._') ||
-      basename.endsWith('.iml');
+      basename.startsWith('.flutter-plugins') ||
+      basename.endsWith('.iml') ||
+      basename.endsWith('.keystore') ||
+      basename.endsWith('.jks');
 }
 
 void main() {
@@ -278,7 +298,7 @@ void main() {
       expect(written, hasLength(30));
 
       for (final archive in written) {
-        final entries = _parseUstarArchive(archive);
+        final entries = _parseUstarArchiveWithModes(archive);
         expect(
           entries,
           contains('pubspec.yaml'),
@@ -290,6 +310,15 @@ void main() {
           isEmpty,
           reason: '${archive.path} must not contain excluded files: $excluded',
         );
+        for (final entry in entries.entries) {
+          expect(
+            entry.value.mode,
+            anyOf(equals('0000644'), equals('0000755')),
+            reason:
+                '${archive.path}:${entry.key} must have normalized mode '
+                '0000644 or 0000755',
+          );
+        }
       }
     });
 
@@ -499,6 +528,109 @@ environment:
             .readAsStringSync(),
         equals(legacy36Pubspec),
       );
+    });
+
+    test('(Issue #621: F01) excludes signing credentials, plugin metadata, '
+        'and native build cache directories at root and nested depths', () {
+      writeSampleFile('hardened/pubspec.yaml', 'name: hardened\n');
+      writeSampleFile('hardened/lib/main.dart', 'void main() {}\n');
+
+      // Signing credentials & keystores (root and nested).
+      writeSampleFile('hardened/key.properties', 'storePassword=secret\n');
+      writeSampleFile(
+        'hardened/android/key.properties',
+        'storePassword=secret\n',
+      );
+      writeSampleFile('hardened/debug.keystore', 'keystore');
+      writeSampleFile('hardened/android/app/upload.keystore', 'keystore');
+      writeSampleFile('hardened/release.jks', 'jks');
+      writeSampleFile('hardened/android/app/release.jks', 'jks');
+
+      // Flutter plugin metadata (root and nested).
+      writeSampleFile('hardened/.flutter-plugins', 'plugins');
+      writeSampleFile('hardened/.flutter-plugins-dependencies', '{}');
+      writeSampleFile('hardened/sub/.flutter-plugins', 'plugins');
+      writeSampleFile('hardened/sub/.flutter-plugins-dependencies', '{}');
+
+      // Native build cache directories (root and nested).
+      writeSampleFile('hardened/.gradle/cache.bin', 'gradle');
+      writeSampleFile('hardened/android/.gradle/7.6/fileHashes.bin', 'gradle');
+      writeSampleFile('hardened/.cxx/cmake.json', '{}');
+      writeSampleFile('hardened/android/app/.cxx/Debug/config.json', '{}');
+      writeSampleFile('hardened/Pods/Manifest.lock', 'pods');
+      writeSampleFile('hardened/ios/Pods/Target/file.h', '// pod');
+      writeSampleFile('hardened/xcuserdata/user.xcscheme', '<scheme/>');
+      writeSampleFile(
+        'hardened/ios/Runner.xcodeproj/xcuserdata/user.xcuserdatad/x.plist',
+        '<plist/>',
+      );
+      writeSampleFile('hardened/DerivedData/info.plist', '<plist/>');
+      writeSampleFile('hardened/macos/DerivedData/Build/app.bin', 'bin');
+
+      final written = bundleExampleArchives(
+        examplesDir: examplesDir,
+        outputDir: outputDir,
+      );
+
+      expect(written, hasLength(1));
+      final entries = _parseUstarArchive(written.single);
+      expect(entries.keys.toList(), equals(['lib/main.dart', 'pubspec.yaml']));
+      expect(
+        utf8.decode(entries['lib/main.dart']!),
+        equals('void main() {}\n'),
+      );
+      expect(utf8.decode(entries['pubspec.yaml']!), equals('name: hardened\n'));
+    });
+
+    test('(Issue #621: F02) preserves executable mode 0000755 for scripts '
+        'and normalizes regular files to 0000644', () {
+      void chmod(String path, String mode) {
+        expect(Process.runSync('chmod', [mode, path]).exitCode, equals(0));
+      }
+
+      const samplePubspec = '''
+name: modes_sample
+environment:
+  sdk: ^3.5.0
+''';
+      writeSampleFile('modes_sample/pubspec.yaml', samplePubspec);
+      writeSampleFile('modes_sample/lib/main.dart', 'void main() {}\n');
+      writeSampleFile('modes_sample/android/gradlew', '#!/bin/sh\necho ok\n');
+      writeSampleFile('modes_sample/scripts/helper.sh', '#!/bin/sh\n');
+      writeSampleFile('modes_sample/scripts/group_exec.sh', '#!/bin/sh\n');
+      writeSampleFile('modes_sample/scripts/notes.txt', 'not executable\n');
+
+      if (!Platform.isWindows) {
+        chmod('${examplesDir.path}/modes_sample/android/gradlew', '0755');
+        chmod('${examplesDir.path}/modes_sample/scripts/helper.sh', '0644');
+        chmod('${examplesDir.path}/modes_sample/scripts/group_exec.sh', '0654');
+        chmod('${examplesDir.path}/modes_sample/scripts/notes.txt', '0644');
+        chmod('${examplesDir.path}/modes_sample/lib/main.dart', '0644');
+        chmod('${examplesDir.path}/modes_sample/pubspec.yaml', '0755');
+      }
+
+      final written = bundleExampleArchives(
+        examplesDir: examplesDir,
+        outputDir: outputDir,
+      );
+
+      expect(written, hasLength(1));
+      final entries = _parseUstarArchiveWithModes(written.single);
+
+      expect(entries['android/gradlew']?.mode, equals('0000755'));
+      expect(entries['scripts/group_exec.sh']?.mode, equals('0000755'));
+      expect(entries['lib/main.dart']?.mode, equals('0000644'));
+      expect(entries['pubspec.yaml']?.mode, equals('0000644'));
+      expect(
+        utf8.decode(entries['pubspec.yaml']!.content),
+        contains('sdk: ^3.7.0'),
+      );
+      expect(entries['scripts/notes.txt']?.mode, equals('0000644'));
+      if (!Platform.isWindows) {
+        expect(entries['scripts/helper.sh']?.mode, equals('0000644'));
+      } else {
+        expect(entries['scripts/helper.sh']?.mode, equals('0000755'));
+      }
     });
   });
 }

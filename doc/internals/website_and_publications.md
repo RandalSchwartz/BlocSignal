@@ -80,7 +80,12 @@ When generating or updating DEV.to draft articles:
 1. **Version Alignment**: Update `website/lib/src/components/package_catalog.dart` with newly published package version numbers.
 2. **Hero Snippet Alignment**: Update `website/lib/src/components/hero.dart` code snippets to reflect published pubspec dependency constraints.
 3. **Compile Static Bundle**:
-   Compile static bundle and generate route fallback index files for static servers (`dhttpd` and Firebase Hosting); `website/tool/build_static.dart` also bundles `examples/*.tar.gz` into `website/build/www/examples/` for cross-origin DartPad loading (served with `Access-Control-Allow-Origin: *` via `firebase.json` for `/examples/*.tar.gz`, while excluding `.dart_tool/`, `.idea/`, `build/`, `coverage/`, `ephemeral/`, `pubspec.lock`, `.DS_Store`, AppleDouble `._*`, `local.properties`, `Generated.xcconfig`, `flutter_export_environment.sh`, `flutter_native_integration.env`, `Flutter-Generated.xcconfig`, `.swift_pm.lock`, and `*.iml`):
+   Compile static bundle and generate route fallback index files for static servers (`dhttpd` and Firebase Hosting); `website/tool/build_static.dart` also bundles `examples/*.tar.gz` into `website/build/www/examples/` for cross-origin DartPad loading (served with `Access-Control-Allow-Origin: *` via `firebase.json` for `/examples/*.tar.gz`). Exclusions match `website/tool/bundle_example_archives.dart`:
+   - Excluded directories: `.dart_tool/`, `.idea/`, `.gradle/`, `.cxx/`, `build/`, `coverage/`, `ephemeral/`, `Pods/`, `xcuserdata/`, `DerivedData/`
+   - Excluded files: `pubspec.lock`, `.DS_Store`, `local.properties`, `key.properties`, `Generated.xcconfig`, `flutter_export_environment.sh`, `flutter_native_integration.env`, `Flutter-Generated.xcconfig`, `.swift_pm.lock`
+   - Excluded prefixes: `._*`, `.flutter-plugins*`
+   - Excluded suffixes: `*.iml`, `*.keystore`, `*.jks`
+   - Archive permission normalization: `0000755` for executable scripts (`statSync().mode & 0x49 != 0` on POSIX, or `gradlew` / `*.sh` on Windows), and `0000644` for regular files and `pubspec.yaml`.
    ```bash
    dart run website/tool/build_static.dart
    ```

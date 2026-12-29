@@ -1,36 +1,26 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:genui_flight_booking/src/services/gemini_sse_streamer.dart';
+import 'package:http/http.dart' as http;
 
-class _FakeHttpHeaders implements HttpHeaders {
-  final Map<String, List<String>> values = <String, List<String>>{};
+class _LateErrorStream extends Stream<List<int>> {
+  _LateErrorStream({
+    required this.error,
+    required this.onCancel,
+  });
 
-  @override
-  void set(String name, Object value, {bool preserveHeaderCase = false}) {
-    values[name.toLowerCase()] = <String>[value.toString()];
+  final Object error;
+  final Future<void> Function() onCancel;
+  StreamController<List<int>>? _controller;
+
+  Future<void> close() async {
+    final controller = _controller;
+    if (controller != null && !controller.isClosed) {
+      await controller.close();
+    }
   }
-
-  @override
-  String? value(String name) => values[name.toLowerCase()]?.firstOrNull;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeHttpClientResponse extends Stream<List<int>>
-    implements HttpClientResponse {
-  _FakeHttpClientResponse({
-    required this.statusCode,
-    required List<int> bodyBytes,
-  }) : _stream = Stream<List<int>>.value(bodyBytes);
-
-  @override
-  final int statusCode;
-
-  final Stream<List<int>> _stream;
 
   @override
   StreamSubscription<List<int>> listen(
@@ -39,64 +29,62 @@ class _FakeHttpClientResponse extends Stream<List<int>>
     void Function()? onDone,
     bool? cancelOnError,
   }) {
-    return _stream.listen(
+    final controller = StreamController<List<int>>(
+      sync: true,
+      onCancel: onCancel,
+    );
+    _controller = controller;
+    final sub = controller.stream.listen(
       onData,
       onError: onError,
       onDone: onDone,
       cancelOnError: cancelOnError,
     );
+    // Calling addError after controller.stream.listen(...) returns ensures
+    // _canFire is true so the error is delivered synchronously through the real
+    // StreamSubscription before the caller invokes sub.cancel().
+    controller.addError(error);
+    return sub;
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeHttpClientRequest implements HttpClientRequest {
-  _FakeHttpClientRequest(this._response);
+class _FakeHttpClient extends http.BaseClient {
+  _FakeHttpClient(this._handler);
 
-  final HttpClientResponse _response;
-  final _FakeHttpHeaders _headers = _FakeHttpHeaders();
-  final StringBuffer _bodyBuffer = StringBuffer();
+  factory _FakeHttpClient.fromResponse(http.StreamedResponse response) =>
+      _FakeHttpClient((_) async => response);
 
-  String get body => _bodyBuffer.toString();
+  factory _FakeHttpClient.bytes({
+    required int statusCode,
+    required List<int> bodyBytes,
+  }) =>
+      _FakeHttpClient.fromResponse(
+        http.StreamedResponse(
+          Stream<List<int>>.value(bodyBytes),
+          statusCode,
+        ),
+      );
 
-  @override
-  HttpHeaders get headers => _headers;
-
-  @override
-  void write(Object? object) {
-    _bodyBuffer.write(object);
-  }
-
-  @override
-  Future<HttpClientResponse> close() async => _response;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeHttpClient implements HttpClient {
-  _FakeHttpClient(this._response);
-
-  final HttpClientResponse _response;
-  Uri? capturedUri;
-  late _FakeHttpClientRequest capturedRequest;
+  final Future<http.StreamedResponse> Function(http.BaseRequest request)
+      _handler;
+  http.BaseRequest? capturedRequest;
+  String? capturedBody;
   bool closed = false;
 
   @override
-  Future<HttpClientRequest> postUrl(Uri url) async {
-    capturedUri = url;
-    capturedRequest = _FakeHttpClientRequest(_response);
-    return capturedRequest;
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    capturedRequest = request;
+    if (request is http.Request) {
+      capturedBody = request.body;
+    }
+    return _handler(request);
   }
 
   @override
-  void close({bool force = false}) {
+  void close() {
     closed = true;
+    super.close();
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -105,11 +93,10 @@ void main() {
         'sends API key in x-goog-api-key header, omits key from URI, and '
         'separates system_instruction from contents', () async {
       const ssePayload = 'data: {"candidates":[{"index":0}]}\n\n';
-      final response = _FakeHttpClientResponse(
-        statusCode: HttpStatus.ok,
+      final client = _FakeHttpClient.bytes(
+        statusCode: 200,
         bodyBytes: utf8.encode(ssePayload),
       );
-      final client = _FakeHttpClient(response);
 
       final chunks = await GeminiSseStreamer.streamFromGemini(
         apiKey: 'secret-test-key',
@@ -120,16 +107,19 @@ void main() {
       expect(chunks, hasLength(1));
       expect(chunks.first['candidates'], isA<List<dynamic>>());
 
-      final uri = client.capturedUri!;
+      final request = client.capturedRequest!;
+      final uri = request.url;
       expect(uri.queryParameters.containsKey('key'), isFalse);
       expect(uri.queryParameters['alt'], equals('sse'));
 
-      final headers = client.capturedRequest.headers;
-      expect(headers.value('x-goog-api-key'), equals('secret-test-key'));
-      expect(headers.value('content-type'), equals('application/json'));
+      final lowerHeaders = request.headers.map(
+        (key, value) => MapEntry(key.toLowerCase(), value),
+      );
+      expect(lowerHeaders['x-goog-api-key'], equals('secret-test-key'));
+      expect(lowerHeaders['content-type'], contains('application/json'));
 
       final decodedBody =
-          jsonDecode(client.capturedRequest.body) as Map<String, dynamic>;
+          jsonDecode(client.capturedBody!) as Map<String, dynamic>;
       expect(decodedBody.containsKey('system_instruction'), isTrue);
       final contents = decodedBody['contents'] as List<dynamic>;
       final firstContent = contents.first as Map<String, dynamic>;
@@ -141,12 +131,11 @@ void main() {
       expect(client.closed, isFalse);
     });
 
-    test('throws HttpException on non-200 HTTP response', () async {
-      final response = _FakeHttpClientResponse(
-        statusCode: HttpStatus.forbidden,
+    test('throws ClientException on non-200 HTTP response', () async {
+      final client = _FakeHttpClient.bytes(
+        statusCode: 403,
         bodyBytes: utf8.encode('{"error":"API key invalid"}'),
       );
-      final client = _FakeHttpClient(response);
 
       await expectLater(
         GeminiSseStreamer.streamFromGemini(
@@ -154,7 +143,7 @@ void main() {
           prompt: 'Find flights',
           client: client,
         ).toList(),
-        throwsA(isA<HttpException>()),
+        throwsA(isA<http.ClientException>()),
       );
     });
   });
@@ -164,11 +153,10 @@ void main() {
         'throws FormatException when SSE line exceeds maxLineBytes without '
         'newline', () async {
       final oversizedLine = 'data: ${'a' * (256 * 1024 + 128)}';
-      final response = _FakeHttpClientResponse(
-        statusCode: HttpStatus.ok,
+      final client = _FakeHttpClient.bytes(
+        statusCode: 200,
         bodyBytes: utf8.encode(oversizedLine),
       );
-      final client = _FakeHttpClient(response);
 
       await expectLater(
         GeminiSseStreamer.streamFromGemini(
@@ -182,11 +170,10 @@ void main() {
 
     test('caps non-200 error body read to 1024 bytes', () async {
       final largeErrorBody = 'E' * 4096;
-      final response = _FakeHttpClientResponse(
-        statusCode: HttpStatus.internalServerError,
+      final client = _FakeHttpClient.bytes(
+        statusCode: 500,
         bodyBytes: utf8.encode(largeErrorBody),
       );
-      final client = _FakeHttpClient(response);
 
       await expectLater(
         GeminiSseStreamer.streamFromGemini(
@@ -195,7 +182,7 @@ void main() {
           client: client,
         ).toList(),
         throwsA(
-          isA<HttpException>().having(
+          isA<http.ClientException>().having(
             (e) => e.message.length,
             'message.length',
             lessThanOrEqualTo(1150),
@@ -208,11 +195,9 @@ void main() {
         () async {
       final controller = StreamController<List<int>>();
       addTearDown(controller.close);
-      final response = _StreamHttpClientResponse(
-        statusCode: HttpStatus.ok,
-        stream: controller.stream,
+      final client = _FakeHttpClient.fromResponse(
+        http.StreamedResponse(controller.stream, 200),
       );
-      final client = _FakeHttpClient(response);
 
       await expectLater(
         GeminiSseStreamer.streamFromGemini(
@@ -223,16 +208,16 @@ void main() {
         ).toList(),
         throwsA(isA<TimeoutException>()),
       );
+      expect(controller.hasListener, isFalse);
     });
 
     test('throws FormatException on newline-terminated oversized line',
         () async {
       final oversizedLine = 'data: ${'a' * (256 * 1024 + 10)}\n';
-      final response = _FakeHttpClientResponse(
-        statusCode: HttpStatus.ok,
+      final client = _FakeHttpClient.bytes(
+        statusCode: 200,
         bodyBytes: utf8.encode(oversizedLine),
       );
-      final client = _FakeHttpClient(response);
 
       await expectLater(
         GeminiSseStreamer.streamFromGemini(
@@ -248,11 +233,9 @@ void main() {
         () async {
       final controller = StreamController<List<int>>();
       addTearDown(controller.close);
-      final response = _StreamHttpClientResponse(
-        statusCode: HttpStatus.ok,
-        stream: controller.stream,
+      final client = _FakeHttpClient.fromResponse(
+        http.StreamedResponse(controller.stream, 200),
       );
-      final client = _FakeHttpClient(response);
 
       final future = GeminiSseStreamer.streamFromGemini(
         apiKey: 'test-key',
@@ -285,11 +268,9 @@ void main() {
         'truncated suffix', () async {
       final controller = StreamController<List<int>>();
       addTearDown(controller.close);
-      final response = _StreamHttpClientResponse(
-        statusCode: HttpStatus.badRequest,
-        stream: controller.stream,
+      final client = _FakeHttpClient.fromResponse(
+        http.StreamedResponse(controller.stream, 400),
       );
-      final client = _FakeHttpClient(response);
 
       final future = GeminiSseStreamer.streamFromGemini(
         apiKey: 'test-key',
@@ -306,7 +287,7 @@ void main() {
       await expectLater(
         future,
         throwsA(
-          isA<HttpException>()
+          isA<http.ClientException>()
               .having(
                 (e) => e.message,
                 'message',
@@ -322,9 +303,11 @@ void main() {
       );
     });
 
-    test('throws TimeoutException when postUrl stalls past requestTimeout',
+    test('throws TimeoutException when send stalls past requestTimeout',
         () async {
-      final client = _StallingPostUrlHttpClient();
+      final client = _FakeHttpClient(
+        (_) => Completer<http.StreamedResponse>().future,
+      );
 
       await expectLater(
         GeminiSseStreamer.streamFromGemini(
@@ -338,9 +321,18 @@ void main() {
     });
 
     test(
-        'throws TimeoutException when request.close stalls past requestTimeout',
-        () async {
-      final client = _StallingCloseHttpClient();
+        'aborts AbortableRequest and cancels late StreamedResponse when send '
+        'stalls past requestTimeout', () async {
+      final lateSendCompleter = Completer<http.StreamedResponse>();
+      var lateStreamCancelled = false;
+      final lateBodyController = StreamController<List<int>>(
+        onCancel: () {
+          lateStreamCancelled = true;
+        },
+      );
+      addTearDown(lateBodyController.close);
+
+      final client = _FakeHttpClient((_) => lateSendCompleter.future);
 
       await expectLater(
         GeminiSseStreamer.streamFromGemini(
@@ -351,6 +343,129 @@ void main() {
         ).toList(),
         throwsA(isA<TimeoutException>()),
       );
+
+      final request = client.capturedRequest;
+      expect(request, isA<http.AbortableRequest>());
+      final abortTrigger = (request as http.AbortableRequest).abortTrigger;
+      expect(abortTrigger, isNotNull);
+      await abortTrigger;
+
+      // Simulate a custom client ignoring abortTrigger and resolving late.
+      lateSendCompleter.complete(
+        http.StreamedResponse(lateBodyController.stream, 200),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(lateStreamCancelled, isTrue);
+      expect(lateBodyController.hasListener, isFalse);
+    });
+
+    test(
+        '(Issue #617) suppresses stream errors and cancel rejections on late '
+        'StreamedResponse cleanup after requestTimeout', () async {
+      final uncaughtErrors = <Object>[];
+      final cancelled = Completer<void>();
+      final lateBodyStream = _LateErrorStream(
+        error: http.ClientException('late stream error'),
+        onCancel: () {
+          if (!cancelled.isCompleted) {
+            cancelled.complete();
+          }
+          return Future<void>.error(StateError('cancel boom'));
+        },
+      );
+      addTearDown(lateBodyStream.close);
+
+      await runZonedGuarded(() async {
+        final lateSendCompleter = Completer<http.StreamedResponse>();
+        final client = _FakeHttpClient((_) => lateSendCompleter.future);
+
+        await expectLater(
+          GeminiSseStreamer.streamFromGemini(
+            apiKey: 'test-key',
+            prompt: 'Find flights',
+            client: client,
+            requestTimeout: const Duration(milliseconds: 50),
+          ).toList(),
+          throwsA(isA<TimeoutException>()),
+        );
+
+        final request = client.capturedRequest;
+        expect(request, isA<http.AbortableRequest>());
+        final abortTrigger = (request as http.AbortableRequest).abortTrigger;
+        expect(abortTrigger, isNotNull);
+        await abortTrigger!.timeout(const Duration(seconds: 2));
+
+        // Simulate a custom client ignoring abortTrigger and resolving late.
+        lateSendCompleter.complete(
+          http.StreamedResponse(lateBodyStream, 200),
+        );
+        await cancelled.future.timeout(const Duration(seconds: 2));
+        await pumpEventQueue();
+      }, (error, stackTrace) {
+        uncaughtErrors.add(error);
+      });
+
+      expect(cancelled.isCompleted, isTrue);
+      expect(uncaughtErrors, isEmpty);
+    });
+
+    test('(Issue #617) propagates pre-timeout ClientException from send',
+        () async {
+      final client = _FakeHttpClient(
+        (_) => Future<http.StreamedResponse>.error(
+          http.ClientException('connection failed'),
+        ),
+      );
+
+      await expectLater(
+        GeminiSseStreamer.streamFromGemini(
+          apiKey: 'test-key',
+          prompt: 'Find flights',
+          client: client,
+          requestTimeout: const Duration(seconds: 2),
+        ).toList(),
+        throwsA(isA<http.ClientException>()),
+      );
+    });
+
+    test(
+        '(Issue #617) suppresses post-timeout RequestAbortedException without '
+        'uncaught zone errors', () async {
+      final uncaughtErrors = <Object>[];
+
+      await runZonedGuarded(() async {
+        final lateSendCompleter = Completer<http.StreamedResponse>();
+        final client = _FakeHttpClient((request) {
+          final abortable = request as http.AbortableRequest;
+          unawaited(
+            abortable.abortTrigger!.then((_) {
+              if (!lateSendCompleter.isCompleted) {
+                lateSendCompleter.completeError(
+                  http.RequestAbortedException(request.url),
+                );
+              }
+            }),
+          );
+          return lateSendCompleter.future;
+        });
+
+        await expectLater(
+          GeminiSseStreamer.streamFromGemini(
+            apiKey: 'test-key',
+            prompt: 'Find flights',
+            client: client,
+            requestTimeout: const Duration(milliseconds: 50),
+          ).toList(),
+          throwsA(isA<TimeoutException>()),
+        );
+
+        await pumpEventQueue();
+      }, (error, stackTrace) {
+        uncaughtErrors.add(error);
+      });
+
+      expect(uncaughtErrors, isEmpty);
     });
 
     test(
@@ -358,11 +473,9 @@ void main() {
         'stalls past requestTimeout', () async {
       final controller = StreamController<List<int>>();
       addTearDown(controller.close);
-      final response = _StreamHttpClientResponse(
-        statusCode: HttpStatus.internalServerError,
-        stream: controller.stream,
+      final client = _FakeHttpClient.fromResponse(
+        http.StreamedResponse(controller.stream, 500),
       );
-      final client = _FakeHttpClient(response);
 
       final future = GeminiSseStreamer.streamFromGemini(
         apiKey: 'test-key',
@@ -375,114 +488,24 @@ void main() {
       expect(controller.hasListener, isFalse);
     });
 
-    test(
-        'sets connectionTimeout and closes internal HttpClient when client '
-        'is null', () async {
+    test('creates and closes internal http.Client when client is null',
+        () async {
       const ssePayload = 'data: {"candidates":[{"index":0}]}\n\n';
-      final response = _FakeHttpClientResponse(
-        statusCode: HttpStatus.ok,
+      final internalClient = _FakeHttpClient.bytes(
+        statusCode: 200,
         bodyBytes: utf8.encode(ssePayload),
       );
-      final internalClient = _ConfigurableFakeHttpClient(response);
 
-      final chunks = await HttpOverrides.runZoned(
+      final chunks = await http.runWithClient(
         () => GeminiSseStreamer.streamFromGemini(
           apiKey: 'test-key',
           prompt: 'Find flights',
-          requestTimeout: const Duration(seconds: 12),
         ).toList(),
-        createHttpClient: (_) => internalClient,
+        () => internalClient,
       );
 
       expect(chunks, hasLength(1));
-      expect(
-        internalClient.connectionTimeout,
-        equals(const Duration(seconds: 12)),
-      );
       expect(internalClient.closed, isTrue);
     });
   });
-}
-
-class _ConfigurableFakeHttpClient extends _FakeHttpClient {
-  _ConfigurableFakeHttpClient(super.response);
-
-  Duration? _connectionTimeout;
-
-  @override
-  Duration? get connectionTimeout => _connectionTimeout;
-
-  @override
-  set connectionTimeout(Duration? value) => _connectionTimeout = value;
-}
-
-class _StallingPostUrlHttpClient implements HttpClient {
-  @override
-  Future<HttpClientRequest> postUrl(Uri url) =>
-      Completer<HttpClientRequest>().future;
-
-  @override
-  void close({bool force = false}) {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _StallingCloseHttpClientRequest implements HttpClientRequest {
-  final _FakeHttpHeaders _headers = _FakeHttpHeaders();
-
-  @override
-  HttpHeaders get headers => _headers;
-
-  @override
-  void write(Object? object) {}
-
-  @override
-  Future<HttpClientResponse> close() => Completer<HttpClientResponse>().future;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _StallingCloseHttpClient implements HttpClient {
-  @override
-  Future<HttpClientRequest> postUrl(Uri url) async =>
-      _StallingCloseHttpClientRequest();
-
-  @override
-  void close({bool force = false}) {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _StreamHttpClientResponse extends Stream<List<int>>
-    implements HttpClientResponse {
-  _StreamHttpClientResponse({
-    required this.statusCode,
-    required Stream<List<int>> stream,
-  }) : _stream = stream;
-
-  @override
-  final int statusCode;
-
-  final Stream<List<int>> _stream;
-
-  @override
-  StreamSubscription<List<int>> listen(
-    void Function(List<int> event)? onData, {
-    Function? onError,
-    void Function()? onDone,
-    bool? cancelOnError,
-  }) {
-    return _stream.listen(
-      onData,
-      onError: onError,
-      onDone: onDone,
-      cancelOnError: cancelOnError,
-    );
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

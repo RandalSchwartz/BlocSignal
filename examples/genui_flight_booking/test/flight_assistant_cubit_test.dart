@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +7,7 @@ import 'package:genui_flight_booking/src/models/chat_message.dart';
 import 'package:genui_flight_booking/src/models/flight_models.dart';
 import 'package:genui_flight_booking/src/services/flight_mock_streamer.dart';
 import 'package:genui_flight_booking/src/state/flight_assistant_cubit.dart';
+import 'package:http/http.dart' as http;
 
 class _FailingRpcSurfaceBloc extends A2uiSurfaceBloc {
   @override
@@ -19,90 +19,31 @@ class _FailingRpcSurfaceBloc extends A2uiSurfaceBloc {
       Future<Object?>.error(Exception('Transient RPC timeout'));
 }
 
-class _FakeHttpHeaders implements HttpHeaders {
-  final Map<String, List<String>> values = <String, List<String>>{};
-
-  @override
-  void set(String name, Object value, {bool preserveHeaderCase = false}) {
-    values[name.toLowerCase()] = <String>[value.toString()];
-  }
-
-  @override
-  String? value(String name) => values[name.toLowerCase()]?.firstOrNull;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeHttpClientResponse extends Stream<List<int>>
-    implements HttpClientResponse {
-  _FakeHttpClientResponse({
+class _FakeHttpClient extends http.BaseClient {
+  _FakeHttpClient({
     required this.statusCode,
-    required List<int> bodyBytes,
-  }) : _stream = Stream<List<int>>.value(bodyBytes);
+    required this.bodyBytes,
+  });
 
-  @override
   final int statusCode;
-
-  final Stream<List<int>> _stream;
+  final List<int> bodyBytes;
+  http.BaseRequest? capturedRequest;
+  bool closed = false;
 
   @override
-  StreamSubscription<List<int>> listen(
-    void Function(List<int> event)? onData, {
-    Function? onError,
-    void Function()? onDone,
-    bool? cancelOnError,
-  }) {
-    return _stream.listen(
-      onData,
-      onError: onError,
-      onDone: onDone,
-      cancelOnError: cancelOnError,
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    capturedRequest = request;
+    return http.StreamedResponse(
+      Stream<List<int>>.value(bodyBytes),
+      statusCode,
     );
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeHttpClientRequest implements HttpClientRequest {
-  _FakeHttpClientRequest(this._response);
-
-  final HttpClientResponse _response;
-  final _FakeHttpHeaders _headers = _FakeHttpHeaders();
-
-  @override
-  HttpHeaders get headers => _headers;
-
-  @override
-  void write(Object? object) {}
-
-  @override
-  Future<HttpClientResponse> close() async => _response;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeHttpClient implements HttpClient {
-  _FakeHttpClient(this._response);
-
-  final HttpClientResponse _response;
-  Uri? capturedUri;
-  late _FakeHttpClientRequest capturedRequest;
-
-  @override
-  Future<HttpClientRequest> postUrl(Uri url) async {
-    capturedUri = url;
-    capturedRequest = _FakeHttpClientRequest(_response);
-    return capturedRequest;
+  void close() {
+    closed = true;
+    super.close();
   }
-
-  @override
-  void close({bool force = false}) {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -559,7 +500,7 @@ void main() {
 
       test(
           '(Issue #411) ExecutionMode.liveGemini wires GeminiSseStreamer with '
-          'injected HttpClient and reaches SurfaceReady', () async {
+          'injected http.Client and reaches SurfaceReady', () async {
         final sseChunks = <String>[
           jsonEncode(<String, dynamic>{
             'version': 'v0.9',
@@ -583,11 +524,10 @@ void main() {
           }),
         ];
         final ssePayload = sseChunks.map((c) => 'data: $c\n\n').join();
-        final fakeResponse = _FakeHttpClientResponse(
-          statusCode: HttpStatus.ok,
+        final fakeClient = _FakeHttpClient(
+          statusCode: 200,
           bodyBytes: utf8.encode(ssePayload),
         );
-        final fakeClient = _FakeHttpClient(fakeResponse);
 
         final liveSurfaceBloc = A2uiSurfaceBloc();
         final liveCubit = FlightAssistantCubit(
@@ -597,15 +537,16 @@ void main() {
         );
         addTearDown(() async {
           await liveCubit.close();
+          expect(fakeClient.closed, isFalse);
           await liveSurfaceBloc.close();
         });
 
         liveCubit.toggleMode(ExecutionMode.liveGemini);
         await liveCubit.startDiscoverySearch(query: 'Fly SFO to HND');
 
-        expect(fakeClient.capturedUri, isNotNull);
+        expect(fakeClient.capturedRequest?.url, isNotNull);
         expect(
-          fakeClient.capturedRequest.headers.value('x-goog-api-key'),
+          fakeClient.capturedRequest?.headers['x-goog-api-key'],
           equals('test-gemini-key'),
         );
         expect(liveCubit.value.isStreaming, isFalse);

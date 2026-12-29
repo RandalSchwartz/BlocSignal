@@ -199,7 +199,7 @@ Explore the interactive terminal client in [`examples/genui_tui_agent`](https://
 dart run examples/genui_tui_agent/bin/main.dart --mock
 
 # Run with your Gemini API key:
-GEMINI_API_KEY=your_key dart run examples/genui_tui_agent/bin/main.dart
+dart run -DGEMINI_API_KEY=your_key examples/genui_tui_agent/bin/main.dart
 ```
 
 ---

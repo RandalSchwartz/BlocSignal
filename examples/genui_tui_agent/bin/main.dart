@@ -1,26 +1,20 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
 import 'package:genui_tui_agent/src/tui_renderer.dart';
 
 Future<void> main(List<String> args) async {
-  stdout.writeln(
-    '\x1B[1;36m🤖 BlocSignal A2UI TUI Showcase (agy-cli style)\x1B[0m\n',
-  );
+  print('\x1B[1;36m🤖 BlocSignal A2UI TUI Showcase (agy-cli style)\x1B[0m\n');
 
   // Check auth tier
-  final geminiKey = Platform.environment['GEMINI_API_KEY'];
-  final useMock =
-      args.contains('--mock') || (geminiKey == null || geminiKey.isEmpty);
+  const geminiKey = String.fromEnvironment('GEMINI_API_KEY');
+  final useMock = args.contains('--mock') || geminiKey.isEmpty;
 
   if (useMock) {
-    stdout.writeln(
-      '\x1B[33mℹ️  Running in Tier 3 (Zero-Key Offline Simulation)\x1B[0m',
-    );
+    print('\x1B[33mℹ️  Running in Tier 3 (Zero-Key Offline Simulation)\x1B[0m');
   } else {
-    stdout.writeln(
-      '\x1B[32m🔑 Found GEMINI_API_KEY in environment (Tier 2 Execution)\x1B[0m',
+    print(
+      '\x1B[32m🔑 Found GEMINI_API_KEY via -DGEMINI_API_KEY / --define=GEMINI_API_KEY (Tier 2 Execution)\x1B[0m',
     );
   }
 
@@ -28,16 +22,14 @@ Future<void> main(List<String> args) async {
 
   // Print state changes via TUI renderer
   final disposeStateSub = bloc.state.subscribe((state) {
-    stdout.writeln(TuiRenderer.renderState(state));
+    print(TuiRenderer.renderState(state));
   });
 
   // Listen to action responses dispatched by components
   final responseCompleter = Completer<void>();
   final responseSub = bloc.actionResponses.listen((response) {
-    stdout.writeln(
-      '\x1B[1;32m🚀 [Agent Tool Callback Response Received]\x1B[0m',
-    );
-    stdout.writeln(
+    print('\x1B[1;32m🚀 [Agent Tool Callback Response Received]\x1B[0m');
+    print(
       TuiRenderer.formatActionResponse(
         actionName: response.actionName,
         surfaceId: response.surfaceId,
@@ -173,7 +165,7 @@ Future<void> main(List<String> args) async {
   await Future<void>.delayed(const Duration(milliseconds: 50));
 
   // Simulate 0ms user input into form
-  stdout.writeln(
+  print(
     '\x1B[35m⌨️  Simulating user typing "Randal L. Schwartz" into form...\x1B[0m',
   );
   bloc.add(
@@ -185,7 +177,7 @@ Future<void> main(List<String> args) async {
   );
 
   // Simulate user clicking submit button
-  stdout.writeln(
+  print(
     '\x1B[35m👆 Simulating user clicking "Confirm Booking" button...\x1B[0m',
   );
   bloc.add(
@@ -197,9 +189,7 @@ Future<void> main(List<String> args) async {
   );
 
   await responseCompleter.future;
-  stdout.writeln(
-    '\n\x1B[1;32m✅ Generative UI lifecycle demonstration complete!\x1B[0m',
-  );
+  print('\n\x1B[1;32m✅ Generative UI lifecycle demonstration complete!\x1B[0m');
   disposeStateSub();
   await responseSub.cancel();
   await bloc.close();

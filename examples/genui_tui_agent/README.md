@@ -19,7 +19,7 @@ Interactive ANSI terminal client showcasing [`bloc_signals_genui`](../../bloc_si
   - Synchronous live terminal updates matching `BlocSignal` emissions (`SurfaceStreaming`, `SurfaceReady`, `SurfaceSubmitting`, `SurfaceError`).
 - **3-Tier Auth Resolution**:
   - **Tier 1**: Google Cloud ADC / OAuth (`gcloud auth application-default print-access-token`).
-  - **Tier 2**: `GEMINI_API_KEY` from environment.
+  - **Tier 2**: `GEMINI_API_KEY` compile-time Dart define (`-DGEMINI_API_KEY` / `--define=GEMINI_API_KEY`; `Platform.environment` is no longer read to preserve web/Wasm compatibility).
   - **Tier 3**: Zero-key offline simulation via `--mock`.
 
 ---
@@ -30,8 +30,11 @@ Interactive ANSI terminal client showcasing [`bloc_signals_genui`](../../bloc_si
 # Offline simulation mode (zero credentials required):
 dart run bin/main.dart --mock
 
-# With Gemini API key:
-GEMINI_API_KEY=your_key dart run bin/main.dart
+# With Gemini API key (compile-time Dart define; Platform.environment is not
+# read so the package remains web/Wasm compatible):
+dart run -DGEMINI_API_KEY=your_key bin/main.dart
+# Equivalently:
+# dart run --define=GEMINI_API_KEY=your_key bin/main.dart
 ```
 
 ---
@@ -50,6 +53,6 @@ To keep this CLI showcase self-contained and runnable offline with `--mock`, sev
 
 | Domain | Reference Example (Local CLI Showcase) | Production Architecture ("In Real Production...") |
 | :--- | :--- | :--- |
-| **Credential Storage & Auth** | Reads `GEMINI_API_KEY` from environment variables or invokes `gcloud auth application-default print-access-token` locally. | **Short-Lived OAuth Tokens & Secret Managers**: Production CLI tools authenticate via OAuth 2.0 device/PKCE flows, store refresh tokens in the OS keychain (macOS Keychain, Linux Secret Service, or Windows Credential Manager), and route requests through an authenticated gateway. |
+| **Credential Storage & Auth** | Reads `GEMINI_API_KEY` from a compile-time Dart define (`-DGEMINI_API_KEY` / `--define=GEMINI_API_KEY`, avoiding `Platform.environment` for web/Wasm compatibility) or invokes `gcloud auth application-default print-access-token` locally. | **Short-Lived OAuth Tokens & Secret Managers**: Production CLI tools authenticate via OAuth 2.0 device/PKCE flows, store refresh tokens in the OS keychain (macOS Keychain, Linux Secret Service, or Windows Credential Manager), and route requests through an authenticated gateway. |
 | **Interactive Terminal Input** | Simulates form mutations and action submissions deterministically in `--mock` mode or via single-line prompt input. | **Full Raw-Mode TUI Event Loop**: Production terminal clients use raw-mode keystroke handling (arrow keys, Tab focus traversal, Spacebar toggle for `CheckBox` and `ChoicePicker`, and Escape for `Modal` dismissal) bound directly to `UpdateFormField` and `SubmitAction`. |
 | **Action & RPC Transport** | Prints `A2uiActionResponse` payloads to stdout and completes actions locally via `CompleteAction`. | **Bidirectional Agent Tool & RPC Pipeline**: Action payloads (`actionResponses`) and `outboundMessages` (`callFunction`) are transmitted over persistent SSE or WebSocket streams to the remote agent orchestrator to trigger real tool executions. |

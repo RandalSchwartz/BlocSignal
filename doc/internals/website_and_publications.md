@@ -80,7 +80,7 @@ When generating or updating DEV.to draft articles:
 1. **Version Alignment**: Update `website/lib/src/components/package_catalog.dart` with newly published package version numbers.
 2. **Hero Snippet Alignment**: Update `website/lib/src/components/hero.dart` code snippets to reflect published pubspec dependency constraints.
 3. **Compile Static Bundle**:
-   Compile static bundle and generate route fallback index files for static servers (`dhttpd` and Firebase Hosting):
+   Compile static bundle and generate route fallback index files for static servers (`dhttpd` and Firebase Hosting); `website/tool/build_static.dart` also bundles `examples/*.tar.gz` into `website/build/www/examples/` for cross-origin DartPad loading (served with `Access-Control-Allow-Origin: *` via `firebase.json` for `/examples/*.tar.gz`, while excluding `.dart_tool/`, `.idea/`, `build/`, `coverage/`, `ephemeral/`, `pubspec.lock`, `.DS_Store`, AppleDouble `._*`, `local.properties`, `Generated.xcconfig`, `flutter_export_environment.sh`, `flutter_native_integration.env`, `Flutter-Generated.xcconfig`, `.swift_pm.lock`, and `*.iml`):
    ```bash
    dart run website/tool/build_static.dart
    ```

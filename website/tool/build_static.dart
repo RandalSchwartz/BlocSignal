@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:blocsignal_website/src/models/static_routes.dart';
 
+import 'bundle_example_archives.dart';
+
 /// Builds the static web bundle for blocsignal.dev, compiling Dart to JS
 /// and creating static route fallbacks for Firebase Hosting and static web servers.
 Future<void> main() async {
@@ -51,7 +53,17 @@ Future<void> main() async {
     }
   }
 
-  // 3. Create route fallback directories with index.html
+  // 3. Bundle example package archives for cross-origin DartPad loading
+  final examplesDir = Directory('${websiteDir.absolute.parent.path}/examples');
+  final examplesOutDir = Directory('${buildWww.path}/examples');
+  print('🗜️ Bundling example archives into build/www/examples/...');
+  final archives = bundleExampleArchives(
+    examplesDir: examplesDir,
+    outputDir: examplesOutDir,
+  );
+  print('✅ Bundled ${archives.length} example archives.');
+
+  // 4. Create route fallback directories with index.html
   final indexHtml = File('${buildWww.path}/index.html');
   if (!indexHtml.existsSync()) {
     print('❌ build/www/index.html not found!');

@@ -334,6 +334,88 @@ void main() {
       );
     });
 
+    test(
+      '(Issue #618: F01) firebase.json defines CORS header rule for '
+      '/examples/*.tar.gz while preserving all 6 global security headers',
+      () {
+        final firebaseJsonFile = _resolveRepoFile('firebase.json');
+        expect(firebaseJsonFile.existsSync(), isTrue);
+
+        final jsonMap = jsonDecode(
+          firebaseJsonFile.readAsStringSync(),
+        ) as Map<String, dynamic>;
+        final hosting = jsonMap['hosting'] as Map<String, dynamic>;
+        final headersList = hosting['headers'] as List<dynamic>;
+
+        final globalRule = headersList.firstWhere(
+          (h) => h is Map<String, dynamic> && h['source'] == '**',
+          orElse: () => null,
+        ) as Map<String, dynamic>?;
+        expect(globalRule, isNotNull);
+        final globalHeaderKeys = (globalRule!['headers'] as List<dynamic>)
+            .cast<Map<String, dynamic>>()
+            .map((h) => h['key'] as String)
+            .toSet();
+        expect(
+          globalHeaderKeys,
+          containsAll(<String>[
+            'Content-Security-Policy',
+            'X-Content-Type-Options',
+            'X-Frame-Options',
+            'Referrer-Policy',
+            'Strict-Transport-Security',
+            'Permissions-Policy',
+          ]),
+        );
+
+        final examplesCorsRule = headersList.firstWhere(
+          (h) =>
+              h is Map<String, dynamic> && h['source'] == '/examples/*.tar.gz',
+          orElse: () => null,
+        ) as Map<String, dynamic>?;
+        expect(
+          examplesCorsRule,
+          isNotNull,
+          reason:
+              'hosting.headers must define a /examples/*.tar.gz rule for '
+              'cross-origin DartPad loading',
+        );
+
+        final corsHeaders = <String, String>{};
+        for (final item in examplesCorsRule!['headers'] as List<dynamic>) {
+          if (item is Map<String, dynamic>) {
+            corsHeaders[item['key'] as String] = item['value'] as String;
+          }
+        }
+        expect(corsHeaders['Access-Control-Allow-Origin'], equals('*'));
+      },
+    );
+
+    test('(Issue #618: F02) build_static.dart imports '
+        'bundle_example_archives.dart and bundles repo examples/ into '
+        'build/www/examples/', () {
+      final buildStatic = _resolveRepoFile('website/tool/build_static.dart');
+      expect(buildStatic.existsSync(), isTrue);
+      final buildSource = buildStatic.readAsStringSync();
+
+      expect(buildSource, contains("import 'bundle_example_archives.dart';"));
+      expect(
+        buildSource,
+        contains(
+          r"final examplesDir = Directory('${websiteDir.absolute.parent.path}/examples');",
+        ),
+      );
+      expect(
+        buildSource,
+        contains(
+          r"final examplesOutDir = Directory('${buildWww.path}/examples');",
+        ),
+      );
+      expect(buildSource, contains('bundleExampleArchives('));
+      expect(buildSource, contains('examplesDir: examplesDir,'));
+      expect(buildSource, contains('outputDir: examplesOutDir,'));
+    });
+
     test('(Issue #478, #542) website/web/index.html has no inline scripts or '
         'Google Analytics, gtag-init.js does not exist, and build_static.dart '
         'compiles with --csp -O2', () {

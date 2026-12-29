@@ -53,4 +53,45 @@ void main() {
       expect(dogCeoLink['rel'], equals('noopener noreferrer'));
     });
   });
+
+  group('(Issue #619) ExamplesSection DartPad links', () {
+    test('renders Try in DartPad links on all 11 nativeShowcase cards and none on communityShowcase', () {
+      const component = ExamplesSection();
+      final element = component.createElement();
+      final built = component.build(element);
+
+      final textBuffer = StringBuffer();
+      final anchorAttributes = <Map<String, String>>[];
+      _collectDomTextAndLinks(built, textBuffer, anchorAttributes);
+
+      final dartpadLinks = anchorAttributes.where((attrs) {
+        final href = attrs['href'] ?? '';
+        return href.startsWith('https://preview.dartpad.dev/');
+      }).toList();
+
+      expect(
+        dartpadLinks,
+        hasLength(11),
+        reason:
+            'Each of the 11 nativeShowcase cards must include a DartPad link',
+      );
+
+      for (final link in dartpadLinks) {
+        expect(link['rel'], equals('noopener noreferrer'));
+        expect(link['target'], equals('_blank'));
+        final uri = Uri.parse(link['href']!);
+        final archiveUrl = uri.queryParameters['url'];
+        expect(archiveUrl, isNotNull);
+        expect(archiveUrl, startsWith('https://blocsignal.dev/examples/'));
+        expect(archiveUrl, endsWith('.tar.gz'));
+      }
+
+      // Ensure the community showcase app is not given a DartPad link.
+      final communityDartPadLinks = dartpadLinks.where((attrs) {
+        return (attrs['href'] ?? '').contains('dog_ceo_signals_app');
+      });
+      expect(communityDartPadLinks, isEmpty);
+      expect(textBuffer.toString(), contains('Try in DartPad ↗'));
+    });
+  });
 }

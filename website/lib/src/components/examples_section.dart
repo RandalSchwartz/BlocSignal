@@ -1,4 +1,5 @@
 import 'package:blocsignal_website/src/models/app_route.dart';
+import 'package:blocsignal_website/src/models/dartpad_links.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
@@ -151,6 +152,14 @@ class const ExamplesSection({super.key}) extends StatelessComponent {
                   attributes: const {'rel': 'noopener noreferrer'},
                   classes: 'card-link',
                   const [Component.text('View Source & Tests ↗')],
+                ),
+                const span([Component.text(' • ')]),
+                a(
+                  href: dartpadArchiveUrl(ex.path),
+                  target: Target.blank,
+                  attributes: const {'rel': 'noopener noreferrer'},
+                  classes: 'card-link dartpad-link',
+                  const [Component.text('Try in DartPad ↗')],
                 ),
               ]),
             ]),

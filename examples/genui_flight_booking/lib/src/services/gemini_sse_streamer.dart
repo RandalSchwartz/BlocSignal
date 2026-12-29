@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
 
 /// Live SSE / REST streamer connecting to Google Gemini API when an API key is provided.
 class GeminiSseStreamer {
@@ -21,50 +22,85 @@ class GeminiSseStreamer {
   static Stream<Map<String, dynamic>> streamFromGemini({
     required String apiKey,
     required String prompt,
-    HttpClient? client,
+    http.Client? client,
     Duration requestTimeout = defaultRequestTimeout,
     Duration chunkTimeout = defaultChunkTimeout,
     int maxErrorBodyBytes = defaultMaxErrorBodyBytes,
     int maxLineBytes = defaultMaxLineBytes,
   }) async* {
-    final effectiveClient =
-        client ?? (HttpClient()..connectionTimeout = requestTimeout);
+    final effectiveClient = client ?? http.Client();
     try {
       final uri = Uri.parse(
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?alt=sse',
       );
 
-      final request =
-          await effectiveClient.postUrl(uri).timeout(requestTimeout);
-      request.headers.set('Content-Type', 'application/json');
-      request.headers.set('x-goog-api-key', apiKey);
+      final abortTrigger = Completer<void>();
+      var timedOut = false;
 
-      final body = jsonEncode({
-        'system_instruction': {
-          'parts': [
-            {
-              'text':
-                  'You are a flight booking assistant that outputs A2UI declarative JSON messages.',
-            },
-          ],
-        },
-        'contents': [
-          {
+      final request = http.AbortableRequest(
+        'POST',
+        uri,
+        abortTrigger: abortTrigger.future,
+      )
+        ..headers['Content-Type'] = 'application/json'
+        ..headers['x-goog-api-key'] = apiKey
+        ..body = jsonEncode({
+          'system_instruction': {
             'parts': [
-              {'text': prompt},
+              {
+                'text':
+                    'You are a flight booking assistant that outputs A2UI declarative JSON messages.',
+              },
             ],
           },
-        ],
-      });
+          'contents': [
+            {
+              'parts': [
+                {'text': prompt},
+              ],
+            },
+          ],
+        });
 
-      request.write(body);
-      final response = await request.close().timeout(
+      final sendFuture = effectiveClient.send(request);
+      unawaited(
+        sendFuture.then(
+          (lateResponse) {
+            if (timedOut) {
+              try {
+                final sub = lateResponse.stream.listen(
+                  (_) {},
+                  // SCAR-ERR-02: Justified exception: suppress all post-timeout
+                  // stream errors during detached cleanup so they cannot leak
+                  // as unhandled zone errors; pre-timeout errors still surface
+                  // through `await sendFuture.timeout(...)` below.
+                  onError: (Object _, StackTrace __) {},
+                );
+                unawaited(
+                  // SCAR-ERR-02: Justified exception: suppress cancel
+                  // rejections during detached post-timeout cleanup.
+                  sub.cancel().catchError((Object _, StackTrace __) {}),
+                );
+              } on Object catch (_) {
+                // SCAR-ERR-02: Justified exception: suppress synchronous errors
+                // (for example StateError from a broken custom client's
+                // listen()/cancel()) during detached post-timeout cleanup.
+              }
+            }
+          },
+          // SCAR-ERR-02: Justified exception: pre-timeout errors surface via
+          // the awaited timeout future below; post-timeout rejections are
+          // suppressed so detached cleanup cannot leak unhandled zone errors.
+          onError: (Object _, StackTrace __) {},
+        ),
+      );
+
+      final response = await sendFuture.timeout(
         requestTimeout,
         onTimeout: () {
-          try {
-            request.abort();
-          } on Object catch (_) {
-            // Ignore if a test double does not implement abort().
+          timedOut = true;
+          if (!abortTrigger.isCompleted) {
+            abortTrigger.complete();
           }
           throw TimeoutException(
             'Timed out waiting for Gemini API response headers',
@@ -73,19 +109,19 @@ class GeminiSseStreamer {
         },
       );
 
-      if (response.statusCode != HttpStatus.ok) {
+      if (response.statusCode != 200) {
         final errorBody = await _readBoundedErrorBody(
-          response,
+          response.stream,
           maxErrorBodyBytes,
           requestTimeout,
         );
-        throw HttpException(
+        throw http.ClientException(
           'Gemini API streaming error (status ${response.statusCode}): $errorBody',
-          uri: uri,
+          uri,
         );
       }
 
-      final timedByteStream = response.timeout(chunkTimeout);
+      final timedByteStream = response.stream.timeout(chunkTimeout);
       await for (final line in _splitBoundedLines(
         timedByteStream,
         maxLineBytes,
@@ -112,7 +148,7 @@ class GeminiSseStreamer {
   }
 
   static Future<String> _readBoundedErrorBody(
-    HttpClientResponse response,
+    Stream<List<int>> response,
     int maxBytes,
     Duration timeout,
   ) async {

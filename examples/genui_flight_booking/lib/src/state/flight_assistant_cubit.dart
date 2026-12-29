@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
@@ -8,6 +7,7 @@ import 'package:genui_flight_booking/src/models/chat_message.dart';
 import 'package:genui_flight_booking/src/models/flight_models.dart';
 import 'package:genui_flight_booking/src/services/flight_mock_streamer.dart';
 import 'package:genui_flight_booking/src/services/gemini_sse_streamer.dart';
+import 'package:http/http.dart' as http;
 import 'package:signals_flutter/signals_flutter.dart';
 
 /// Execution mode for Generative UI generation.
@@ -153,10 +153,13 @@ class FlightAssistantState {
 ///    enforced and cryptographically verified on the server.
 class FlightAssistantCubit extends CubitSignal<FlightAssistantState> {
   /// Creates a [FlightAssistantCubit].
+  ///
+  /// Callers retain ownership of an injected [httpClient] and are responsible
+  /// for closing it.
   FlightAssistantCubit({
     required this.surfaceBloc,
     String? geminiApiKey,
-    HttpClient? httpClient,
+    http.Client? httpClient,
   })  : _geminiApiKey = _normalizeApiKey(geminiApiKey),
         _httpClient = httpClient,
         super(
@@ -192,7 +195,7 @@ class FlightAssistantCubit extends CubitSignal<FlightAssistantState> {
   final A2uiSurfaceBloc surfaceBloc;
 
   final String? _geminiApiKey;
-  final HttpClient? _httpClient;
+  final http.Client? _httpClient;
   StreamSubscription<A2uiActionResponse>? _actionSubscription;
   StreamSubscription<RendererToAgentMessage>? _outboundRpcSubscription;
   void Function()? _surfaceStateUnsubscribe;

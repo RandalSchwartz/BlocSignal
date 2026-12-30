@@ -141,14 +141,15 @@ class OtelBlocSignalObserver extends BlocSignalObserver {
   }
 
   Object? _currentDispatchToken() =>
-      Zone.current[BlocSignalBase.ambientZoneDispatchTokenKey];
+      Zone.current[BlocSignalZoneKeys.ambientZoneDispatchTokenKey];
 
   bool _isTokenOwnedByBloc(
     Object? dispatchToken,
     BlocSignalBase<dynamic> bloc,
   ) {
     if (dispatchToken == null) return false;
-    final Object? ambientBloc = Zone.current[BlocSignalBase.ambientZoneBlocKey];
+    final Object? ambientBloc =
+        Zone.current[BlocSignalZoneKeys.ambientZoneBlocKey];
     return ambientBloc == null || identical(ambientBloc, bloc);
   }
 

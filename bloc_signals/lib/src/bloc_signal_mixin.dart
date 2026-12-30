@@ -121,9 +121,16 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
         }
       },
       zoneValues: {
+        // 1.x bound on BlocSignalBase until Stage 4 (2.0.0) switches to
+        // EventTransitionHost.
+        // ignore: deprecated_member_use_from_same_package
         zoneEventKey: event,
+        // 1.x bound on BlocSignalBase until Stage 4 (2.0.0).
+        // ignore: deprecated_member_use_from_same_package
         zoneBlocKey: this,
         BlocSignalZoneKeys.ambientZoneDispatchTokenKey: dispatchToken,
+        // 1.x bound on BlocSignalBase until Stage 4 (2.0.0).
+        // ignore: deprecated_member_use_from_same_package
         zoneDispatchContextKey: dispatchContext,
         ambientZoneCancellationTokenKey: CancellationTokenSlot(),
       },
@@ -160,7 +167,7 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
   ///
   /// Provide [blocTransformer] when the concurrency transformer requires access
   /// to the host bloc container (for example to read [stateValue] or emit
-  /// operational telemetry via [emitTelemetry]).
+  /// operational telemetry via [emitContainerTelemetry] or [TelemetryEmitter]).
   ///
   /// Only one of [transformer] or [blocTransformer] may be provided.
   ///
@@ -183,7 +190,7 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
   ///     on<IncrementDebounced>(
   ///       (event, emit) => emit(stateValue + 1),
   ///       blocTransformer: (bloc, event, handler, emit) {
-  ///         bloc.emitTelemetry('debounced_event');
+  ///         emitContainerTelemetry(bloc, 'debounced_event');
   ///         return handler(event, emit);
   ///       },
   ///     );

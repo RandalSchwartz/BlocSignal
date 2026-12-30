@@ -106,14 +106,21 @@ class _DirectBaseContainer extends BlocSignalBase<int> {
   bool _closed = false;
 
   R track<R>(R resource, FutureOr<void> Function(R resource) onDispose) =>
+      // Exercising 1.x default manageResource on bare BlocSignalBase.
+      // ignore: deprecated_member_use_from_same_package
       manageResource<R>(resource, onDispose);
 
   StreamSubscription<S> trackSubscription<S>(
     StreamSubscription<S> subscription,
   ) =>
+      // Exercising 1.x default manageStreamSubscription on bare BlocSignalBase.
+      // ignore: deprecated_member_use_from_same_package
       manageStreamSubscription<S>(subscription);
 
-  Timer trackTimer(Timer timer) => manageTimer(timer);
+  Timer trackTimer(Timer timer) =>
+      // Exercising 1.x default manageTimer on bare BlocSignalBase.
+      // ignore: deprecated_member_use_from_same_package
+      manageTimer(timer);
 
   void Function() trackEffect(
     void Function() callback, {
@@ -140,7 +147,7 @@ class _DirectBaseContainer extends BlocSignalBase<int> {
   Object get zoneEventKey => Object();
 
   @override
-  Object get zoneBlocKey => BlocSignalBase.ambientZoneBlocKey;
+  Object get zoneBlocKey => BlocSignalZoneKeys.ambientZoneBlocKey;
 
   @override
   void emit(int newState) {

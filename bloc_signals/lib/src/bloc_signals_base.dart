@@ -290,6 +290,9 @@ void emitContainerTelemetry(
   if (bloc case final TelemetryEmitter emitter) {
     emitter.emitTelemetry(name, event: event, metadata: metadata);
   } else {
+    // 1.x fallback for bare BlocSignalBase subclasses without
+    // TelemetryEmitter.
+    // ignore: deprecated_member_use_from_same_package
     bloc.emitTelemetry(name, event: event, metadata: metadata);
   }
 }
@@ -362,6 +365,10 @@ abstract class BlocSignalBase<StateType> {
 
   /// Canonical zone key used to track the ambient host [BlocSignalBase]
   /// instance.
+  @Deprecated(
+    'Use BlocSignalZoneKeys.ambientZoneBlocKey instead; '
+    'will be removed in 2.0.0.',
+  )
   static final Object ambientZoneBlocKey =
       BlocSignalZoneKeys.ambientZoneBlocKey;
 
@@ -370,25 +377,44 @@ abstract class BlocSignalBase<StateType> {
   /// Canonical zone key used to correlate an individual `add()` dispatch
   /// invocation across `onEvent`, handler execution, `onError`, `onTelemetry`,
   /// and `onEventCompleted`.
+  @Deprecated(
+    'Use BlocSignalZoneKeys.ambientZoneDispatchTokenKey instead; '
+    'will be removed in 2.0.0.',
+  )
   static final Object ambientZoneDispatchTokenKey =
       BlocSignalZoneKeys.ambientZoneDispatchTokenKey;
 
   /// Canonical zone key used to track the active cancellation token or
   /// internal cancellation slot for cooperative cancellation in
   /// `restartable()` event handlers.
+  @Deprecated(
+    'Use top-level ambientZoneCancellationTokenKey from '
+    'package:bloc_signals/bloc_signals.dart instead; '
+    'will be removed in 2.0.0.',
+  )
   static final Object ambientZoneCancellationTokenKey =
       cancellation_zone_key.ambientZoneCancellationTokenKey;
 
   /// Internal zone key used to track the causing event of a transition.
+  @Deprecated(
+    'Use EventTransitionHost.zoneEventKey instead; will be removed in 2.0.0.',
+  )
   @protected
   Object get zoneEventKey;
 
   /// Internal zone key used to track the host bloc instance.
+  @Deprecated(
+    'Use EventTransitionHost.zoneBlocKey instead; will be removed in 2.0.0.',
+  )
   @protected
   Object get zoneBlocKey;
 
   /// Internal zone key tracking the [ZoneDispatchContext] liveness state of
   /// an `add()` dispatch invocation on this container instance.
+  @Deprecated(
+    'Use EventTransitionHost.zoneDispatchContextKey instead; '
+    'will be removed in 2.0.0.',
+  )
   @protected
   Object get zoneDispatchContextKey => _defaultZoneDispatchContextKey;
 
@@ -402,6 +428,10 @@ abstract class BlocSignalBase<StateType> {
   void emit(StateType newState);
 
   /// Internal helper to dispatch transitions to event-driven containers.
+  @Deprecated(
+    'Use EventTransitionHost.handleTransition instead; '
+    'will be removed in 2.0.0.',
+  )
   @protected
   void handleTransition(Object event, StateType oldState, StateType newState);
 
@@ -444,6 +474,10 @@ abstract class BlocSignalBase<StateType> {
   ///   metadata: {'key': itemId, 'latency_ms': 5},
   /// );
   /// ```
+  @Deprecated(
+    'Use TelemetryEmitter.emitTelemetry inside containers or '
+    'emitContainerTelemetry externally instead; will be removed in 2.0.0.',
+  )
   @protected
   void emitTelemetry(
     String name, {
@@ -453,6 +487,9 @@ abstract class BlocSignalBase<StateType> {
 
   /// Hook invoked when telemetry is emitted. Subclasses can override to
   /// enrich or filter telemetry before passing to the global observer.
+  @Deprecated(
+    'Use TelemetryEmitter.onTelemetry instead; will be removed in 2.0.0.',
+  )
   @protected
   @mustCallSuper
   void onTelemetry(
@@ -473,6 +510,9 @@ abstract class BlocSignalBase<StateType> {
   /// manually disposes the effect immediately, is idempotent on repeat calls,
   /// and removes it from internal tracking so [close] does not retain or
   /// re-dispose it.
+  @Deprecated(
+    'Use ManagedResourceScope.createEffect instead; will be removed in 2.0.0.',
+  )
   @protected
   void Function() createEffect(
     void Function() callback, {
@@ -480,8 +520,9 @@ abstract class BlocSignalBase<StateType> {
     void Function()? onDispose,
   });
 
-  /// Shuts down all internal effects registered via [createEffect] and
-  /// disposes all managed resources registered via [manageResource].
+  /// Shuts down all internal effects registered via
+  /// [ManagedResourceScope.createEffect] and disposes all managed resources
+  /// registered via [ManagedResourceScope.manageResource].
   @mustCallSuper
   Future<void> close();
 
@@ -507,6 +548,10 @@ abstract class BlocSignalBase<StateType> {
   ///   }
   /// }
   /// ```
+  @Deprecated(
+    'Use ManagedResourceScope.manageResource instead; '
+    'will be removed in 2.0.0.',
+  )
   @protected
   R manageResource<R>(
     R resource,
@@ -527,6 +572,10 @@ abstract class BlocSignalBase<StateType> {
   ///   }
   /// }
   /// ```
+  @Deprecated(
+    'Use ManagedResourceScope.manageStreamSubscription instead; '
+    'will be removed in 2.0.0.',
+  )
   @protected
   StreamSubscription<S> manageStreamSubscription<S>(
     StreamSubscription<S> subscription,
@@ -550,6 +599,9 @@ abstract class BlocSignalBase<StateType> {
   ///   }
   /// }
   /// ```
+  @Deprecated(
+    'Use ManagedResourceScope.manageTimer instead; will be removed in 2.0.0.',
+  )
   @protected
   Timer manageTimer(Timer timer) =>
       manageResource<Timer>(timer, (t) => t.cancel());
@@ -557,6 +609,10 @@ abstract class BlocSignalBase<StateType> {
   /// Registers a [callback] to be invoked when this container is closed.
   ///
   /// If the container is already closed, [callback] is invoked immediately.
+  @Deprecated(
+    'Use CloseCallbackRegistry.registerCloseCallback instead; '
+    'will be removed in 2.0.0.',
+  )
   @internal
   void registerCloseCallback(void Function() callback) {}
 
@@ -566,12 +622,19 @@ abstract class BlocSignalBase<StateType> {
   /// Mixins that maintain auxiliary state or history stacks (such as
   /// `ReplayMixin`) should override this method, clear their internal state,
   /// and call `super.onReset()`.
+  @Deprecated(
+    'Use ResettableContainer.onReset instead; will be removed in 2.0.0.',
+  )
   @protected
   @mustCallSuper
   void onReset() {}
 
   /// Whether auxiliary history recording (such as undo/redo stacks) is
   /// currently suppressed on this container instance.
+  @Deprecated(
+    'Use HistorySuppressionHost.isHistorySuppressed instead; '
+    'will be removed in 2.0.0.',
+  )
   @protected
   bool get isHistorySuppressed;
 
@@ -580,6 +643,10 @@ abstract class BlocSignalBase<StateType> {
   ///
   /// Calls may be nested safely; suppression remains active until the
   /// outermost [runWithoutHistory] invocation returns.
+  @Deprecated(
+    'Use HistorySuppressionHost.runWithoutHistory instead; '
+    'will be removed in 2.0.0.',
+  )
   @protected
   void runWithoutHistory(void Function() action);
 }

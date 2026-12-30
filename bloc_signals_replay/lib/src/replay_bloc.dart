@@ -203,7 +203,7 @@ mixin ReplayBlocMixin<Event extends ReplayEvent, State>
       zoneValues: {
         zoneEventKey: event,
         zoneBlocKey: this,
-        BlocSignalBase.ambientZoneDispatchTokenKey: dispatchToken,
+        BlocSignalZoneKeys.ambientZoneDispatchTokenKey: dispatchToken,
       },
     );
   }

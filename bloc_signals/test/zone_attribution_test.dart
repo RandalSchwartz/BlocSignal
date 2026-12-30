@@ -728,6 +728,8 @@ class _BareBlocSignalBase extends BlocSignalBase<int> {
   final _zoneBlocKey = Object();
   bool _isClosed = false;
 
+  // Exercising 1.x default zoneDispatchContextKey on bare BlocSignalBase.
+  // ignore: deprecated_member_use_from_same_package
   Object get exposedZoneDispatchContextKey => zoneDispatchContextKey;
 
   @override

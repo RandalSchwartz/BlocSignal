@@ -291,7 +291,7 @@ void main() {
       final cubit = TelemetryCounterCubit();
       expect(
         cubit.publicZoneBlocKey,
-        equals(BlocSignalBase.ambientZoneBlocKey),
+        equals(BlocSignalZoneKeys.ambientZoneBlocKey),
       );
     });
 
@@ -484,7 +484,8 @@ void main() {
               (
                 phase: 'handler',
                 event: event,
-                token: Zone.current[BlocSignalBase.ambientZoneDispatchTokenKey],
+                token: Zone
+                    .current[BlocSignalZoneKeys.ambientZoneDispatchTokenKey],
               ),
             );
           },
@@ -542,7 +543,7 @@ class _DispatchTokenRecordingObserver extends BlocSignalObserver {
       (
         phase: 'onEvent',
         event: event,
-        token: Zone.current[BlocSignalBase.ambientZoneDispatchTokenKey],
+        token: Zone.current[BlocSignalZoneKeys.ambientZoneDispatchTokenKey],
       ),
     );
   }
@@ -554,7 +555,7 @@ class _DispatchTokenRecordingObserver extends BlocSignalObserver {
       (
         phase: 'onEventCompleted',
         event: event,
-        token: Zone.current[BlocSignalBase.ambientZoneDispatchTokenKey],
+        token: Zone.current[BlocSignalZoneKeys.ambientZoneDispatchTokenKey],
       ),
     );
   }

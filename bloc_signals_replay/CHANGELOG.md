@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Refactor (replay)**: Implement `ResettableContainer` on `ReplayMixin`, prefer `HistorySuppressionHost` for `isHistorySuppressed` with a `1.x` fallback for bare `BlocSignalBase` subclasses, and migrate `ReplayBlocMixin` zone dispatch tokens to `BlocSignalZoneKeys.ambientZoneDispatchTokenKey` (#634).
+
 ## 1.6.0
 
 - **Fix (replay)**: Scope `_isReplaying` strictly around `this.emit(targetState)` inside `_emitDuringReplay` so synchronous `effect()` and `state.subscribe()` listeners triggered by `undo()` / `redo()` record cascading transitions on the undo stack while preserving `HydratedMixin` persistence in any mixin composition order (#557).

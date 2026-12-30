@@ -32,7 +32,7 @@ Use `BlocSignalObserver.addObserver(...)` or `MultiBlocSignalObserver` (`Composi
 `onEvent` starts a span named `<BlocType>.add(<EventType>)` with `bloc.type` and `event.type` string
 attributes.
 
-`onTransition` finds the active span by per-invocation `BlocSignalBase.ambientZoneDispatchTokenKey` (falling back to `(bloc, event)` identity when un-zoned), writes `state.value` using
+`onTransition` finds the active span by per-invocation `BlocSignalZoneKeys.ambientZoneDispatchTokenKey` (falling back to `(bloc, event)` identity when un-zoned), writes `state.value` using
 `state.toString()` (or `stateRedactor`), and records a `'transition'` span event via `addEventNow`.
 
 `onEventCompleted` finds the active span by `ambientZoneDispatchTokenKey` (returning as a no-op if already removed by drop/preemption/error, or falling back to FIFO `(bloc, event)` identity when un-zoned), applies `state.value`, marks the span `SpanStatusCode.Ok`, and ends it.
@@ -82,7 +82,7 @@ BlocSignalObserver.addObserver(
 - `maxAttributeLength` (must be `> 0`) truncates `state.value`, `event.value`, error messages, and stringified `onTelemetry` metadata values.
 - `onTelemetry` normalizes `metadata` before passing to `OTelAPI.attributesFromMap`: `null` becomes `'null'`, `bool`/`int`/`double` are preserved, `String` is capped, homogeneous `List<bool>`/`List<int>`/`List<double>` are preserved, mixed numeric `int`/`double` lists are converted to `List<double>`, `List<String>` / mixed / object `Iterable`s (`List`, `Set`) are converted to `List<String>` with each item capped, and `Map` or custom objects are stringified and capped.
 
-Spans are disambiguated using per-invocation zone dispatch tokens (`BlocSignalBase.ambientZoneDispatchTokenKey`) with a FIFO queue fallback per event key when un-zoned, and a chronological oldest-first eviction queue (`maxActiveSpans`). Spans are also concluded on `onEventCompleted` for zero-emit handlers, and in `tracedBloc` (`otel.Context.current.withSpan(span)`) with `bloc.contention = true` when events are dropped or bypassed under concurrency.
+Spans are disambiguated using per-invocation zone dispatch tokens (`BlocSignalZoneKeys.ambientZoneDispatchTokenKey`) with a FIFO queue fallback per event key when un-zoned, and a chronological oldest-first eviction queue (`maxActiveSpans`). Spans are also concluded on `onEventCompleted` for zero-emit handlers, and in `tracedBloc` (`otel.Context.current.withSpan(span)`) with `bloc.contention = true` when events are dropped or bypassed under concurrency.
 
 
 ## Test expectations

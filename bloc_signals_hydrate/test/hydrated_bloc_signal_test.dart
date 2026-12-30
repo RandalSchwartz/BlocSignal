@@ -1,5 +1,6 @@
 import 'package:bloc_signals/bloc_signals.dart';
 import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
+import 'package:signals_core/signals_core.dart';
 import 'package:test/test.dart';
 
 class PrimitiveCounterCubit extends HydratedCubitSignal<int> {
@@ -859,6 +860,29 @@ void main() {
       },
     );
   });
+
+  group('(Issue #634) Capability Protocol Migration', () {
+    test(
+      'HydratedMixin falls back to BlocSignalBase reset and history '
+      'suppression hooks for bare BlocSignalBase subclasses',
+      () async {
+        final storage = MemoryHydratedStorage();
+        final container = _BareHydratedFallbackContainer(storage: storage);
+        addTearDown(container.close);
+
+        storage.write(container.storageToken, 42);
+        container.hydrate();
+        expect(container.stateValue, equals(42));
+        expect(container.runWithoutHistoryCalls, equals(1));
+        expect(container.resetCalls, equals(0));
+
+        await container.clear();
+        expect(container.stateValue, equals(0));
+        expect(container.resetCalls, equals(1));
+        expect(container.runWithoutHistoryCalls, equals(2));
+      },
+    );
+  });
 }
 
 class _CustomPrefixTokenCubit extends HydratedCubitSignal<int> {
@@ -1050,4 +1074,119 @@ class _NullableNumMapCubit extends HydratedCubitSignal<Map<String, num?>> {
 class _NullableDoubleMapCubit
     extends HydratedCubitSignal<Map<String, double?>> {
   _NullableDoubleMapCubit() : super(initialState: const {});
+}
+
+abstract class _BareHydratedBlocBase extends BlocSignalBase<int> {
+  _BareHydratedBlocBase() : _state = signal<int>(0);
+
+  final Signal<int> _state;
+  bool _closed = false;
+  bool _historySuppressed = false;
+  int resetCalls = 0;
+  int runWithoutHistoryCalls = 0;
+
+  @override
+  bool get isClosed => _closed;
+
+  @override
+  ReadonlySignal<int> get state => _state;
+
+  @override
+  int get value => _state.value;
+
+  @override
+  int get stateValue => _state.value;
+
+  @override
+  bool equals(int previous, int current) => previous == current;
+
+  @override
+  Object get zoneEventKey => Object();
+
+  @override
+  Object get zoneBlocKey => BlocSignalZoneKeys.ambientZoneBlocKey;
+
+  @override
+  void emit(int newState) {
+    _state.value = newState;
+  }
+
+  @override
+  void handleTransition(Object event, int oldState, int newState) {}
+
+  @override
+  void onChange(Change<int> change) {}
+
+  @override
+  void onError(Object error, StackTrace stackTrace) {}
+
+  @override
+  void emitError(Object error, [StackTrace? stackTrace]) {}
+
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) {}
+
+  @override
+  void emitTelemetry(
+    String name, {
+    Object? event,
+    Map<String, dynamic>? metadata,
+  }) {}
+
+  @override
+  void onTelemetry(
+    String name, {
+    Object? event,
+    Map<String, dynamic>? metadata,
+  }) {}
+
+  @override
+  void Function() createEffect(
+    void Function() callback, {
+    EffectOptions? options,
+    void Function()? onDispose,
+  }) =>
+      () {};
+
+  @override
+  Future<void> close() async {
+    _closed = true;
+  }
+
+  @override
+  void onReset() {
+    resetCalls++;
+    // Exercising 1.x default onReset on bare BlocSignalBase.
+    // ignore: deprecated_member_use
+    super.onReset();
+  }
+
+  @override
+  bool get isHistorySuppressed => _historySuppressed;
+
+  @override
+  void runWithoutHistory(void Function() action) {
+    runWithoutHistoryCalls++;
+    final prev = _historySuppressed;
+    _historySuppressed = true;
+    try {
+      action();
+    } finally {
+      _historySuppressed = prev;
+    }
+  }
+}
+
+class _BareHydratedFallbackContainer extends _BareHydratedBlocBase
+    with HydratedMixin<int> {
+  _BareHydratedFallbackContainer({HydratedStorage? storage})
+      : _storage = storage;
+
+  final HydratedStorage? _storage;
+
+  @override
+  int get initialState => 0;
+
+  @override
+  HydratedStorage? get storageOverride => _storage;
 }

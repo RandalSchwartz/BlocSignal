@@ -2029,8 +2029,8 @@ class _TokenTraceObserver extends BlocSignalObserver {
         bloc: bloc,
         event: event,
         state: state,
-        token: Zone.current[BlocSignalBase.ambientZoneDispatchTokenKey],
-        ambientBloc: Zone.current[BlocSignalBase.ambientZoneBlocKey],
+        token: Zone.current[BlocSignalZoneKeys.ambientZoneDispatchTokenKey],
+        ambientBloc: Zone.current[BlocSignalZoneKeys.ambientZoneBlocKey],
       ),
     );
   }

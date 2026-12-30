@@ -162,8 +162,8 @@ typedef EventTransformer<E, StateType> = FutureOr<void> Function(
 /// In `BlocSignal`, contextual event transformers receive the host [bloc]
 /// instance as their first argument, allowing access to
 /// [BlocSignalBase.stateValue], operational telemetry
-/// ([BlocSignalBase.emitTelemetry]), and container metadata without manual
-/// closure captures or instance plumbing.
+/// ([emitContainerTelemetry] / [TelemetryEmitter]), and container metadata
+/// without manual closure captures or instance plumbing.
 ///
 /// ### Example
 /// ```dart
@@ -171,7 +171,8 @@ typedef EventTransformer<E, StateType> = FutureOr<void> Function(
 ///   var isProcessing = false;
 ///   return (bloc, event, handler, emit) async {
 ///     if (isProcessing) {
-///       bloc.emitTelemetry(
+///       emitContainerTelemetry(
+///         bloc,
 ///         BlocTelemetryKeys.eventDropped,
 ///         event: event,
 ///         metadata: const {'reason': 'in_flight'},

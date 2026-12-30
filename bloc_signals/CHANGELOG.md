@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Feat (core)**: Add additive capability protocols (`ResettableContainer`, `HistorySuppressionHost`, `ManagedResourceScope`, `TelemetryEmitter`, `EventTransitionHost`, `CloseCallbackRegistry`), introduce `BlocSignalZoneKeys`, move canonical `ambientZoneCancellationTokenKey` ownership to zero-import `cancellation_zone_key.dart` (re-exported by `cancellation_token.dart` and `package:bloc_signals/bloc_signals.dart`), implement all protocols on `CubitSignalMixin`, and decouple `emitContainerTelemetry`, `bloc_signal_mixin.dart`, and `event_transformers.dart` while keeping `BlocSignalBase` fully `1.x`-compatible (#633).
+
 ## 1.11.0
 
 - **Feat (core)**: Add synchronous fast-path `Mutex.protectSync<T>` for uncontended execution without microtask deferral (#556).

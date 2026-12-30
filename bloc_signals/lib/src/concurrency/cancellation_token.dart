@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:bloc_signals/src/bloc_signals_base.dart';
+import 'package:bloc_signals/src/concurrency/cancellation_zone_key.dart';
 import 'package:meta/meta.dart';
+
+export 'cancellation_zone_key.dart';
 
 /// Internal mutable slot stored in `BlocSignalMixin.add`'s zone values so
 /// `restartable()` can bind a [CancellationToken] without allocating an extra
@@ -70,7 +73,7 @@ final class CancellationToken {
   /// if (token?.isCanceled ?? false) return;
   /// ```
   static CancellationToken? get current {
-    final value = Zone.current[BlocSignalBase.ambientZoneCancellationTokenKey];
+    final value = Zone.current[ambientZoneCancellationTokenKey];
     if (value is CancellationTokenSlot) {
       return value.token;
     }

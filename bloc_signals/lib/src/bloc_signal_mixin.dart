@@ -123,9 +123,9 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
       zoneValues: {
         zoneEventKey: event,
         zoneBlocKey: this,
-        BlocSignalBase.ambientZoneDispatchTokenKey: dispatchToken,
+        BlocSignalZoneKeys.ambientZoneDispatchTokenKey: dispatchToken,
         zoneDispatchContextKey: dispatchContext,
-        BlocSignalBase.ambientZoneCancellationTokenKey: CancellationTokenSlot(),
+        ambientZoneCancellationTokenKey: CancellationTokenSlot(),
       },
     );
   }
@@ -278,8 +278,7 @@ mixin BlocSignalMixin<Event, StateType> on BlocSignalBase<StateType> {
       final result = runZoned(
         () => registry.handler(event, emit) as dynamic,
         zoneValues: {
-          BlocSignalBase.ambientZoneCancellationTokenKey:
-              CancellationTokenSlot(),
+          ambientZoneCancellationTokenKey: CancellationTokenSlot(),
         },
       );
       if (result is Future) {

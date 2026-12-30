@@ -26,7 +26,15 @@ import 'package:signals_core/signals_core.dart';
 ///   }
 /// }
 /// ```
-mixin CubitSignalMixin<StateType> implements BlocSignalBase<StateType> {
+mixin CubitSignalMixin<StateType>
+    implements
+        BlocSignalBase<StateType>,
+        ResettableContainer,
+        HistorySuppressionHost,
+        ManagedResourceScope,
+        TelemetryEmitter,
+        EventTransitionHost<StateType>,
+        CloseCallbackRegistry {
   bool _isInitialized = false;
   bool _isClosed = false;
 
@@ -56,7 +64,7 @@ mixin CubitSignalMixin<StateType> implements BlocSignalBase<StateType> {
 
   @override
   @protected
-  Object get zoneBlocKey => BlocSignalBase.ambientZoneBlocKey;
+  Object get zoneBlocKey => BlocSignalZoneKeys.ambientZoneBlocKey;
 
   @override
   @protected

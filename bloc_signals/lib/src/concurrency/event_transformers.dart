@@ -32,7 +32,7 @@ const _throttleCoalescedMetadata = <String, dynamic>{
 
 BlocSignalBase<dynamic>? _resolveHost(BlocSignalBase<dynamic>? bloc) =>
     bloc ??
-    (Zone.current[BlocSignalBase.ambientZoneBlocKey]
+    (Zone.current[BlocSignalZoneKeys.ambientZoneBlocKey]
         as BlocSignalBase<dynamic>?);
 
 void Function(StateType) _guardedEmit<StateType>(
@@ -253,7 +253,7 @@ EventTransformer<E, StateType> droppable<E, StateType>({
     if (isProcessing) {
       if (BlocSignalObserver.observer != null) {
         final host = bloc ??
-            (Zone.current[BlocSignalBase.ambientZoneBlocKey]
+            (Zone.current[BlocSignalZoneKeys.ambientZoneBlocKey]
                 as BlocSignalBase<dynamic>?);
         if (host != null) {
           emitContainerTelemetry(
@@ -315,7 +315,7 @@ EventTransformer<E, StateType> sequential<E, StateType>({
   final mutex = Mutex();
   return (event, handler, emit) {
     final host = bloc ??
-        (Zone.current[BlocSignalBase.ambientZoneBlocKey]
+        (Zone.current[BlocSignalZoneKeys.ambientZoneBlocKey]
             as BlocSignalBase<dynamic>?);
     if (host != null && host.isClosed) {
       return null;
@@ -410,7 +410,9 @@ EventTransformer<E, StateType> restartable<E, StateType>({
     }
     if (host != null && registeredHosts[host] == null) {
       registeredHosts[host] = true;
-      host.registerCloseCallback(cancelActive);
+      if (host case final CloseCallbackRegistry registry) {
+        registry.registerCloseCallback(cancelActive);
+      }
     }
 
     while (activeExecutionToken != null) {
@@ -443,8 +445,7 @@ EventTransformer<E, StateType> restartable<E, StateType>({
     );
     activeCancellationToken = currentCancellationToken;
 
-    final existingSlot =
-        Zone.current[BlocSignalBase.ambientZoneCancellationTokenKey];
+    final existingSlot = Zone.current[ambientZoneCancellationTokenKey];
     final canReuseSlot =
         existingSlot is CancellationTokenSlot && existingSlot.token == null;
     if (canReuseSlot) {
@@ -482,8 +483,7 @@ EventTransformer<E, StateType> restartable<E, StateType>({
                 return invokeHandler();
               },
               zoneValues: {
-                BlocSignalBase.ambientZoneCancellationTokenKey:
-                    currentCancellationToken,
+                ambientZoneCancellationTokenKey: currentCancellationToken,
               },
             );
       if (result is Future) {
@@ -589,7 +589,9 @@ EventTransformer<E, StateType> debounce<E, StateType>(
     }
     if (host != null && registeredHosts[host] == null) {
       registeredHosts[host] = true;
-      host.registerCloseCallback(cancelPending);
+      if (host case final CloseCallbackRegistry registry) {
+        registry.registerCloseCallback(cancelPending);
+      }
     }
 
     while (timer?.isActive ?? false) {
@@ -759,7 +761,9 @@ EventTransformer<E, StateType> throttle<E, StateType>(
     }
     if (host != null && registeredHosts[host] == null) {
       registeredHosts[host] = true;
-      host.registerCloseCallback(cancelPending);
+      if (host case final CloseCallbackRegistry registry) {
+        registry.registerCloseCallback(cancelPending);
+      }
     }
 
     if (cooldownTimer?.isActive ?? false) {

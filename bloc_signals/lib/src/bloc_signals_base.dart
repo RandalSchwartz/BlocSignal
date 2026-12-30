@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:bloc_signals/src/change.dart';
+import 'package:bloc_signals/src/concurrency/cancellation_zone_key.dart'
+    as cancellation_zone_key;
 import 'package:meta/meta.dart';
 import 'package:signals_core/signals_core.dart';
 
 export 'change.dart';
 export 'transition.dart';
+
+part 'capability_protocols.dart';
 
 /// An observer interface to watch all [BlocSignalBase] instances' lifecycles,
 /// transitions, and events.
@@ -283,7 +287,11 @@ void emitContainerTelemetry(
   Object? event,
   Map<String, dynamic>? metadata,
 }) {
-  bloc.emitTelemetry(name, event: event, metadata: metadata);
+  if (bloc case final TelemetryEmitter emitter) {
+    emitter.emitTelemetry(name, event: event, metadata: metadata);
+  } else {
+    bloc.emitTelemetry(name, event: event, metadata: metadata);
+  }
 }
 
 /// Internal helper to forward isolated callback errors to [bloc]'s
@@ -354,19 +362,22 @@ abstract class BlocSignalBase<StateType> {
 
   /// Canonical zone key used to track the ambient host [BlocSignalBase]
   /// instance.
-  static final Object ambientZoneBlocKey = Object();
+  static final Object ambientZoneBlocKey =
+      BlocSignalZoneKeys.ambientZoneBlocKey;
 
   static final Object _defaultZoneDispatchContextKey = Object();
 
   /// Canonical zone key used to correlate an individual `add()` dispatch
   /// invocation across `onEvent`, handler execution, `onError`, `onTelemetry`,
   /// and `onEventCompleted`.
-  static final Object ambientZoneDispatchTokenKey = Object();
+  static final Object ambientZoneDispatchTokenKey =
+      BlocSignalZoneKeys.ambientZoneDispatchTokenKey;
 
   /// Canonical zone key used to track the active cancellation token or
   /// internal cancellation slot for cooperative cancellation in
   /// `restartable()` event handlers.
-  static final Object ambientZoneCancellationTokenKey = Object();
+  static final Object ambientZoneCancellationTokenKey =
+      cancellation_zone_key.ambientZoneCancellationTokenKey;
 
   /// Internal zone key used to track the causing event of a transition.
   @protected

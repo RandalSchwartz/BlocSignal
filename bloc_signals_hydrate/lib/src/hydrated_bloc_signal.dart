@@ -434,9 +434,33 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
     }
     if (isClosed) return;
     batch(() {
-      onReset();
-      runWithoutHistory(() => super.emit(initialState));
+      final Object self = this;
+      if (self is ResettableContainer) {
+        // Accessing protocol hook on host container.
+        // ignore: invalid_use_of_protected_member
+        self.onReset();
+      } else {
+        // 1.x fallback for bare BlocSignalBase subclasses without
+        // ResettableContainer.
+        // ignore: deprecated_member_use
+        onReset();
+      }
+      _runWithoutHistory(() => super.emit(initialState));
     });
+  }
+
+  void _runWithoutHistory(void Function() action) {
+    final Object self = this;
+    if (self is HistorySuppressionHost) {
+      // Accessing protocol hook on host container.
+      // ignore: invalid_use_of_protected_member
+      self.runWithoutHistory(action);
+    } else {
+      // 1.x fallback for bare BlocSignalBase subclasses without
+      // HistorySuppressionHost.
+      // ignore: deprecated_member_use
+      runWithoutHistory(action);
+    }
   }
 
   final _SyncFastPathMutex _storageMutex = _SyncFastPathMutex();
@@ -470,7 +494,7 @@ mixin HydratedMixin<StateType> on BlocSignalBase<StateType> {
     _isHydrated = true;
     final restored = initHydratedState(initialState);
     if (!equals(stateValue, restored)) {
-      runWithoutHistory(() => super.emit(restored));
+      _runWithoutHistory(() => super.emit(restored));
     }
   }
 

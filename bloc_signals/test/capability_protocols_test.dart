@@ -229,6 +229,8 @@ void main() {
     test('BlocSignalBase zone keys alias canonical owners via identical()', () {
       expect(
         identical(
+          // 1.x alias compatibility check.
+          // ignore: deprecated_member_use_from_same_package
           BlocSignalBase.ambientZoneBlocKey,
           BlocSignalZoneKeys.ambientZoneBlocKey,
         ),
@@ -236,6 +238,8 @@ void main() {
       );
       expect(
         identical(
+          // 1.x alias compatibility check.
+          // ignore: deprecated_member_use_from_same_package
           BlocSignalBase.ambientZoneDispatchTokenKey,
           BlocSignalZoneKeys.ambientZoneDispatchTokenKey,
         ),
@@ -243,6 +247,8 @@ void main() {
       );
       expect(
         identical(
+          // 1.x alias compatibility check.
+          // ignore: deprecated_member_use_from_same_package
           BlocSignalBase.ambientZoneCancellationTokenKey,
           ambientZoneCancellationTokenKey,
         ),

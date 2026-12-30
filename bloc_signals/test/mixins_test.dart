@@ -675,6 +675,8 @@ class _ResetAndHistoryController extends CubitSignal<int> {
 }
 
 class _MinimalBaseContainer extends BlocSignalBase<int> {
+  // Exercising 1.x default onReset on bare BlocSignalBase.
+  // ignore: deprecated_member_use_from_same_package
   void callBaseReset() => onReset();
 
   @override

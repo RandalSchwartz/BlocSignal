@@ -1485,6 +1485,37 @@ void main() {
       },
     );
   });
+
+  group('(Issue #634) Capability Protocol Migration', () {
+    test('ReplayMixin implements ResettableContainer', () {
+      final container = _BareHistoryFallbackReplayContainer();
+      addTearDown(container.close);
+
+      expect(container, isA<ResettableContainer>());
+    });
+
+    test(
+      'ReplayMixin falls back to BlocSignalBase.isHistorySuppressed for bare '
+      'BlocSignalBase subclasses',
+      () async {
+        final container = _BareHistoryFallbackReplayContainer();
+        addTearDown(container.close);
+
+        container.emit(1);
+        expect(container.stateValue, equals(1));
+        expect(container.canUndo, isTrue);
+
+        container
+          ..suppressHistory = true
+          ..emit(2);
+        expect(container.stateValue, equals(2));
+        expect(container.canUndo, isTrue);
+
+        container.undo();
+        expect(container.stateValue, equals(0));
+      },
+    );
+  });
 }
 
 mixin _PersistenceTrackingMixin<State> on BlocSignalBase<State> {
@@ -1594,3 +1625,96 @@ class _ReentrantOnChangeReplayCubit extends CounterCubit {
     }
   }
 }
+
+abstract class _BareBlocBase extends BlocSignalBase<int> {
+  _BareBlocBase() : _state = signal<int>(0);
+
+  final Signal<int> _state;
+  bool _closed = false;
+  bool suppressHistory = false;
+
+  @override
+  bool get isClosed => _closed;
+
+  @override
+  ReadonlySignal<int> get state => _state;
+
+  @override
+  int get value => _state.value;
+
+  @override
+  int get stateValue => _state.value;
+
+  @override
+  bool equals(int previous, int current) => previous == current;
+
+  @override
+  Object get zoneEventKey => Object();
+
+  @override
+  Object get zoneBlocKey => BlocSignalZoneKeys.ambientZoneBlocKey;
+
+  @override
+  void emit(int newState) {
+    _state.value = newState;
+  }
+
+  @override
+  void handleTransition(Object event, int oldState, int newState) {}
+
+  @override
+  void onChange(Change<int> change) {}
+
+  @override
+  void onError(Object error, StackTrace stackTrace) {}
+
+  @override
+  void emitError(Object error, [StackTrace? stackTrace]) {}
+
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) {}
+
+  @override
+  void emitTelemetry(
+    String name, {
+    Object? event,
+    Map<String, dynamic>? metadata,
+  }) {}
+
+  @override
+  void onTelemetry(
+    String name, {
+    Object? event,
+    Map<String, dynamic>? metadata,
+  }) {}
+
+  @override
+  void Function() createEffect(
+    void Function() callback, {
+    EffectOptions? options,
+    void Function()? onDispose,
+  }) =>
+      () {};
+
+  @override
+  Future<void> close() async {
+    _closed = true;
+  }
+
+  @override
+  bool get isHistorySuppressed => suppressHistory;
+
+  @override
+  void runWithoutHistory(void Function() action) {
+    final prev = suppressHistory;
+    suppressHistory = true;
+    try {
+      action();
+    } finally {
+      suppressHistory = prev;
+    }
+  }
+}
+
+class _BareHistoryFallbackReplayContainer extends _BareBlocBase
+    with ReplayMixin<int> {}

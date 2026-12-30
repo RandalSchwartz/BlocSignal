@@ -749,6 +749,28 @@ void main() {
       },
     );
   });
+
+  group('(Issue #634) Capability Protocol Migration', () {
+    test(
+      'BlocSignalToClassicCubit falls back to BlocSignalBase.createEffect for '
+      'bare BlocSignalBase subclasses',
+      () async {
+        final bare = _BareBlocSignalBaseContainer();
+        final classic =
+            BlocSignalToClassicCubit<_BareBlocSignalBaseContainer, int>(bare);
+
+        expect(classic.state, equals(0));
+        expect(bare.createEffectCalls, equals(1));
+
+        bare.emit(5);
+        expect(classic.state, equals(5));
+
+        await bare.close();
+        await Future<void>.delayed(Duration.zero);
+        expect(classic.isClosed, isTrue);
+      },
+    );
+  });
 }
 
 class _CountingClassicBlocObserver extends bloc_lib.BlocObserver {
@@ -790,4 +812,97 @@ class _ThrowingAddClassicBloc extends bloc_lib.Bloc<CounterEvent, int> {
   void add(CounterEvent event) {
     throw StateError('classic bloc add failed');
   }
+}
+
+class _BareBlocSignalBaseContainer extends BlocSignalBase<int> {
+  _BareBlocSignalBaseContainer() : _state = signal<int>(0);
+
+  final Signal<int> _state;
+  bool _closed = false;
+  int createEffectCalls = 0;
+  final List<void Function()> _onDisposeCallbacks = [];
+
+  @override
+  bool get isClosed => _closed;
+
+  @override
+  ReadonlySignal<int> get state => _state;
+
+  @override
+  int get value => _state.value;
+
+  @override
+  int get stateValue => _state.value;
+
+  @override
+  bool equals(int previous, int current) => previous == current;
+
+  @override
+  Object get zoneEventKey => Object();
+
+  @override
+  Object get zoneBlocKey => BlocSignalZoneKeys.ambientZoneBlocKey;
+
+  @override
+  void emit(int newState) {
+    _state.value = newState;
+  }
+
+  @override
+  void handleTransition(Object event, int oldState, int newState) {}
+
+  @override
+  void onChange(Change<int> change) {}
+
+  @override
+  void onError(Object error, StackTrace stackTrace) {}
+
+  @override
+  void emitError(Object error, [StackTrace? stackTrace]) {}
+
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) {}
+
+  @override
+  void emitTelemetry(
+    String name, {
+    Object? event,
+    Map<String, dynamic>? metadata,
+  }) {}
+
+  @override
+  void onTelemetry(
+    String name, {
+    Object? event,
+    Map<String, dynamic>? metadata,
+  }) {}
+
+  @override
+  void Function() createEffect(
+    void Function() callback, {
+    EffectOptions? options,
+    void Function()? onDispose,
+  }) {
+    createEffectCalls++;
+    callback();
+    if (onDispose != null) {
+      _onDisposeCallbacks.add(onDispose);
+    }
+    return () {};
+  }
+
+  @override
+  Future<void> close() async {
+    _closed = true;
+    for (final cb in _onDisposeCallbacks) {
+      cb();
+    }
+    _onDisposeCallbacks.clear();
+  }
+
+  @override
+  bool get isHistorySuppressed => false;
+
+  @override
+  void runWithoutHistory(void Function() action) => action();
 }

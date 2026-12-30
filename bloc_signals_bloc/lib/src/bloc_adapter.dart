@@ -193,7 +193,8 @@ class BlocSignalToClassicBloc<Event, State>
           emit(newState);
         }
       });
-      // Subscribe to container disposal without expanding BlocSignalBase API.
+      // Subscribe to container disposal via CubitSignalMixin
+      // (ManagedResourceScope).
       // ignore: invalid_use_of_protected_member
       _disposeCloseEffect = blocSignal.createEffect(
         () {},
@@ -279,17 +280,29 @@ class BlocSignalToClassicCubit<B extends BlocSignalBase<State>, State>
           emit(newState);
         }
       });
-      // Subscribe to container disposal without expanding BlocSignalBase API.
-      // ignore: invalid_use_of_protected_member
-      _disposeCloseEffect = blocSignal.createEffect(
-        () {},
-        onDispose: () {
-          _disposeCloseEffect = null;
-          if (_closeFuture == null && !isClosed) {
-            unawaited(close());
-          }
-        },
-      );
+      void onHostDispose() {
+        _disposeCloseEffect = null;
+        if (_closeFuture == null && !isClosed) {
+          unawaited(close());
+        }
+      }
+
+      if (blocSignal case final ManagedResourceScope scope) {
+        // Subscribe to container disposal via ManagedResourceScope protocol.
+        // ignore: invalid_use_of_protected_member
+        _disposeCloseEffect = scope.createEffect(
+          () {},
+          onDispose: onHostDispose,
+        );
+      } else {
+        // 1.x fallback for bare BlocSignalBase subclasses without
+        // ManagedResourceScope.
+        // ignore: invalid_use_of_protected_member, deprecated_member_use
+        _disposeCloseEffect = blocSignal.createEffect(
+          () {},
+          onDispose: onHostDispose,
+        );
+      }
     }
   }
 

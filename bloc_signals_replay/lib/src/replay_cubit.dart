@@ -83,7 +83,8 @@ abstract class ReplayCubit<State> extends CubitSignal<State>
 /// at logout or session boundaries. Calling [close] automatically invokes
 /// [clearHistory] to release retained state references and reset [canUndo]
 /// and [canRedo].
-mixin ReplayMixin<State> on BlocSignalBase<State> {
+mixin ReplayMixin<State> on BlocSignalBase<State>
+    implements ResettableContainer {
   late final _changeStack = _ChangeStack<State>(shouldReplay: shouldReplay);
 
   /// The internal `undo`/`redo` size limit.
@@ -120,7 +121,7 @@ mixin ReplayMixin<State> on BlocSignalBase<State> {
 
     final oldState = stateValue;
     batch(() {
-      if (!_isReplaying && !isHistorySuppressed) {
+      if (!_isReplaying && !_isHostHistorySuppressed) {
         final last = _changeStack.lastChange;
         if (last != null &&
             shouldCoalesce(last._oldValue, oldState, newState)) {
@@ -220,11 +221,27 @@ mixin ReplayMixin<State> on BlocSignalBase<State> {
   /// references immediately.
   void clearHistory() => batch(_changeStack.clear);
 
+  bool get _isHostHistorySuppressed {
+    final Object self = this;
+    if (self is HistorySuppressionHost) {
+      // Accessing protocol hook on host container.
+      // ignore: invalid_use_of_protected_member
+      return self.isHistorySuppressed;
+    }
+    // 1.x fallback for bare BlocSignalBase subclasses without
+    // HistorySuppressionHost.
+    // ignore: deprecated_member_use
+    return isHistorySuppressed;
+  }
+
   @override
   @protected
   @mustCallSuper
   void onReset() {
     clearHistory();
+    // 1.x super chaining retained until Stage 4 (2.0.0) switches bound to
+    // ResettableContainer.
+    // ignore: deprecated_member_use
     super.onReset();
   }
 

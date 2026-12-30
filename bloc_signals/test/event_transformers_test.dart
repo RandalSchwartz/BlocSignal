@@ -556,6 +556,8 @@ void main() {
       expect(called, isTrue);
 
       final minimal = _MinimalNoOpBloc();
+      // Exercising 1.x default close callback hook on bare BlocSignalBase.
+      // ignore: deprecated_member_use_from_same_package
       minimal.registerCloseCallback(() {});
     });
   });
@@ -785,10 +787,10 @@ void main() {
         bloc.onCustomCancel = (id) {
           if (id == 1) {
             firstDispatchToken =
-                Zone.current[BlocSignalBase.ambientZoneDispatchTokenKey];
+                Zone.current[BlocSignalZoneKeys.ambientZoneDispatchTokenKey];
             onCancel(() {
               callback1DispatchToken =
-                  Zone.current[BlocSignalBase.ambientZoneDispatchTokenKey];
+                  Zone.current[BlocSignalZoneKeys.ambientZoneDispatchTokenKey];
               callback1CustomValue = Zone.current[customKey];
               log.add('first-1');
             });

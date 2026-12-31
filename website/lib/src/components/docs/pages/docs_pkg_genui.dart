@@ -64,7 +64,7 @@ class const DocsPkgGenuiPage({super.key}) extends StatelessComponent {
           language: 'yaml',
           code: '''
 dependencies:
-  bloc_signals: ^1.11.0
+  bloc_signals: ^1.12.0
   bloc_signals_genui: ^2.2.2
   a2ui_core: ">=0.7.0 <0.12.0"
 ''',

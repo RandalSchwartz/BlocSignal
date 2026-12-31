@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Dependencies**: Bump `bloc_signals_hydrate` constraint from `^1.2.1` to `^1.2.2` (#642).
+
 ## 1.6.1
 
 - **Refactor (replay)**: Implement `ResettableContainer` on `ReplayMixin`, prefer `HistorySuppressionHost` for `isHistorySuppressed` with a `1.x` fallback for bare `BlocSignalBase` subclasses, and migrate `ReplayBlocMixin` zone dispatch tokens to `BlocSignalZoneKeys.ambientZoneDispatchTokenKey` (#634).

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Bump `bloc_signals` constraint from `^1.11.0` to `^1.12.0` (#642).
+
 ## 2.2.3
 
 - **Dependencies**: Bump `bloc_signals_genui` to `^2.2.2`.

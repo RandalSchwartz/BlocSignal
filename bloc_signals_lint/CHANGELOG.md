@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Bump `bloc_signals` constraint from `^1.11.0` to `^1.12.0` (#642).
+
 ## 2.3.0
 
 - **Feat (lint)**: Add `prefer_builder_child` `INFO` rule flagging non-`const` static widget subtrees inside `BlocSignalBuilder`, `BlocSignalSelector`, and `BlocSignalConsumer` builder callbacks (#504).

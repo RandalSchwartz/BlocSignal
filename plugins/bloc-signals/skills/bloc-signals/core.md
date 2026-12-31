@@ -47,6 +47,31 @@ closure. `CubitSignal<State>` adds no dispatch API; subclasses expose methods th
 The state remains readable after closure. `add` silently drops new events. `emit` has a debug
 assertion and then returns without changing state when assertions are disabled.
 
+### Protocol-First Contract Architecture
+
+`BlocSignalBase` is frozen at its minimal core contract (`isClosed`, `state`, `value`,
+`stateValue`, `equals`, `emit`, `onChange`, `onError`, `emitError`, `addError`, and `close`).
+New satellite-package coordination, lifecycle, or diagnostics hooks must be modeled as segregated
+capability protocols instead of expanding `BlocSignalBase`.
+
+Stage 1/2 capability protocols and zone keys:
+
+| Protocol / Key | Responsibility |
+| --- | --- |
+| `ResettableContainer` | Auxiliary state reset hook (`onReset()`) invoked when baseline state is reset. |
+| `HistorySuppressionHost` | Temporary suppression of auxiliary history recording (`isHistorySuppressed`, `runWithoutHistory`). |
+| `ManagedResourceScope` | Reactive effects and LIFO-disposed resources (`createEffect`, `manageResource`, `manageStreamSubscription`, `manageTimer`). |
+| `TelemetryEmitter` | Operational telemetry emission and filtering (`emitTelemetry`, `onTelemetry`). |
+| `EventTransitionHost` | Event-driven transition attribution and zone keys (`handleTransition`, `zoneEventKey`, `zoneBlocKey`, `zoneDispatchContextKey`). |
+| `CloseCallbackRegistry` | Internal synchronous close-callback registration (`registerCloseCallback`). |
+| `BlocSignalZoneKeys` | Canonical shared zone keys (`ambientZoneBlocKey`, `ambientZoneDispatchTokenKey`). |
+| `ambientZoneCancellationTokenKey` | Top-level zone key exported from `package:bloc_signals/bloc_signals.dart` for cooperative cancellation in `restartable()` handlers. |
+
+The automated contract test `test/bloc_signals_base_allowlist_test.dart` parses `BlocSignalBase`
+and enforces its exact declared member allowlist (core, deprecated, private, and constructor
+surfaces). Any change to `BlocSignalBase` requires an explicit architectural decision and a
+corresponding allowlist update.
+
 > [!NOTE]
 > **Key Differences for Developers Migrating from Felix BLoC (`package:bloc`)**:
 > - **Named Initial State**: Constructors take required named argument `initialState:` (`: super(initialState: ...)`), NOT positional `super(...)`.

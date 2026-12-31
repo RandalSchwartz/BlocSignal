@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies**: Bump `bloc_signals` constraint from `^1.11.0` to `^1.12.0` (#642).
+
 ## 2.0.1
 
 - **Fix (riverpod)**: Suppress `invalid_use_of_internal_member` on Riverpod 3.5+ `$Notifier` / `$NotifierProvider` adapter base types to preserve 160/160 `pana` / `pub.dev` static analysis score.

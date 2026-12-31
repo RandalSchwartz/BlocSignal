@@ -57,7 +57,7 @@ Add `bloc_signals_riverpod` to your `pubspec.yaml`:
 ```yaml
 dependencies:
   riverpod: ^3.0.0
-  bloc_signals: ^1.11.0
+  bloc_signals: ^1.12.0
   bloc_signals_riverpod: ^2.0.1
 ```
 

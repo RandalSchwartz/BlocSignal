@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Dependencies**: Bump `bloc_signals` constraint from `^1.11.0` to `^1.12.0` (#642).
+
 ## 1.7.0
 
 - **Feat (flutter)**: Add `BlocSignalConsumer.transitionChild` constructor for static child subtree preservation with transition listeners (#504).

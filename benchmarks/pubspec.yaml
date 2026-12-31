@@ -8,7 +8,7 @@ environment:
 dependencies:
   benchmark_harness: ^2.2.2
   bloc: ^8.1.4
-  bloc_signals: ^1.11.0
+  bloc_signals: ^1.12.0
   flutter:
     sdk: flutter
   riverpod: ">=2.5.0 <4.0.0"

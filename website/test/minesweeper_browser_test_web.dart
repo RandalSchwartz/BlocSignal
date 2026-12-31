@@ -47,12 +47,12 @@ void registerPlatformMinesweeperTests() {
         cubit1.toggleFlag(0, 0);
         await Future<void>.microtask(() {});
         expect(web.window.localStorage.getItem(hydratedKey), isNotNull);
-        final savedState = cubit1.stateValue;
+        final savedState = cubit1.value;
         await cubit1.close();
 
         final cubit2 = MinesweeperCubit();
         addTearDown(cubit2.close);
-        expect(cubit2.stateValue, equals(savedState));
+        expect(cubit2.value, equals(savedState));
       },
     );
 
@@ -62,7 +62,7 @@ void registerPlatformMinesweeperTests() {
         final temp = MinesweeperCubit();
         addTearDown(temp.close);
         temp.toggleFlag(1, 1);
-        final legacyState = temp.stateValue;
+        final legacyState = temp.value;
         await temp.close();
 
         web.window.localStorage.removeItem(hydratedKey);
@@ -73,7 +73,7 @@ void registerPlatformMinesweeperTests() {
 
         final migrated = MinesweeperCubit();
         addTearDown(migrated.close);
-        expect(migrated.stateValue, equals(legacyState));
+        expect(migrated.value, equals(legacyState));
         expect(web.window.localStorage.getItem(legacyKey), isNull);
         expect(web.window.localStorage.getItem(hydratedKey), isNotNull);
       },
@@ -88,8 +88,8 @@ void registerPlatformMinesweeperTests() {
         final cubit = MinesweeperCubit();
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.difficulty, equals(Difficulty.beginner));
-        expect(cubit.stateValue.status, equals(GameStatus.initial));
+        expect(cubit.value.difficulty, equals(Difficulty.beginner));
+        expect(cubit.value.status, equals(GameStatus.initial));
       } finally {
         BlocSignalObserver.observer = previousObserver;
       }

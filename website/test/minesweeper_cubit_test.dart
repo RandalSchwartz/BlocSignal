@@ -177,14 +177,14 @@ MinesweeperState _createSampleSavedState({
     seed: seed,
   );
   addTearDown(temp.close);
-  final safe = _findFirstCell(temp.stateValue, (c) => !c.hasMine);
+  final safe = _findFirstCell(temp.value, (c) => !c.hasMine);
   temp.revealCell(safe.$1, safe.$2);
   final flagTarget = _findFirstCell(
-    temp.stateValue,
+    temp.value,
     (c) => !c.isRevealed && !c.isFlagged,
   );
   temp.toggleFlag(flagTarget.$1, flagTarget.$2);
-  return temp.stateValue;
+  return temp.value;
 }
 
 void main() {
@@ -198,18 +198,12 @@ void main() {
       addTearDown(cubit.close);
 
       expect(cubit.storagePrefix, equals(_hydratedStorageKey));
-      expect(cubit.stateValue.difficulty, equals(Difficulty.beginner));
-      expect(cubit.stateValue.status, equals(GameStatus.initial));
-      expect(
-        cubit.stateValue.minesRemaining,
-        equals(Difficulty.beginner.mines),
-      );
-      expect(cubit.stateValue.seed, equals(7));
-      expect(cubit.stateValue.board.length, equals(Difficulty.beginner.rows));
-      expect(
-        cubit.stateValue.board.first.length,
-        equals(Difficulty.beginner.cols),
-      );
+      expect(cubit.value.difficulty, equals(Difficulty.beginner));
+      expect(cubit.value.status, equals(GameStatus.initial));
+      expect(cubit.value.minesRemaining, equals(Difficulty.beginner.mines));
+      expect(cubit.value.seed, equals(7));
+      expect(cubit.value.board.length, equals(Difficulty.beginner.rows));
+      expect(cubit.value.board.first.length, equals(Difficulty.beginner.cols));
     });
 
     test('restores saved board synchronously on Frame 1 from MemoryHydratedStorage', () {
@@ -224,7 +218,7 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue, equals(saved));
+      expect(cubit.value, equals(saved));
       expect(storage.writeCount, equals(writesBeforeBoot));
     });
   });
@@ -240,13 +234,10 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        final safe = _findFirstCell(cubit.stateValue, (c) => !c.hasMine);
+        final safe = _findFirstCell(cubit.value, (c) => !c.hasMine);
         cubit.revealCell(safe.$1, safe.$2);
         await Future<void>.microtask(() {});
-        expect(
-          storage.read(_hydratedStorageKey),
-          equals(cubit.stateValue.toJson()),
-        );
+        expect(storage.read(_hydratedStorageKey), equals(cubit.value.toJson()));
         final writesAfterReveal = storage.writeCount;
         expect(writesAfterReveal, equals(1));
 
@@ -256,15 +247,12 @@ void main() {
         expect(storage.writeCount, equals(writesAfterReveal));
 
         final flagTarget = _findFirstCell(
-          cubit.stateValue,
+          cubit.value,
           (c) => !c.isRevealed && !c.isFlagged,
         );
         cubit.toggleFlag(flagTarget.$1, flagTarget.$2);
         await Future<void>.microtask(() {});
-        expect(
-          storage.read(_hydratedStorageKey),
-          equals(cubit.stateValue.toJson()),
-        );
+        expect(storage.read(_hydratedStorageKey), equals(cubit.value.toJson()));
         expect(storage.writeCount, equals(writesAfterReveal + 1));
 
         // Trying to flag a revealed cell is a no-op.
@@ -276,12 +264,9 @@ void main() {
         // resetGame persists the new board.
         cubit.resetGame(difficulty: Difficulty.intermediate, seed: 77);
         await Future<void>.microtask(() {});
-        expect(cubit.stateValue.difficulty, equals(Difficulty.intermediate));
-        expect(cubit.stateValue.seed, equals(77));
-        expect(
-          storage.read(_hydratedStorageKey),
-          equals(cubit.stateValue.toJson()),
-        );
+        expect(cubit.value.difficulty, equals(Difficulty.intermediate));
+        expect(cubit.value.seed, equals(77));
+        expect(storage.read(_hydratedStorageKey), equals(cubit.value.toJson()));
         final writesAfterReset = storage.writeCount;
         expect(writesAfterReset, equals(writesAfterFlag + 1));
 
@@ -289,12 +274,9 @@ void main() {
         final code = base64Url.encode(utf8.encode('Beginner:555'));
         expect(cubit.loadPasscode(code), isTrue);
         await Future<void>.microtask(() {});
-        expect(cubit.stateValue.difficulty, equals(Difficulty.beginner));
-        expect(cubit.stateValue.seed, equals(555));
-        expect(
-          storage.read(_hydratedStorageKey),
-          equals(cubit.stateValue.toJson()),
-        );
+        expect(cubit.value.difficulty, equals(Difficulty.beginner));
+        expect(cubit.value.seed, equals(555));
+        expect(storage.read(_hydratedStorageKey), equals(cubit.value.toJson()));
         expect(storage.writeCount, equals(writesAfterReset + 1));
       },
     );
@@ -327,9 +309,9 @@ void main() {
         seed: 42,
       );
       addTearDown(cubit.close);
-      final initial = cubit.stateValue;
+      final initial = cubit.value;
 
-      final safe = _findFirstCell(cubit.stateValue, (c) => !c.hasMine);
+      final safe = _findFirstCell(cubit.value, (c) => !c.hasMine);
       cubit.revealCell(safe.$1, safe.$2);
       await Future<void>.microtask(() {});
       expect(storage.read(_hydratedStorageKey), isNotNull);
@@ -339,7 +321,7 @@ void main() {
       expect(storage.read(_hydratedStorageKey), isNull);
       expect(storage.deleteCount, equals(1));
       expect(storage.writeCount, equals(writesBeforeClear));
-      expect(cubit.stateValue, equals(initial));
+      expect(cubit.value, equals(initial));
     });
   });
 
@@ -357,7 +339,7 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue, equals(saved));
+      expect(cubit.value, equals(saved));
       expect(bridge.storage.containsKey(_legacyKey), isFalse);
       expect(bridge.storage.containsKey(_prefixedHydratedKey), isTrue);
       expect(
@@ -381,7 +363,7 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue, equals(currentState));
+      expect(cubit.value, equals(currentState));
       expect(
         jsonDecode(bridge.storage[_prefixedHydratedKey]!),
         equals(currentState.toJson()),
@@ -400,8 +382,8 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.status, equals(GameStatus.initial));
-      expect(cubit.stateValue.seed, equals(99));
+      expect(cubit.value.status, equals(GameStatus.initial));
+      expect(cubit.value.seed, equals(99));
       expect(bridge.storage.containsKey(_prefixedHydratedKey), isFalse);
     });
 
@@ -460,8 +442,8 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.status, equals(GameStatus.initial));
-      expect(cubit.stateValue.seed, equals(44));
+      expect(cubit.value.status, equals(GameStatus.initial));
+      expect(cubit.value.seed, equals(44));
       expect(bridge.storage.containsKey(_prefixedHydratedKey), isFalse);
       expect(bridge.storage.containsKey(_legacyKey), isTrue);
     });
@@ -477,7 +459,7 @@ void main() {
           seed: 71,
         );
         addTearDown(cubitReadFail.close);
-        expect(cubitReadFail.stateValue.seed, equals(71));
+        expect(cubitReadFail.value.seed, equals(71));
 
         final saved = _createSampleSavedState(seed: 72);
         final removeFailBridge = _FakeWebStorageBridge()
@@ -492,7 +474,7 @@ void main() {
           seed: 1,
         );
         addTearDown(cubitRemoveFail.close);
-        expect(cubitRemoveFail.stateValue, equals(saved));
+        expect(cubitRemoveFail.value, equals(saved));
         expect(
           removeFailBridge.storage.containsKey(_prefixedHydratedKey),
           isTrue,
@@ -579,8 +561,8 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.status, equals(GameStatus.initial));
-        expect(cubit.stateValue.seed, equals(12));
+        expect(cubit.value.status, equals(GameStatus.initial));
+        expect(cubit.value.seed, equals(12));
       } finally {
         BlocSignalObserver.observer = previousObserver;
       }
@@ -605,8 +587,8 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.status, equals(GameStatus.initial));
-        expect(cubit.stateValue.seed, equals(12));
+        expect(cubit.value.status, equals(GameStatus.initial));
+        expect(cubit.value.seed, equals(12));
       } finally {
         BlocSignalObserver.observer = previousObserver;
       }
@@ -624,18 +606,18 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.status, equals(GameStatus.initial));
-        expect(cubit.stateValue.seed, equals(5));
+        expect(cubit.value.status, equals(GameStatus.initial));
+        expect(cubit.value.seed, equals(5));
         expect(
           observer.errors.map((e) => e.toString()),
           contains(contains('storage read failed')),
         );
 
         final errorsAfterRead = observer.errors.length;
-        final safe = _findFirstCell(cubit.stateValue, (c) => !c.hasMine);
+        final safe = _findFirstCell(cubit.value, (c) => !c.hasMine);
         cubit.revealCell(safe.$1, safe.$2);
         await Future<void>.microtask(() {});
-        expect(cubit.stateValue.status, isNot(equals(GameStatus.initial)));
+        expect(cubit.value.status, isNot(equals(GameStatus.initial)));
         expect(observer.errors.length, greaterThan(errorsAfterRead));
         expect(
           observer.errors.sublist(errorsAfterRead).map((e) => e.toString()),
@@ -644,7 +626,7 @@ void main() {
 
         final errorsBeforeClear = observer.errors.length;
         await cubit.clear();
-        expect(cubit.stateValue.status, equals(GameStatus.initial));
+        expect(cubit.value.status, equals(GameStatus.initial));
         expect(observer.errors.length, greaterThan(errorsBeforeClear));
         expect(
           observer.errors.sublist(errorsBeforeClear).map((e) => e.toString()),
@@ -673,8 +655,8 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.status, equals(GameStatus.initial));
-        expect(cubit.stateValue.seed, equals(6));
+        expect(cubit.value.status, equals(GameStatus.initial));
+        expect(cubit.value.seed, equals(6));
         expect(bridge.storage.containsKey(_legacyKey), isTrue);
         expect(bridge.removeCount, equals(0));
         expect(
@@ -699,8 +681,8 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.status, equals(GameStatus.initial));
-        expect(cubit.stateValue.seed, equals(33));
+        expect(cubit.value.status, equals(GameStatus.initial));
+        expect(cubit.value.seed, equals(33));
       } finally {
         BlocSignalObserver.observer = previousObserver;
       }
@@ -795,7 +777,7 @@ void main() {
         storage: storage,
         seed: 42,
       );
-      final stateAtClose = cubit.stateValue;
+      final stateAtClose = cubit.value;
       final writesAtClose = storage.writeCount;
 
       await cubit.close();
@@ -814,7 +796,7 @@ void main() {
       expect(cubit.loadPasscode(code), isFalse);
 
       await Future<void>.microtask(() {});
-      expect(cubit.stateValue, equals(stateAtClose));
+      expect(cubit.value, equals(stateAtClose));
       expect(storage.writeCount, equals(writesAtClose));
     });
 
@@ -874,30 +856,30 @@ void main() {
       }
 
       // _generateNewGame
-      expectUnmodifiable(cubit.stateValue);
+      expectUnmodifiable(cubit.value);
 
       // MinesweeperState.tryFromJson
-      final hydrated = MinesweeperState.tryFromJson(cubit.stateValue.toJson())!;
+      final hydrated = MinesweeperState.tryFromJson(cubit.value.toJson())!;
       expectUnmodifiable(hydrated);
 
       // revealCell
-      final safe = _findFirstCell(cubit.stateValue, (c) => !c.hasMine);
+      final safe = _findFirstCell(cubit.value, (c) => !c.hasMine);
       cubit.revealCell(safe.$1, safe.$2);
-      expectUnmodifiable(cubit.stateValue);
+      expectUnmodifiable(cubit.value);
 
       // toggleFlag
       final flagTarget = _findFirstCell(
-        cubit.stateValue,
+        cubit.value,
         (c) => !c.isRevealed && !c.isFlagged,
       );
       cubit.toggleFlag(flagTarget.$1, flagTarget.$2);
-      expectUnmodifiable(cubit.stateValue);
+      expectUnmodifiable(cubit.value);
 
       // copyWith freezes caller-supplied mutable board and rows.
-      final mutableBoard = cubit.stateValue.board
+      final mutableBoard = cubit.value.board
           .map((row) => row.toList())
           .toList();
-      final copied = cubit.stateValue.copyWith(board: mutableBoard);
+      final copied = cubit.value.copyWith(board: mutableBoard);
       expectUnmodifiable(copied);
     });
   });
@@ -913,17 +895,14 @@ void main() {
 
       // Reveal a numbered cell next to a mine, flag its adjacent mines, then chord.
       final numbered = _findFirstCell(
-        cubit.stateValue,
+        cubit.value,
         (c) => !c.hasMine && c.adjacentMines > 0,
       );
       cubit.revealCell(numbered.$1, numbered.$2);
-      expect(
-        cubit.stateValue.board[numbered.$1][numbered.$2].isRevealed,
-        isTrue,
-      );
-      expect(cubit.stateValue.status, equals(GameStatus.playing));
+      expect(cubit.value.board[numbered.$1][numbered.$2].isRevealed, isTrue);
+      expect(cubit.value.status, equals(GameStatus.playing));
 
-      final initialMinesRemaining = cubit.stateValue.minesRemaining;
+      final initialMinesRemaining = cubit.value.minesRemaining;
       var flaggedNeighbors = 0;
       for (var dr = -1; dr <= 1; dr++) {
         for (var dc = -1; dc <= 1; dc++) {
@@ -934,14 +913,14 @@ void main() {
               nr < Difficulty.beginner.rows &&
               nc >= 0 &&
               nc < Difficulty.beginner.cols &&
-              cubit.stateValue.board[nr][nc].hasMine) {
+              cubit.value.board[nr][nc].hasMine) {
             cubit.toggleFlag(nr, nc);
             flaggedNeighbors++;
           }
         }
       }
       expect(
-        cubit.stateValue.minesRemaining,
+        cubit.value.minesRemaining,
         equals(initialMinesRemaining - flaggedNeighbors),
       );
 
@@ -956,8 +935,8 @@ void main() {
               nr < Difficulty.beginner.rows &&
               nc >= 0 &&
               nc < Difficulty.beginner.cols &&
-              !cubit.stateValue.board[nr][nc].hasMine) {
-            expect(cubit.stateValue.board[nr][nc].isRevealed, isTrue);
+              !cubit.value.board[nr][nc].hasMine) {
+            expect(cubit.value.board[nr][nc].isRevealed, isTrue);
           }
         }
       }
@@ -968,8 +947,8 @@ void main() {
       expect(cubit.loadPasscode('!!!invalid!!!'), isFalse);
       expect(cubit.loadPasscode(base64Url.encode(utf8.encode('bad'))), isFalse);
       expect(cubit.loadPasscode(code), isTrue);
-      expect(cubit.stateValue.difficulty, equals(Difficulty.beginner));
-      expect(cubit.stateValue.seed, equals(42));
+      expect(cubit.value.difficulty, equals(Difficulty.beginner));
+      expect(cubit.value.seed, equals(42));
     });
   });
 

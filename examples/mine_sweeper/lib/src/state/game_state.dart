@@ -80,7 +80,7 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
   /// Automatically resumes the timer ticker if a game state was hydrated in
   /// [GameStatus.playing] with elapsed time.
   GameBlocSignal() : super(initialState: MineSweeperState.initial()) {
-    if (stateValue.status == GameStatus.playing && stateValue.timer > 0) {
+    if (value.status == GameStatus.playing && value.timer > 0) {
       _startTimer();
     }
   }
@@ -137,39 +137,39 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
     _stopTimer();
     emit(
       MineSweeperState.initial(
-        difficulty: newDifficulty ?? stateValue.difficulty,
+        difficulty: newDifficulty ?? value.difficulty,
       ),
     );
   }
 
   void _tickTimer() {
-    if (stateValue.status == GameStatus.playing) {
-      emit(stateValue.copyWith(timer: stateValue.timer + 1));
+    if (value.status == GameStatus.playing) {
+      emit(value.copyWith(timer: value.timer + 1));
     } else {
       _stopTimer();
     }
   }
 
   void _handleFirstClick(int row, int col) {
-    final difficulty = stateValue.difficulty;
+    final difficulty = value.difficulty;
     final grid = _createEmptyGrid(difficulty);
 
     _placeMines(grid, difficulty, row, col);
     _calculateAdjacentMines(grid, difficulty);
 
-    emit(stateValue.copyWith(grid: grid, status: GameStatus.playing));
+    emit(value.copyWith(grid: grid, status: GameStatus.playing));
     _startTimer();
 
     _uncoverCell(row, col);
   }
 
   void _uncoverCell(int row, int col) {
-    final grid = _deepCopyGrid(stateValue.grid);
+    final grid = _deepCopyGrid(value.grid);
     final cell = grid[row][col];
 
     // Chording support: clicking an uncovered cell with adjacent mines
     if (!cell.isCovered && cell.adjacentMines > 0) {
-      final difficulty = stateValue.difficulty;
+      final difficulty = value.difficulty;
       var flaggedCount = 0;
       for (var i = -1; i <= 1; i++) {
         for (var j = -1; j <= 1; j++) {
@@ -206,7 +206,7 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
         if (hitMine) {
           _revealAllMines(grid);
           _stopTimer();
-          emit(stateValue.copyWith(grid: grid, status: GameStatus.lost));
+          emit(value.copyWith(grid: grid, status: GameStatus.lost));
           return;
         }
 
@@ -215,9 +215,9 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
           _stopTimer();
         }
         emit(
-          stateValue.copyWith(
+          value.copyWith(
             grid: grid,
-            status: isWon ? GameStatus.won : stateValue.status,
+            status: isWon ? GameStatus.won : value.status,
           ),
         );
       }
@@ -233,7 +233,7 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
     if (cell.isMine) {
       _revealAllMines(grid);
       _stopTimer();
-      emit(stateValue.copyWith(grid: grid, status: GameStatus.lost));
+      emit(value.copyWith(grid: grid, status: GameStatus.lost));
       return;
     }
 
@@ -246,20 +246,20 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
       _stopTimer();
     }
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         grid: grid,
-        status: isWon ? GameStatus.won : stateValue.status,
+        status: isWon ? GameStatus.won : value.status,
       ),
     );
   }
 
   void _toggleFlag(int row, int col) {
-    final grid = _deepCopyGrid(stateValue.grid);
+    final grid = _deepCopyGrid(value.grid);
     final cell = grid[row][col];
 
     if (cell.isCovered) {
       grid[row][col] = cell.copyWith(isFlagged: !cell.isFlagged);
-      emit(stateValue.copyWith(grid: grid));
+      emit(value.copyWith(grid: grid));
     }
   }
 
@@ -331,7 +331,7 @@ class GameBlocSignal extends HydratedBlocSignal<GameEvent, MineSweeperState> {
   }
 
   void _floodFillUncover(List<List<Cell>> grid, int row, int col) {
-    final difficulty = stateValue.difficulty;
+    final difficulty = value.difficulty;
     final queue = [
       [row, col],
     ];

@@ -19,7 +19,7 @@ void main() {
     });
 
     test('initial state and computed properties work', () {
-      expect(bloc.stateValue.items.length, equals(2));
+      expect(bloc.value.items.length, equals(2));
       expect(bloc.selectedCount.value, equals(0));
       expect(bloc.isAllSelected.value, isFalse);
     });
@@ -39,8 +39,8 @@ void main() {
     test('BatchDeleted removes selected items', () {
       bloc.add(const ItemToggled('1'));
       bloc.add(const BatchDeleted());
-      expect(bloc.stateValue.items.length, equals(1));
-      expect(bloc.stateValue.items.first.id, equals('2'));
+      expect(bloc.value.items.length, equals(1));
+      expect(bloc.value.items.first.id, equals('2'));
     });
   });
 

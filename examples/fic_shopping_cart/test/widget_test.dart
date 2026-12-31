@@ -127,5 +127,5 @@ void main() {
 class _ReactiveSelectReplayCubit extends ReplayCubit<int> {
   _ReactiveSelectReplayCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }

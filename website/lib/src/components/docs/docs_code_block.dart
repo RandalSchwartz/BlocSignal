@@ -68,7 +68,7 @@ class _DocsCodeBlockState() extends State<DocsCodeBlock> {
 
     var globalVersion = '3.13';
     try {
-      globalVersion = context.read<DocsCubit>().stateValue.selectedDartVersion;
+      globalVersion = context.read<DocsCubit>().value.selectedDartVersion;
       // Intentional fallback when DocsCubit is not mounted in the tree.
       // ignore: avoid_catching_errors
     } on StateError catch (_) {}

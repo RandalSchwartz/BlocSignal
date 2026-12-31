@@ -63,7 +63,7 @@ import 'dart:async';
 import 'package:bloc_signals_genui/bloc_signals_genui.dart';
 
 void main() async {
-  // 1. Instantiate the surface bloc (defaults to MinimalCatalog)
+  // 1. Instantiate the surface bloc (defaults to StandardCatalog)
   final bloc = A2uiSurfaceBloc();
 
   // 2. Reactively observe state transitions

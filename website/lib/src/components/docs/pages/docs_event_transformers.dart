@@ -79,13 +79,13 @@ class const DocsEventTransformersPage({super.key}) extends StatelessComponent {
           dart313Code: '''
 on<FetchNotification>((event, emit) async {
   final item = await api.fetch(event.id);
-  emit([...stateValue, item]);
+  emit([...value, item]);
 }, transformer: concurrent());
 ''',
           dart35Code: '''
 on<FetchNotification>((event, emit) async {
   final item = await _api.fetch(event.id);
-  emit([...stateValue, item]);
+  emit([...value, item]);
 }, transformer: concurrent());
 ''',
         ),
@@ -106,10 +106,10 @@ on<FetchNotification>((event, emit) async {
           dart313Code: '''
 // Drops duplicate scroll triggers while a page fetch is active
 on<PostsFetched>((event, emit) async {
-  if (stateValue.hasReachedMax) return;
-  final newPosts = await api.fetchPosts(startIndex: stateValue.posts.length);
-  emit(stateValue.copyWith(
-    posts: [...stateValue.posts, ...newPosts],
+  if (value.hasReachedMax) return;
+  final newPosts = await api.fetchPosts(startIndex: value.posts.length);
+  emit(value.copyWith(
+    posts: [...value.posts, ...newPosts],
     hasReachedMax: newPosts.isEmpty,
   ));
 }, transformer: droppable());
@@ -117,10 +117,10 @@ on<PostsFetched>((event, emit) async {
           dart35Code: '''
 // Drops duplicate scroll triggers while a page fetch is active
 on<PostsFetched>((event, emit) async {
-  if (stateValue.hasReachedMax) return;
-  final newPosts = await _api.fetchPosts(startIndex: stateValue.posts.length);
-  emit(stateValue.copyWith(
-    posts: [...stateValue.posts, ...newPosts],
+  if (value.hasReachedMax) return;
+  final newPosts = await _api.fetchPosts(startIndex: value.posts.length);
+  emit(value.copyWith(
+    posts: [...value.posts, ...newPosts],
     hasReachedMax: newPosts.isEmpty,
   ));
 }, transformer: droppable());
@@ -481,7 +481,7 @@ EventTransformer<E, S> circuitBreaker<E, S>({
           const Component.text(
             '. This unlocks typed access to current state (',
           ),
-          const code([Component.text('bloc.stateValue')]),
+          const code([Component.text('bloc.value')]),
           const Component.text(
             '), operational telemetry, and distributed tracing without awkward closure capturing.',
           ),

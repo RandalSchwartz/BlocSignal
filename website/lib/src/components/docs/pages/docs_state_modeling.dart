@@ -148,9 +148,9 @@ class PaginationCubit() extends CubitSignal<PaginationState> {
 
   void nextPage() {
     emit((
-      page: stateValue.page + 1,
-      pageSize: stateValue.pageSize,
-      hasMore: stateValue.hasMore,
+      page: value.page + 1,
+      pageSize: value.pageSize,
+      hasMore: value.hasMore,
     ));
   }
 }''',
@@ -163,9 +163,9 @@ class PaginationCubit extends CubitSignal<PaginationState> {
 
   void nextPage() {
     emit((
-      page: stateValue.page + 1,
-      pageSize: stateValue.pageSize,
-      hasMore: stateValue.hasMore,
+      page: value.page + 1,
+      pageSize: value.pageSize,
+      hasMore: value.hasMore,
     ));
   }
 }''',
@@ -189,8 +189,8 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 class TodoCubit() extends CubitSignal<IList<String>> {
   this : super(initialState: const IList.empty());
 
-  void addTodo(String item) => emit(stateValue.add(item));
-  void removeTodo(int index) => emit(stateValue.removeAt(index));
+  void addTodo(String item) => emit(value.add(item));
+  void removeTodo(int index) => emit(value.removeAt(index));
 }''',
           dart35Code: '''
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -199,11 +199,11 @@ class TodoCubit extends CubitSignal<IList<String>> {
   TodoCubit() : super(initialState: const IList.empty());
 
   void addTodo(String item) {
-    emit(stateValue.add(item));
+    emit(value.add(item));
   }
 
   void removeTodo(int index) {
-    emit(stateValue.removeAt(index));
+    emit(value.removeAt(index));
   }
 }''',
         ),
@@ -283,7 +283,7 @@ class CaseInsensitiveCubit extends CubitSignal<String> {
           Component.text(
             'You do not need an external state-machine package to build a strict Finite State Machine (FSM) in BlocSignal. '
             'Register a single root event handler (on<GameEvent>) that delegates to a pure static reducer switching on the '
-            'record tuple (stateValue, event). Because both GameState and GameEvent are sealed classes, the Dart compiler '
+            'record tuple (value, event). Because both GameState and GameEvent are sealed classes, the Dart compiler '
             'enforces total exhaustiveness across the entire (State, Event) transition matrix at compile time with zero extra dependencies.',
           ),
         ]),
@@ -346,7 +346,7 @@ final class const GamePaused(final int score) extends GameState {
 class GameBloc() extends BlocSignal<GameEvent, GameState> {
   this : super(initialState: const GameIdle()) {
     on<GameEvent>((event, emit) {
-      emit(reduce(stateValue, event));
+      emit(reduce(value, event));
     });
   }
 
@@ -438,7 +438,7 @@ final class GamePaused extends GameState {
 class GameBloc extends BlocSignal<GameEvent, GameState> {
   GameBloc() : super(initialState: const GameIdle()) {
     on<GameEvent>((event, emit) {
-      emit(reduce(stateValue, event));
+      emit(reduce(value, event));
     });
   }
 

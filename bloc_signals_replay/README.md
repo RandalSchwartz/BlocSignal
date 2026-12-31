@@ -34,7 +34,7 @@ The `BlocSignal` monorepo consists of 14 modular packages:
 
 `bloc_signals_replay` brings automatic undo and redo state management capabilities to `BlocSignal` and `CubitSignal`, mirroring Felix Angelov's `replay_bloc` package architecture.
 
-- **`ReplayMixin` / `ReplayCubit` / `ReplayCubitMixin`**: Undo and redo stack support for `BlocSignalBase` and method-driven `CubitSignal` containers.
+- **`ReplayMixin` / `ReplayCubit`**: Undo and redo stack support for `BlocSignalBase` and method-driven `CubitSignal` containers.
 - **`ReplayBloc` / `ReplayBlocMixin`**: Undo and redo stack support for event-driven `BlocSignal` containers, with synthetic `_Undo` and `_Redo` transition tracing.
 - **`_ChangeStack`**: Configurable history limits and `shouldReplay` state filtering.
 
@@ -62,7 +62,7 @@ import 'package:bloc_signals_replay/bloc_signals_replay.dart';
 class CounterCubit extends ReplayCubit<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 void main() {
@@ -95,7 +95,7 @@ final class Increment extends CounterEvent {
 
 class CounterBloc extends ReplayBloc<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<Increment>((event, emit) => emit(stateValue + 1));
+    on<Increment>((event, emit) => emit(value + 1));
   }
 }
 
@@ -136,7 +136,7 @@ class BoundedCubit extends ReplayCubit<int> {
 
 Because `ReplayMixin` retains historical state instances in memory to power `undo()` and `redo()`, take the following precautions when managing large or sensitive state:
 
-- **Bound History Depth (`limit`)**: Pass `limit:` (or `maxHistoryLength:`) in the constructor or assign `limit` at runtime to cap retained states. Set `limit = 0` during sensitive flows (for example password entry, authentication tokens, or personally identifiable information) to clear existing history and disable recording.
+- **Bound History Depth (`limit`)**: Pass `limit:` in the constructor (or the `maxHistoryLength:` fallback alias) or assign `limit` at runtime to cap retained states. Set `limit = 0` during sensitive flows (for example password entry, authentication tokens, or personally identifiable information) to clear existing history and disable recording.
 - **Clear at Session Boundaries (`clearHistory()`)**: Call `clearHistory()` explicitly at logout or session boundaries to immediately release retained state references. When composed with `HydratedMixin`, calling `await clear()` automatically invokes `onReset()` and clears the replay stack in both mixin composition orders.
-- **Reactive `canUndo` & `canRedo`**: `canUndo`, `canRedo`, `canUndoSignal`, and `canRedoSignal` are backed by reactive `Computed<bool>` signals (`autoDispose: false`) and update atomically with `stateValue` inside `batch()`, so `context.select((c) => c.canUndo)`, `Watch`, `computed()`, and `effect()` rebuild automatically. If `shouldReplay` depends on non-signal mutable fields, call `@protected refreshReplayability()` whenever those external conditions change.
+- **Reactive `canUndo` & `canRedo`**: `canUndo`, `canRedo`, `canUndoSignal`, and `canRedoSignal` are backed by reactive `Computed<bool>` signals (`autoDispose: false`) and update atomically with `value` inside `batch()`, so `context.select((c) => c.canUndo)`, `Watch`, `computed()`, and `effect()` rebuild automatically. If `shouldReplay` depends on non-signal mutable fields, call `@protected refreshReplayability()` whenever those external conditions change.
 - **Automatic Cleanup on Disposal (`close()`)**: Calling `close()` automatically invokes `clearHistory()`, releasing all retained state references and resetting `canUndo` and `canRedo` to `false`.

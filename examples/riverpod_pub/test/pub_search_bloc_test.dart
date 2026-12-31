@@ -15,22 +15,22 @@ void main() {
     });
 
     test('initial state is PubSearchInitial', () {
-      expect(bloc.stateValue, isA<PubSearchInitial>());
+      expect(bloc.value, isA<PubSearchInitial>());
     });
 
     test('SearchQueryChanged empty string emits PubSearchInitial', () async {
       bloc.add(const SearchQueryChanged(''));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(bloc.stateValue, isA<PubSearchInitial>());
+      expect(bloc.value, isA<PubSearchInitial>());
     });
 
     test('SearchQueryChanged non-empty emits loading then success', () async {
       bloc.add(const SearchQueryChanged('signal'));
-      expect(bloc.stateValue, isA<PubSearchLoading>());
+      expect(bloc.value, isA<PubSearchLoading>());
 
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      expect(bloc.stateValue, isA<PubSearchSuccess>());
-      final successState = bloc.stateValue as PubSearchSuccess;
+      expect(bloc.value, isA<PubSearchSuccess>());
+      final successState = bloc.value as PubSearchSuccess;
       expect(
         successState.packages.any((p) => p.name.contains('signal')),
         isTrue,

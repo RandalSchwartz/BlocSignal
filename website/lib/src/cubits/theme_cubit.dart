@@ -82,7 +82,7 @@ class ThemeCubit._(final ThemeBrowserBridge _browser, HydratedStorage storage)
         ),
         storage: storage,
       ) {
-    _safeApplyTheme(stateValue.resolvedTheme);
+    _safeApplyTheme(value.resolvedTheme);
     _safeRegisterListener();
   }
 
@@ -129,9 +129,9 @@ class ThemeCubit._(final ThemeBrowserBridge _browser, HydratedStorage storage)
   /// - OS light: `system (light)` -> `dark` -> `light` -> `system (light)`
   ThemePreference nextPreference() {
     final systemTheme = _resolveSystemTheme(_browser);
-    return switch (stateValue.preference) {
+    return switch (value.preference) {
       ThemePreference.system =>
-        stateValue.resolvedTheme == ResolvedTheme.dark
+        value.resolvedTheme == ResolvedTheme.dark
             ? ThemePreference.light
             : ThemePreference.dark,
       ThemePreference.light =>
@@ -169,10 +169,10 @@ class ThemeCubit._(final ThemeBrowserBridge _browser, HydratedStorage storage)
 
   void _onSystemThemeChanged(bool prefersDark) {
     if (isClosed) return;
-    if (stateValue.preference != ThemePreference.system) return;
+    if (value.preference != ThemePreference.system) return;
     final resolved = prefersDark ? ResolvedTheme.dark : ResolvedTheme.light;
-    if (stateValue.resolvedTheme == resolved) return;
-    emit(stateValue.copyWith(resolvedTheme: resolved));
+    if (value.resolvedTheme == resolved) return;
+    emit(value.copyWith(resolvedTheme: resolved));
     _safeApplyTheme(resolved);
   }
 

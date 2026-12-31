@@ -17,7 +17,7 @@ class TodosCubit extends CubitSignal<List<Todo>> {
     // Derived signal: Filtered list of todos based on current [filter] and state.
     filteredTodos = computed(() {
       final currentFilter = filter.value;
-      final currentTodos = stateValue;
+      final currentTodos = value;
 
       return switch (currentFilter) {
         TodoFilter.all => currentTodos,
@@ -30,12 +30,12 @@ class TodosCubit extends CubitSignal<List<Todo>> {
 
     // Derived signal: Number of uncompleted todos.
     uncompletedCount = computed(() {
-      return stateValue.where((todo) => !todo.completed).length;
+      return value.where((todo) => !todo.completed).length;
     });
 
     // Derived signal: Number of completed todos.
     completedCount = computed(() {
-      return stateValue.where((todo) => todo.completed).length;
+      return value.where((todo) => todo.completed).length;
     });
   }
 
@@ -58,13 +58,13 @@ class TodosCubit extends CubitSignal<List<Todo>> {
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       description: description.trim(),
     );
-    emit([...stateValue, newTodo]);
+    emit([...value, newTodo]);
   }
 
   /// Toggles the completion status of the todo with [id].
   void toggle(String id) {
     emit([
-      for (final todo in stateValue)
+      for (final todo in value)
         if (todo.id == id) todo.copyWith(completed: !todo.completed) else todo,
     ]);
   }
@@ -72,14 +72,14 @@ class TodosCubit extends CubitSignal<List<Todo>> {
   /// Edits the description of the todo with [id].
   void edit({required String id, required String description}) {
     emit([
-      for (final todo in stateValue)
+      for (final todo in value)
         if (todo.id == id) todo.copyWith(description: description) else todo,
     ]);
   }
 
   /// Removes the todo with [id].
   void remove(String id) {
-    emit(stateValue.where((todo) => todo.id != id).toList());
+    emit(value.where((todo) => todo.id != id).toList());
   }
 
   /// Changes the active display [TodoFilter].
@@ -91,14 +91,14 @@ class TodosCubit extends CubitSignal<List<Todo>> {
 
   /// Clears all completed todos.
   void clearCompleted() {
-    emit(stateValue.where((todo) => !todo.completed).toList());
+    emit(value.where((todo) => !todo.completed).toList());
   }
 
   /// Toggles completion status for all todos.
   void toggleAll() {
-    final allCompleted = stateValue.every((todo) => todo.completed);
+    final allCompleted = value.every((todo) => todo.completed);
     emit([
-      for (final todo in stateValue) todo.copyWith(completed: !allCompleted),
+      for (final todo in value) todo.copyWith(completed: !allCompleted),
     ]);
   }
 

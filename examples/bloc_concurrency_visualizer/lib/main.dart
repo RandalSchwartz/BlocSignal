@@ -85,17 +85,17 @@ class SequentialVisualizerBloc extends BaseVisualizerBloc {
     void Function(VisualizerState) emit,
   ) async {
     emit(
-      stateValue.copyWith(
-        activeTasks: [...stateValue.activeTasks, event.id],
+      value.copyWith(
+        activeTasks: [...value.activeTasks, event.id],
       ),
     );
     await Future<void>.delayed(Duration(milliseconds: event.durationMs));
     final updatedActive =
-        stateValue.activeTasks.where((id) => id != event.id).toList();
+        value.activeTasks.where((id) => id != event.id).toList();
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         activeTasks: updatedActive,
-        completedTaskIds: [...stateValue.completedTaskIds, event.id],
+        completedTaskIds: [...value.completedTaskIds, event.id],
       ),
     );
   }
@@ -120,17 +120,17 @@ class DroppableVisualizerBloc extends BaseVisualizerBloc {
     void Function(VisualizerState) emit,
   ) async {
     emit(
-      stateValue.copyWith(
-        activeTasks: [...stateValue.activeTasks, event.id],
+      value.copyWith(
+        activeTasks: [...value.activeTasks, event.id],
       ),
     );
     await Future<void>.delayed(Duration(milliseconds: event.durationMs));
     final updatedActive =
-        stateValue.activeTasks.where((id) => id != event.id).toList();
+        value.activeTasks.where((id) => id != event.id).toList();
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         activeTasks: updatedActive,
-        completedTaskIds: [...stateValue.completedTaskIds, event.id],
+        completedTaskIds: [...value.completedTaskIds, event.id],
       ),
     );
   }
@@ -155,15 +155,15 @@ class RestartableVisualizerBloc extends BaseVisualizerBloc {
     void Function(VisualizerState) emit,
   ) async {
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         activeTasks: [event.id],
       ),
     );
     await Future<void>.delayed(Duration(milliseconds: event.durationMs));
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         activeTasks: [],
-        completedTaskIds: [...stateValue.completedTaskIds, event.id],
+        completedTaskIds: [...value.completedTaskIds, event.id],
       ),
     );
   }

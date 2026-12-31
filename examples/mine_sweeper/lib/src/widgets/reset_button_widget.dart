@@ -12,7 +12,7 @@ class ResetButtonWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = context.select<GameBlocSignal, GameStatus>(
-      (bloc) => bloc.stateValue.status,
+      (bloc) => bloc.value.status,
     );
     final bloc = context.read<GameBlocSignal>();
 

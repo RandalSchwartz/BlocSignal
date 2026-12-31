@@ -102,11 +102,11 @@ void main() {
 
       expect(find.byIcon(Icons.sentiment_satisfied), findsOneWidget);
 
-      bloc.emit(bloc.stateValue.copyWith(status: GameStatus.won));
+      bloc.emit(bloc.value.copyWith(status: GameStatus.won));
       await tester.pump();
       expect(find.byIcon(Icons.sentiment_very_satisfied), findsOneWidget);
 
-      bloc.emit(bloc.stateValue.copyWith(status: GameStatus.lost));
+      bloc.emit(bloc.value.copyWith(status: GameStatus.lost));
       await tester.pump();
       expect(find.byIcon(Icons.sentiment_very_dissatisfied), findsOneWidget);
       await bloc.close();

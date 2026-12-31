@@ -34,8 +34,8 @@ void main() {
       () {
         final bloc = GameBlocSignal()
           ..add(const ResetGameEvent(GameDifficulty.intermediate));
-        expect(bloc.stateValue.difficulty, GameDifficulty.intermediate);
-        expect(bloc.stateValue.status, GameStatus.playing);
+        expect(bloc.value.difficulty, GameDifficulty.intermediate);
+        expect(bloc.value.status, GameStatus.playing);
       },
     );
 
@@ -44,7 +44,7 @@ void main() {
       () {
         final bloc = GameBlocSignal()
           ..add(const ResetGameEvent(GameDifficulty.beginner));
-        final grid = bloc.stateValue.grid;
+        final grid = bloc.value.grid;
 
         expect(grid.length, GameDifficulty.beginner.rows);
         expect(grid[0].length, GameDifficulty.beginner.cols);
@@ -56,11 +56,11 @@ void main() {
       final bloc = GameBlocSignal()
         ..add(const ResetGameEvent(GameDifficulty.expert));
 
-      expect(bloc.stateValue.mineCount, GameDifficulty.expert.mineCount);
-      expect(bloc.stateValue.flagCount, 0);
+      expect(bloc.value.mineCount, GameDifficulty.expert.mineCount);
+      expect(bloc.value.flagCount, 0);
 
       bloc.add(const ToggleFlagEvent(0, 0));
-      expect(bloc.stateValue.flagCount, 1);
+      expect(bloc.value.flagCount, 1);
     });
 
     test('GameBlocSignal reset method works correctly', () {
@@ -68,11 +68,11 @@ void main() {
       bloc.add(const FirstClickEvent(0, 0));
       bloc.add(const ResetGameEvent(GameDifficulty.intermediate));
 
-      expect(bloc.stateValue.difficulty, GameDifficulty.intermediate);
-      expect(bloc.stateValue.grid.length, GameDifficulty.intermediate.rows);
-      expect(bloc.stateValue.flagCount, 0);
-      expect(bloc.stateValue.timer, 0);
-      expect(bloc.stateValue.status, GameStatus.playing);
+      expect(bloc.value.difficulty, GameDifficulty.intermediate);
+      expect(bloc.value.grid.length, GameDifficulty.intermediate.rows);
+      expect(bloc.value.flagCount, 0);
+      expect(bloc.value.timer, 0);
+      expect(bloc.value.status, GameStatus.playing);
     });
   });
 }

@@ -36,7 +36,7 @@ void main() {
     test('renders surface model with components and forms', () {
       final surface = SurfaceModel<ComponentApi>(
         'test_surf',
-        defaultCatalog: MinimalCatalog(),
+        defaultCatalog: StandardCatalog(),
       );
       surface.componentsModel.addComponent(
         ComponentModel('t1', 'Text', {'text': 'Header', 'variant': 'h1'}),

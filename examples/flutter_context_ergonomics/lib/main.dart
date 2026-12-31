@@ -59,15 +59,15 @@ class CartCubit extends CubitSignal<CartState> {
 
   /// Adds a new [item] to the cart.
   void addItem(CartItem item) {
-    emit(CartState(items: [...stateValue.items, item]));
+    emit(CartState(items: [...value.items, item]));
   }
 
   /// Removes the last added item from the cart, if any.
   void removeLastItem() {
-    if (stateValue.items.isEmpty) return;
+    if (value.items.isEmpty) return;
     emit(
       CartState(
-        items: stateValue.items.sublist(0, stateValue.items.length - 1),
+        items: value.items.sublist(0, value.items.length - 1),
       ),
     );
   }
@@ -112,7 +112,7 @@ class UserCubit extends CubitSignal<UserState> {
 
   /// Toggles between standard member and VIP discount status.
   void toggleVip() {
-    emit(stateValue.copyWith(isVip: !stateValue.isVip));
+    emit(value.copyWith(isVip: !value.isVip));
   }
 }
 

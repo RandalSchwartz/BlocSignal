@@ -409,7 +409,7 @@ class FlightAssistantCubit extends CubitSignal<FlightAssistantState> {
 
     if (!isClosed &&
         !surfaceBloc.isClosed &&
-        surfaceBloc.stateValue is SurfaceStreaming) {
+        surfaceBloc.value is SurfaceStreaming) {
       final settled = Completer<void>();
       final unsubscribe = surfaceBloc.state.subscribe((state) {
         if (state is! SurfaceStreaming && !settled.isCompleted) {
@@ -417,8 +417,7 @@ class FlightAssistantCubit extends CubitSignal<FlightAssistantState> {
         }
       });
       try {
-        if (surfaceBloc.stateValue is SurfaceStreaming &&
-            !settled.isCompleted) {
+        if (surfaceBloc.value is SurfaceStreaming && !settled.isCompleted) {
           await settled.future;
         }
       } finally {
@@ -490,8 +489,8 @@ class FlightAssistantCubit extends CubitSignal<FlightAssistantState> {
     // If the stream errored or terminated before delivering any chunks,
     // prune the optimistic user turn so subsequent retries do not trigger
     // "INVALID_ARGUMENT: Consecutive user turns are not allowed".
-    if (surfaceBloc.stateValue is SurfaceError ||
-        (chunkCount == 0 && surfaceBloc.stateValue is! SurfaceReady)) {
+    if (surfaceBloc.value is SurfaceError ||
+        (chunkCount == 0 && surfaceBloc.value is! SurfaceReady)) {
       emit(
         value.copyWith(
           messages: List<ChatMessage>.from(value.messages)..remove(userMsg),

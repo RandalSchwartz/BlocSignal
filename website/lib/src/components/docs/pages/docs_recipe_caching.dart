@@ -97,7 +97,7 @@ class NewsFeedCubit extends CubitSignal<CacheEntry<List<String>>?> {
   static const Duration cacheTtl = Duration(minutes: 5);
 
   Future<void> loadFeed({bool forceRefresh = false}) async {
-    final current = stateValue;
+    final current = value;
 
     // 1. Serve fresh cache if still valid and not forcing refresh
     if (!forceRefresh && current != null && !current.isExpired(cacheTtl)) {

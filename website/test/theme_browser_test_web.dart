@@ -65,7 +65,7 @@ void registerPlatformThemeTests() {
       addTearDown(cubit1.close);
 
       final root = web.document.documentElement! as web.HTMLElement;
-      final initialResolved = cubit1.stateValue.resolvedTheme.name;
+      final initialResolved = cubit1.value.resolvedTheme.name;
       expect(root.getAttribute('data-theme'), equals(initialResolved));
       expect(
         root.dataset.getProperty('theme'.toJS).dartify(),
@@ -91,8 +91,8 @@ void registerPlatformThemeTests() {
       // Simulate page reload by constructing a fresh production ThemeCubit().
       final cubit2 = ThemeCubit();
       addTearDown(cubit2.close);
-      expect(cubit2.stateValue.preference, equals(ThemePreference.light));
-      expect(cubit2.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit2.value.preference, equals(ThemePreference.light));
+      expect(cubit2.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(root.getAttribute('data-theme'), equals('light'));
 
       // Switch to dark and verify persistence.
@@ -165,11 +165,11 @@ void registerPlatformThemeTests() {
       final cubit = ThemeCubit();
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
+      expect(cubit.value.preference, equals(ThemePreference.system));
       final root = web.document.documentElement!;
       expect(
         root.getAttribute('data-theme'),
-        equals(cubit.stateValue.resolvedTheme.name),
+        equals(cubit.value.resolvedTheme.name),
       );
     });
   });

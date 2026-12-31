@@ -22,10 +22,10 @@ class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
   /// Increments the counter state synchronously.
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 
   /// Decrements the counter state synchronously.
-  void decrement() => emit(stateValue - 1);
+  void decrement() => emit(value - 1);
 }
 
 // =============================================================================
@@ -53,8 +53,8 @@ final class CounterDecremented extends CounterEvent {
 /// or event concurrency transformers (for example `sequential()`, `droppable()`).
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<CounterIncremented>((event, emit) => emit(stateValue + 1));
-    on<CounterDecremented>((event, emit) => emit(stateValue - 1));
+    on<CounterIncremented>((event, emit) => emit(value + 1));
+    on<CounterDecremented>((event, emit) => emit(value - 1));
   }
 }
 

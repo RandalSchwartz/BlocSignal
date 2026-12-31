@@ -209,7 +209,7 @@ blocSignalTest<UserBloc, UserState>(
     const UserLoaded(User(id: 'user-42', name: 'Alice')),
   ],
   verify: (bloc) {
-    expect(bloc.stateValue, isA<UserLoaded>());
+    expect(bloc.value, isA<UserLoaded>());
   },
 );
 ''',
@@ -224,7 +224,7 @@ blocSignalTest<UserBloc, UserState>(
     const UserLoaded(User(id: 'user-42', name: 'Alice')),
   ],
   verify: (UserBloc bloc) {
-    expect(bloc.stateValue, isA<UserLoaded>());
+    expect(bloc.value, isA<UserLoaded>());
   },
 );
 ''',

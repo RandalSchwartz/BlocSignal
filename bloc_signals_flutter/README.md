@@ -276,7 +276,7 @@ Or directly via `BuildContext` (with optional custom `equals:` comparator):
 
 ```dart
 final canSubmit = context.select<FormCubit, bool>(
-  (cubit) => cubit.stateValue.canSubmit,
+  (cubit) => cubit.value.canSubmit,
 );
 
 // Optional lookups that return null instead of throwing BlocSignalProviderNotFoundError:
@@ -314,7 +314,7 @@ final isEven = computed(() => counterSignal.value.isEven);
 > 1. `B`: The `BlocSignalBase` container type (for example `UserCubit` or `CounterBloc`)
 > 2. `R`: The selected return value type (for example `String` or `bool`)
 >
-> The callback receives the **`bloc` instance** directly: `context.select<FormCubit, bool>((cubit) => cubit.stateValue.canSubmit)`.
+> The callback receives the **`bloc` instance** directly: `context.select<FormCubit, bool>((cubit) => cubit.value.canSubmit)`.
 
 ### 6. MultiBlocSignalProvider
 

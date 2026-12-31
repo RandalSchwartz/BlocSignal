@@ -12,7 +12,7 @@ class TimerWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final timer = context.select<GameBlocSignal, int>(
-      (bloc) => bloc.stateValue.timer,
+      (bloc) => bloc.value.timer,
     );
 
     return Container(

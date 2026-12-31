@@ -22,9 +22,9 @@ void main() {
       bloc1.add(const TickTimerEvent());
       bloc1.add(const TickTimerEvent());
 
-      expect(bloc1.stateValue.difficulty, GameDifficulty.intermediate);
-      expect(bloc1.stateValue.timer, 2);
-      expect(bloc1.stateValue.grid[0][0].isFlagged, isTrue);
+      expect(bloc1.value.difficulty, GameDifficulty.intermediate);
+      expect(bloc1.value.timer, 2);
+      expect(bloc1.value.grid[0][0].isFlagged, isTrue);
 
       // Allow serialized async storage writes to drain before simulating restart.
       await pumpEventQueue();
@@ -32,20 +32,20 @@ void main() {
       // Re-instantiate bloc (simulating app restart)
       final bloc2 = GameBlocSignal();
 
-      expect(bloc2.stateValue.difficulty, equals(GameDifficulty.intermediate));
-      expect(bloc2.stateValue.timer, equals(2));
-      expect(bloc2.stateValue.grid[0][0].isFlagged, isTrue);
+      expect(bloc2.value.difficulty, equals(GameDifficulty.intermediate));
+      expect(bloc2.value.timer, equals(2));
+      expect(bloc2.value.grid[0][0].isFlagged, isTrue);
     });
 
     test('State can be cleared via bloc.clear()', () async {
       final bloc1 = GameBlocSignal();
       bloc1.add(const ResetGameEvent(GameDifficulty.expert));
-      expect(bloc1.stateValue.difficulty, GameDifficulty.expert);
+      expect(bloc1.value.difficulty, GameDifficulty.expert);
 
       await bloc1.clear();
 
       final bloc2 = GameBlocSignal();
-      expect(bloc2.stateValue.difficulty, GameDifficulty.beginner);
+      expect(bloc2.value.difficulty, GameDifficulty.beginner);
     });
   });
 }

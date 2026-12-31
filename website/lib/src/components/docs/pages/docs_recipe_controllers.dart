@@ -126,7 +126,7 @@ class _SearchInputWidgetState extends State<SearchInputWidget> {
   void initState() {
     super.initState();
     // Initialize controller with initial cubit value
-    final initialQuery = context.read<SearchCubit>().stateValue.query;
+    final initialQuery = context.read<SearchCubit>().value.query;
     _controller = TextEditingController(text: initialQuery);
   }
 

@@ -15,21 +15,21 @@ void main() {
     });
 
     test('initial state loads all marvel characters', () async {
-      expect(bloc.stateValue, isA<MarvelLoading>());
+      expect(bloc.value, isA<MarvelLoading>());
       await Future<void>.delayed(const Duration(milliseconds: 200));
 
-      expect(bloc.stateValue, isA<MarvelLoaded>());
-      final loadedState = bloc.stateValue as MarvelLoaded;
+      expect(bloc.value, isA<MarvelLoaded>());
+      final loadedState = bloc.value as MarvelLoaded;
       expect(loadedState.characters.length, greaterThan(0));
     });
 
     test('FetchCharacters query filters results', () async {
       bloc.add(const FetchCharacters('Spider'));
-      expect(bloc.stateValue, isA<MarvelLoading>());
+      expect(bloc.value, isA<MarvelLoading>());
 
       await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(bloc.stateValue, isA<MarvelLoaded>());
-      final loadedState = bloc.stateValue as MarvelLoaded;
+      expect(bloc.value, isA<MarvelLoaded>());
+      final loadedState = bloc.value as MarvelLoaded;
       expect(
         loadedState.characters.every((c) => c.name.contains('Spider')),
         isTrue,

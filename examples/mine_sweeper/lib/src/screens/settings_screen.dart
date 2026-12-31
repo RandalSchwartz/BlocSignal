@@ -13,7 +13,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentDifficulty = context.select<GameBlocSignal, GameDifficulty>(
-      (bloc) => bloc.stateValue.difficulty,
+      (bloc) => bloc.value.difficulty,
     );
 
     return Scaffold(

@@ -15,35 +15,35 @@ void main() {
     });
 
     test('initial state is TimerInitial(60)', () {
-      expect(timerBloc.stateValue, isA<TimerInitial>());
-      expect(timerBloc.stateValue.duration, equals(60));
+      expect(timerBloc.value, isA<TimerInitial>());
+      expect(timerBloc.value.duration, equals(60));
     });
 
     test('TimerStarted emits TimerRunInProgress', () {
       timerBloc.add(const TimerStarted(duration: 10));
-      expect(timerBloc.stateValue, isA<TimerRunInProgress>());
-      expect(timerBloc.stateValue.duration, equals(10));
+      expect(timerBloc.value, isA<TimerRunInProgress>());
+      expect(timerBloc.value.duration, equals(10));
     });
 
     test('TimerPaused emits TimerRunPause when in progress', () {
       timerBloc.add(const TimerStarted(duration: 10));
       timerBloc.add(const TimerPaused());
-      expect(timerBloc.stateValue, isA<TimerRunPause>());
-      expect(timerBloc.stateValue.duration, equals(10));
+      expect(timerBloc.value, isA<TimerRunPause>());
+      expect(timerBloc.value.duration, equals(10));
     });
 
     test('TimerResumed emits TimerRunInProgress when paused', () {
       timerBloc.add(const TimerStarted(duration: 10));
       timerBloc.add(const TimerPaused());
       timerBloc.add(const TimerResumed());
-      expect(timerBloc.stateValue, isA<TimerRunInProgress>());
+      expect(timerBloc.value, isA<TimerRunInProgress>());
     });
 
     test('TimerReset resets back to TimerInitial(60)', () {
       timerBloc.add(const TimerStarted(duration: 10));
       timerBloc.add(const TimerReset());
-      expect(timerBloc.stateValue, isA<TimerInitial>());
-      expect(timerBloc.stateValue.duration, equals(60));
+      expect(timerBloc.value, isA<TimerInitial>());
+      expect(timerBloc.value.duration, equals(60));
     });
   });
 

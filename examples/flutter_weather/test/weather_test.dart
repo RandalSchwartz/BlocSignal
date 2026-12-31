@@ -15,15 +15,15 @@ void main() {
     });
 
     test('initial state is WeatherInitial', () {
-      expect(weatherBloc.stateValue, isA<WeatherInitial>());
+      expect(weatherBloc.value, isA<WeatherInitial>());
     });
 
     test('WeatherRequested fetches weather for London', () async {
       weatherBloc.add(const WeatherRequested('London'));
       await Future<void>.delayed(const Duration(milliseconds: 400));
 
-      expect(weatherBloc.stateValue, isA<WeatherSuccess>());
-      final s = weatherBloc.stateValue as WeatherSuccess;
+      expect(weatherBloc.value, isA<WeatherSuccess>());
+      final s = weatherBloc.value as WeatherSuccess;
       expect(s.weather.city, equals('London'));
       expect(s.weather.condition, equals(WeatherCondition.rainy));
     });
@@ -33,7 +33,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 400));
 
       weatherBloc.add(const UnitsToggled());
-      final s = weatherBloc.stateValue as WeatherSuccess;
+      final s = weatherBloc.value as WeatherSuccess;
       expect(s.units, equals(TemperatureUnits.fahrenheit));
     });
   });
@@ -42,10 +42,10 @@ void main() {
     test('updates theme color based on weather condition', () {
       final themeCubit = ThemeCubitSignal();
       themeCubit.updateTheme(WeatherCondition.clear);
-      expect(themeCubit.stateValue, equals(Colors.orange));
+      expect(themeCubit.value, equals(Colors.orange));
 
       themeCubit.updateTheme(WeatherCondition.rainy);
-      expect(themeCubit.stateValue, equals(Colors.indigo));
+      expect(themeCubit.value, equals(Colors.indigo));
     });
   });
 

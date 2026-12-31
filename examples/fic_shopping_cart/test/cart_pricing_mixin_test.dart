@@ -99,7 +99,7 @@ void main() {
       // 10% discount
       cubit.updateState(
         (
-          items: cubit.stateValue.items,
+          items: cubit.value.items,
           promoCode: 'SAVE10',
           isCheckingOut: false,
         ),
@@ -110,7 +110,7 @@ void main() {
       // 50% discount
       cubit.updateState(
         (
-          items: cubit.stateValue.items,
+          items: cubit.value.items,
           promoCode: 'HALF',
           isCheckingOut: false,
         ),
@@ -155,7 +155,7 @@ void main() {
 
       cubit.updateState(
         (
-          items: cubit.stateValue.items,
+          items: cubit.value.items,
           promoCode: '   ',
           isCheckingOut: false,
         ),

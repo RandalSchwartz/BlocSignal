@@ -120,7 +120,7 @@ class CounterNotifier extends _$CounterNotifier {
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }''',
         ),
       ]),
@@ -160,7 +160,7 @@ class CounterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final count = context.select<CounterCubit, int>((c) => c.stateValue);
+    final count = context.select<CounterCubit, int>((c) => c.value);
     return Scaffold(
       body: Center(child: Text('$count')),
       floatingActionButton: FloatingActionButton(
@@ -231,7 +231,7 @@ final counterBlocProvider =
 
 Future<void> consumeRiverpodInsideBloc(ProviderContainer container) async {
   final counterBloc = counterProvider.toBlocSignal(container);
-  print(counterBloc.stateValue); // Read state synchronously
+  print(counterBloc.value); // Read state synchronously
   counterBloc.notifier.increment(); // Mutate Riverpod notifier directly!
   await counterBloc.close();
 }

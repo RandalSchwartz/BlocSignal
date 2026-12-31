@@ -66,7 +66,7 @@ void main() {
       await tester.pump();
 
       // State is optimistically toggled in 0ms!
-      expect(cubit.stateValue.tasks.first.isCompleted, isTrue);
+      expect(cubit.value.tasks.first.isCompleted, isTrue);
 
       // Filter by 'Work'
       await tester.tap(find.text('Work'));

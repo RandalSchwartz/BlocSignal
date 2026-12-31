@@ -16,8 +16,8 @@ final class SetEvent(final int value) extends CounterEvent;
 // Live Counter Bloc
 class LiveCounterBloc() extends BlocSignal<CounterEvent, int> {
   this : super(initialState: 0) {
-    on<IncrementEvent>((event, emit) => emit(stateValue + 1));
-    on<DecrementEvent>((event, emit) => emit(stateValue - 1));
+    on<IncrementEvent>((event, emit) => emit(value + 1));
+    on<DecrementEvent>((event, emit) => emit(value - 1));
     on<ResetEvent>((event, emit) => emit(0));
     on<SetEvent>((event, emit) => emit(event.value));
   }
@@ -84,13 +84,13 @@ class _LiveVisualizerContentState() extends State<_LiveVisualizerContent> {
   void _runBenchmark(BuildContext context) {
     final bloc = context.read<LiveCounterBloc>();
     final sw = Stopwatch()..start();
-    final startVal = bloc.stateValue;
+    final startVal = bloc.value;
     for (var i = 0; i < _benchmarkCount; i++) {
       bloc.add(IncrementEvent());
     }
     sw.stop();
 
-    final endVal = bloc.stateValue;
+    final endVal = bloc.value;
     final elapsedUs = sw.elapsedMicroseconds;
     final elapsedMs = elapsedUs / 1000.0;
     final opsPerSec = elapsedUs > 0

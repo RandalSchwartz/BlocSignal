@@ -150,35 +150,35 @@ class const BreedsState({
 class BreedsCubit(final DogRepository _repo) extends CubitSignal<BreedsState> {
   this : super(initialState: const BreedsState());
 
-  late final availableBreeds = computed(() => stateValue.breeds);
-  late final selectedBreed = computed(() => stateValue.selectedBreed);
-  late final isLoadingBreeds = computed(() => stateValue.isLoadingBreeds);
-  late final isLoadingImages = computed(() => stateValue.isLoadingImages);
-  late final images = computed(() => stateValue.images);
+  late final availableBreeds = computed(() => value.breeds);
+  late final selectedBreed = computed(() => value.selectedBreed);
+  late final isLoadingBreeds = computed(() => value.isLoadingBreeds);
+  late final isLoadingImages = computed(() => value.isLoadingImages);
+  late final images = computed(() => value.images);
 
   Future<void> loadBreeds() async {
-    emit(stateValue.copyWith(isLoadingBreeds: true));
+    emit(value.copyWith(isLoadingBreeds: true));
     try {
       final fetched = await _repo.fetchBreeds();
       if (isClosed) return;
-      emit(stateValue.copyWith(breeds: fetched, isLoadingBreeds: false));
+      emit(value.copyWith(breeds: fetched, isLoadingBreeds: false));
     } on Exception catch (error, stackTrace) {
       if (isClosed) return;
       emitError(error, stackTrace);
-      emit(stateValue.copyWith(isLoadingBreeds: false));
+      emit(value.copyWith(isLoadingBreeds: false));
     }
   }
 
   Future<void> selectBreed(String breed) async {
-    emit(stateValue.copyWith(selectedBreed: breed, isLoadingImages: true));
+    emit(value.copyWith(selectedBreed: breed, isLoadingImages: true));
     try {
       final fetched = await _repo.fetchImages(breed);
-      if (isClosed || stateValue.selectedBreed != breed) return;
-      emit(stateValue.copyWith(images: fetched, isLoadingImages: false));
+      if (isClosed || value.selectedBreed != breed) return;
+      emit(value.copyWith(images: fetched, isLoadingImages: false));
     } on Exception catch (error, stackTrace) {
-      if (isClosed || stateValue.selectedBreed != breed) return;
+      if (isClosed || value.selectedBreed != breed) return;
       emitError(error, stackTrace);
-      emit(stateValue.copyWith(isLoadingImages: false));
+      emit(value.copyWith(isLoadingImages: false));
     }
   }
 }''',
@@ -220,35 +220,35 @@ class BreedsCubit extends CubitSignal<BreedsState> {
 
   final DogRepository _repo;
 
-  late final availableBreeds = computed(() => stateValue.breeds);
-  late final selectedBreed = computed(() => stateValue.selectedBreed);
-  late final isLoadingBreeds = computed(() => stateValue.isLoadingBreeds);
-  late final isLoadingImages = computed(() => stateValue.isLoadingImages);
-  late final images = computed(() => stateValue.images);
+  late final availableBreeds = computed(() => value.breeds);
+  late final selectedBreed = computed(() => value.selectedBreed);
+  late final isLoadingBreeds = computed(() => value.isLoadingBreeds);
+  late final isLoadingImages = computed(() => value.isLoadingImages);
+  late final images = computed(() => value.images);
 
   Future<void> loadBreeds() async {
-    emit(stateValue.copyWith(isLoadingBreeds: true));
+    emit(value.copyWith(isLoadingBreeds: true));
     try {
       final fetched = await _repo.fetchBreeds();
       if (isClosed) return;
-      emit(stateValue.copyWith(breeds: fetched, isLoadingBreeds: false));
+      emit(value.copyWith(breeds: fetched, isLoadingBreeds: false));
     } on Exception catch (error, stackTrace) {
       if (isClosed) return;
       emitError(error, stackTrace);
-      emit(stateValue.copyWith(isLoadingBreeds: false));
+      emit(value.copyWith(isLoadingBreeds: false));
     }
   }
 
   Future<void> selectBreed(String breed) async {
-    emit(stateValue.copyWith(selectedBreed: breed, isLoadingImages: true));
+    emit(value.copyWith(selectedBreed: breed, isLoadingImages: true));
     try {
       final fetched = await _repo.fetchImages(breed);
-      if (isClosed || stateValue.selectedBreed != breed) return;
-      emit(stateValue.copyWith(images: fetched, isLoadingImages: false));
+      if (isClosed || value.selectedBreed != breed) return;
+      emit(value.copyWith(images: fetched, isLoadingImages: false));
     } on Exception catch (error, stackTrace) {
-      if (isClosed || stateValue.selectedBreed != breed) return;
+      if (isClosed || value.selectedBreed != breed) return;
       emitError(error, stackTrace);
-      emit(stateValue.copyWith(isLoadingImages: false));
+      emit(value.copyWith(isLoadingImages: false));
     }
   }
 }''',

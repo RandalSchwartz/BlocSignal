@@ -65,9 +65,7 @@ class _NavbarState() extends State<Navbar> {
         component.currentRoute ??
         (() {
           try {
-            return context.select<NavigationCubit, AppRoute>(
-              (c) => c.stateValue,
-            );
+            return context.select<NavigationCubit, AppRoute>((c) => c.value);
             // Intentional fallback when NavigationCubit is not mounted.
             // ignore: avoid_catching_errors
           } on StateError catch (_) {
@@ -78,7 +76,7 @@ class _NavbarState() extends State<Navbar> {
     final (themeState, nextTheme) = (() {
       try {
         return context.select<ThemeCubit, (ThemeState, ThemePreference)>(
-          (c) => (c.stateValue, c.nextPreference()),
+          (c) => (c.value, c.nextPreference()),
         );
         // Intentional fallback when ThemeCubit is not mounted.
         // ignore: avoid_catching_errors

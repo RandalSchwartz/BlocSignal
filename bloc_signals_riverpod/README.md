@@ -87,7 +87,7 @@ final counterBlocProvider = Provider.autoDispose<
 final bloc = ref.watch(counterBlocProvider);
 
 // Read reactive state:
-print(bloc.stateValue);
+print(bloc.value);
 
 // Mutate upstream Riverpod notifier directly:
 bloc.notifier.increment();
@@ -102,7 +102,7 @@ final container = ProviderContainer();
 final riverpodBloc = counterProvider.toBlocSignal(container);
 
 // State is synchronously in sync with Riverpod!
-print(riverpodBloc.stateValue);
+print(riverpodBloc.value);
 
 // Mutate Riverpod notifier:
 riverpodBloc.notifier.increment();

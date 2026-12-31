@@ -5,10 +5,10 @@ import 'package:blocsignal_website/src/models/pub_api_registry.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-/// Documentation page covering signals graph reactivity, stateValue vs state, computed derivations, and reactions.
+/// Documentation page covering signals graph reactivity, value vs state, computed derivations, and reactions.
 class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
   static const List<TocHeading> headings = [
-    TocHeading(title: 'stateValue vs. state', anchor: 'statevalue-vs-state'),
+    TocHeading(title: 'value vs. state', anchor: 'statevalue-vs-state'),
     TocHeading(title: 'Signals Graph Architecture', anchor: 'signals-graph'),
     TocHeading(
       title: 'Deriving State with computed()',
@@ -41,9 +41,9 @@ class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
         ]),
       ]),
 
-      // 1. stateValue vs. state
+      // 1. value vs. state
       const section(id: 'statevalue-vs-state', classes: 'docs-section', [
-        h2([Component.text('stateValue vs. state')]),
+        h2([Component.text('value vs. state')]),
         p([
           Component.text(
             'Every BlocSignalBase exposes two core state getters with distinct purposes:',
@@ -51,7 +51,7 @@ class const DocsSignalsReactivityPage({super.key}) extends StatelessComponent {
         ]),
         ul(classes: 'docs-list', [
           li([
-            strong([Component.text('stateValue (StateType): ')]),
+            strong([Component.text('value (StateType): ')]),
             Component.text(
               'Reads the raw, current state synchronously. It does NOT register a signal dependency when read inside a computed or effect callback. '
               'Use this for imperative checks, conditionals, and inside event handlers.',

@@ -125,8 +125,8 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.preference, equals(ThemePreference.system));
-        expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+        expect(cubit.value.preference, equals(ThemePreference.system));
+        expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
         expect(bridge.appliedThemes, equals(['dark']));
         expect(bridge.hasActiveListener, isTrue);
       },
@@ -143,8 +143,8 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.preference, equals(ThemePreference.system));
-        expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+        expect(cubit.value.preference, equals(ThemePreference.system));
+        expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
         expect(bridge.appliedThemes, equals(['light']));
       },
     );
@@ -159,8 +159,8 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.preference, equals(ThemePreference.light));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.light));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(bridge.appliedThemes, equals(['light']));
     });
 
@@ -174,8 +174,8 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.preference, equals(ThemePreference.dark));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.dark));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(bridge.appliedThemes, equals(['dark']));
     });
 
@@ -189,8 +189,8 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.system));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
     });
 
     test('fromJson handles non-Map, non-String preference, and restored system payload', () {
@@ -231,8 +231,8 @@ void main() {
         storage: lightStorage,
       );
       addTearDown(lightCubit.close);
-      expect(lightCubit.stateValue.preference, equals(ThemePreference.system));
-      expect(lightCubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(lightCubit.value.preference, equals(ThemePreference.system));
+      expect(lightCubit.value.resolvedTheme, equals(ResolvedTheme.light));
     });
   });
 
@@ -247,22 +247,22 @@ void main() {
       addTearDown(cubit.close);
 
       cubit.setPreference(ThemePreference.light);
-      expect(cubit.stateValue.preference, equals(ThemePreference.light));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.light));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(bridge.appliedThemes.last, equals('light'));
       await Future<void>.microtask(() {});
       expect(storage.read('ThemeCubit'), equals({'preference': 'light'}));
 
       cubit.setPreference(ThemePreference.dark);
-      expect(cubit.stateValue.preference, equals(ThemePreference.dark));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.dark));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(bridge.appliedThemes.last, equals('dark'));
       await Future<void>.microtask(() {});
       expect(storage.read('ThemeCubit'), equals({'preference': 'dark'}));
 
       cubit.setPreference(ThemePreference.system);
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.system));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(bridge.appliedThemes.last, equals('dark'));
       await Future<void>.microtask(() {});
       expect(storage.read('ThemeCubit'), equals({'preference': 'system'}));
@@ -278,26 +278,26 @@ void main() {
       addTearDown(cubit.close);
 
       // Initial: system (resolved dark)
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.system));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(cubit.nextPreference(), equals(ThemePreference.light));
 
       // Click 1 -> light (immediate visible change)
       cubit.cycleTheme();
-      expect(cubit.stateValue.preference, equals(ThemePreference.light));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.light));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(cubit.nextPreference(), equals(ThemePreference.dark));
 
       // Click 2 -> dark
       cubit.cycleTheme();
-      expect(cubit.stateValue.preference, equals(ThemePreference.dark));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.dark));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(cubit.nextPreference(), equals(ThemePreference.system));
 
       // Click 3 -> system
       cubit.cycleTheme();
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.system));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
     });
 
     test('cycleTheme from system(light) reaches dark -> light -> system in 3 clicks', () {
@@ -310,26 +310,26 @@ void main() {
       addTearDown(cubit.close);
 
       // Initial: system (resolved light)
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.system));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(cubit.nextPreference(), equals(ThemePreference.dark));
 
       // Click 1 -> dark (immediate visible change)
       cubit.cycleTheme();
-      expect(cubit.stateValue.preference, equals(ThemePreference.dark));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.dark));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(cubit.nextPreference(), equals(ThemePreference.light));
 
       // Click 2 -> light
       cubit.cycleTheme();
-      expect(cubit.stateValue.preference, equals(ThemePreference.light));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.light));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(cubit.nextPreference(), equals(ThemePreference.system));
 
       // Click 3 -> system
       cubit.cycleTheme();
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.system));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
     });
   });
 
@@ -345,28 +345,28 @@ void main() {
 
       // System mode responds to OS changes.
       bridge.simulateSystemThemeChange(prefersDark: false);
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.system));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(bridge.appliedThemes.last, equals('light'));
 
       bridge.simulateSystemThemeChange(prefersDark: true);
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(bridge.appliedThemes.last, equals('dark'));
 
       // Explicit light mode ignores OS changes.
       cubit.setPreference(ThemePreference.light);
       final appliedBefore = bridge.appliedThemes.length;
       bridge.simulateSystemThemeChange(prefersDark: true);
-      expect(cubit.stateValue.preference, equals(ThemePreference.light));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.light));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(bridge.appliedThemes.length, equals(appliedBefore));
 
       // Explicit dark mode ignores OS changes.
       cubit.setPreference(ThemePreference.dark);
       final appliedBeforeDark = bridge.appliedThemes.length;
       bridge.simulateSystemThemeChange(prefersDark: false);
-      expect(cubit.stateValue.preference, equals(ThemePreference.dark));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+      expect(cubit.value.preference, equals(ThemePreference.dark));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
       expect(bridge.appliedThemes.length, equals(appliedBeforeDark));
     });
 
@@ -392,7 +392,7 @@ void main() {
         browser: bridge,
         storage: storage,
       )..setPreference(ThemePreference.light);
-      final stateAtClose = cubit.stateValue;
+      final stateAtClose = cubit.value;
       final appliedCountAtClose = bridge.appliedThemes.length;
 
       await cubit.close();
@@ -402,7 +402,7 @@ void main() {
       expect(() => cubit.setPreference(ThemePreference.dark), returnsNormally);
       expect(cubit.cycleTheme, returnsNormally);
       bridge.simulateSystemThemeChange(prefersDark: true);
-      expect(cubit.stateValue, equals(stateAtClose));
+      expect(cubit.value, equals(stateAtClose));
       expect(bridge.appliedThemes.length, equals(appliedCountAtClose));
 
       // Repeat close() completes safely.
@@ -424,13 +424,13 @@ void main() {
         );
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.preference, equals(ThemePreference.system));
-        expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+        expect(cubit.value.preference, equals(ThemePreference.system));
+        expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
 
         // Mutations still update in-memory state cleanly without throwing.
         cubit.setPreference(ThemePreference.light);
-        expect(cubit.stateValue.preference, equals(ThemePreference.light));
-        expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+        expect(cubit.value.preference, equals(ThemePreference.light));
+        expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
 
         await cubit.close();
         expect(cubit.isClosed, isTrue);
@@ -499,7 +499,7 @@ void main() {
           storage: corruptStorage,
         );
         addTearDown(cubit.close);
-        expect(cubit.stateValue.preference, equals(ThemePreference.system));
+        expect(cubit.value.preference, equals(ThemePreference.system));
       } finally {
         BlocSignalObserver.observer = previousObserver;
       }

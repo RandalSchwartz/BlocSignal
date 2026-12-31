@@ -80,8 +80,8 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
 
   void _syncFromBrowser() {
     final nextId = _resolveInitialSectionFromBrowser();
-    if (nextId != stateValue.activeSectionId) {
-      emit(stateValue.copyWith(activeSectionId: nextId));
+    if (nextId != value.activeSectionId) {
+      emit(value.copyWith(activeSectionId: nextId));
     }
   }
 
@@ -89,8 +89,8 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
   void selectSection(String sectionId, {bool pushHistory = true}) {
     final targetSection = DocsRegistry.resolveSection(sectionId);
 
-    if (stateValue.activeSectionId == targetSection.id) {
-      if (stateValue.isMobileDrawerOpen) {
+    if (value.activeSectionId == targetSection.id) {
+      if (value.isMobileDrawerOpen) {
         closeMobileDrawer();
       }
       return;
@@ -105,11 +105,11 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
     }
 
     // Ensure category of target section is expanded
-    final updatedCategories = Set<String>.from(stateValue.expandedCategories)
+    final updatedCategories = Set<String>.from(value.expandedCategories)
       ..add(targetSection.category);
 
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         activeSectionId: targetSection.id,
         expandedCategories: updatedCategories,
         isMobileDrawerOpen: false,
@@ -130,38 +130,36 @@ class DocsCubit({String? initialSectionId}) extends CubitSignal<DocsState> {
 
   /// Updates navigation search query.
   void updateSearch(String query) {
-    emit(stateValue.copyWith(searchQuery: query));
+    emit(value.copyWith(searchQuery: query));
   }
 
   /// Toggles expansion of a navigation category.
   void toggleCategory(String categoryTitle) {
-    final updated = Set<String>.from(stateValue.expandedCategories);
+    final updated = Set<String>.from(value.expandedCategories);
     if (updated.contains(categoryTitle)) {
       updated.remove(categoryTitle);
     } else {
       updated.add(categoryTitle);
     }
-    emit(stateValue.copyWith(expandedCategories: updated));
+    emit(value.copyWith(expandedCategories: updated));
   }
 
   /// Toggles mobile docs navigation drawer.
   void toggleMobileDrawer() {
-    emit(
-      stateValue.copyWith(isMobileDrawerOpen: !stateValue.isMobileDrawerOpen),
-    );
+    emit(value.copyWith(isMobileDrawerOpen: !value.isMobileDrawerOpen));
   }
 
   /// Closes mobile docs navigation drawer.
   void closeMobileDrawer() {
-    if (stateValue.isMobileDrawerOpen) {
-      emit(stateValue.copyWith(isMobileDrawerOpen: false));
+    if (value.isMobileDrawerOpen) {
+      emit(value.copyWith(isMobileDrawerOpen: false));
     }
   }
 
   /// Changes the globally preferred Dart code version ('3.13' or '3.5').
   void setDartVersion(String version) {
-    if (version != stateValue.selectedDartVersion) {
-      emit(stateValue.copyWith(selectedDartVersion: version));
+    if (version != value.selectedDartVersion) {
+      emit(value.copyWith(selectedDartVersion: version));
     }
   }
 

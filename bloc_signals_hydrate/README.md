@@ -74,7 +74,7 @@ import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 class CounterCubit extends HydratedCubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 ```
 
@@ -131,7 +131,7 @@ class Counter with CubitSignalMixin<int>, HydratedMixin<int> {
   @override
   int get initialState => 0;
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 ```
 

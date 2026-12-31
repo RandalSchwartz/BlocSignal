@@ -64,11 +64,11 @@ class ColorCubit extends CubitSignal<ColorState> {
   ColorCubit()
       : super(initialState: const ColorState(red: 106, green: 27, blue: 154));
 
-  void updateRed(double value) => emit(stateValue.copyWith(red: value.round()));
+  void updateRed(double value) => emit(this.value.copyWith(red: value.round()));
   void updateGreen(double value) =>
-      emit(stateValue.copyWith(green: value.round()));
+      emit(this.value.copyWith(green: value.round()));
   void updateBlue(double value) =>
-      emit(stateValue.copyWith(blue: value.round()));
+      emit(this.value.copyWith(blue: value.round()));
   void reset() => emit(const ColorState(red: 106, green: 27, blue: 154));
 }
 

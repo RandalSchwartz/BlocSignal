@@ -31,9 +31,9 @@ void main() {
       final cubit = ShoppingCartCubit(storageOverride: storage);
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.items, const IMap<String, CartItem>.empty());
-      expect(cubit.stateValue.promoCode, isNull);
-      expect(cubit.stateValue.isCheckingOut, isFalse);
+      expect(cubit.value.items, const IMap<String, CartItem>.empty());
+      expect(cubit.value.promoCode, isNull);
+      expect(cubit.value.isCheckingOut, isFalse);
 
       expect(cubit.isCartEmpty.value, isTrue);
       expect(cubit.totalItemCount.value, 0);
@@ -49,8 +49,8 @@ void main() {
         cubit.addItem(item1); // Duplicate ID -> increments quantity
       },
       verify: (cubit) {
-        expect(cubit.stateValue.items.length, 1);
-        expect(cubit.stateValue.items['item_1']?.quantity, 2);
+        expect(cubit.value.items.length, 1);
+        expect(cubit.value.items['item_1']?.quantity, 2);
         expect(cubit.totalItemCount.value, 2);
         expect(cubit.subtotal.value, closeTo(9.98, 0.001));
         expect(cubit.isCartEmpty.value, isFalse);
@@ -62,11 +62,11 @@ void main() {
       build: () => ShoppingCartCubit(storageOverride: storage)..addItem(item1),
       act: (cubit) {
         cubit.updateQuantity('item_1', 5);
-        expect(cubit.stateValue.items['item_1']?.quantity, 5);
+        expect(cubit.value.items['item_1']?.quantity, 5);
         cubit.updateQuantity('item_1', 0); // Triggers removal
       },
       verify: (cubit) {
-        expect(cubit.stateValue.items.isEmpty, isTrue);
+        expect(cubit.value.items.isEmpty, isTrue);
         expect(cubit.isCartEmpty.value, isTrue);
       },
     );
@@ -78,8 +78,8 @@ void main() {
         ..addItem(item2),
       act: (cubit) => cubit.removeItem('item_1'),
       verify: (cubit) {
-        expect(cubit.stateValue.items.containsKey('item_1'), isFalse);
-        expect(cubit.stateValue.items.containsKey('item_2'), isTrue);
+        expect(cubit.value.items.containsKey('item_1'), isFalse);
+        expect(cubit.value.items.containsKey('item_2'), isTrue);
         expect(cubit.totalItemCount.value, 2);
       },
     );
@@ -125,14 +125,14 @@ void main() {
       // Perform Undo: item 2 addition is undone
       cubit.undo();
       expect(cubit.totalItemCount.value, 1);
-      expect(cubit.stateValue.items.containsKey('item_2'), isFalse);
-      expect(cubit.stateValue.items.containsKey('item_1'), isTrue);
+      expect(cubit.value.items.containsKey('item_2'), isFalse);
+      expect(cubit.value.items.containsKey('item_1'), isTrue);
       expect(cubit.canRedo, isTrue);
 
       // Perform Redo: item 2 is restored
       cubit.redo();
       expect(cubit.totalItemCount.value, 3);
-      expect(cubit.stateValue.items.containsKey('item_2'), isTrue);
+      expect(cubit.value.items.containsKey('item_2'), isTrue);
 
       // Perform Undo twice to return to empty cart
       cubit.undo();
@@ -148,7 +148,7 @@ void main() {
       cubit.addItem(item1);
       cubit.applyPromoCode('SAVE10');
 
-      final json = cubit.toJson(cubit.stateValue);
+      final json = cubit.toJson(cubit.value);
       expect(json, isNotNull);
       expect(json!['promoCode'], 'SAVE10');
       expect((json['items'] as Map)['item_1'], isNotNull);
@@ -186,11 +186,11 @@ void main() {
       final cubit = ShoppingCartCubit(storageOverride: storage);
       addTearDown(cubit.close);
 
-      expect(cubit.stateValue.isCheckingOut, isFalse);
+      expect(cubit.value.isCheckingOut, isFalse);
       cubit.setCheckingOut(true);
-      expect(cubit.stateValue.isCheckingOut, isTrue);
+      expect(cubit.value.isCheckingOut, isTrue);
       cubit.setCheckingOut(false);
-      expect(cubit.stateValue.isCheckingOut, isFalse);
+      expect(cubit.value.isCheckingOut, isFalse);
     });
   });
 }

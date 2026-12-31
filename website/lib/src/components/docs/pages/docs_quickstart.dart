@@ -59,7 +59,7 @@ class const DocsQuickstartPage({super.key}) extends StatelessComponent {
           children: [
             p([
               Component.text(
-                'Always use the named initialState: parameter in your constructor super call, and use stateValue (or state.value) to read raw state values.',
+                'Always use the named initialState: parameter in your constructor super call, and use value (or state.value) to read raw state values.',
               ),
             ]),
           ],
@@ -72,8 +72,8 @@ import 'package:bloc_signals/bloc_signals.dart';
 class CounterCubit() extends CubitSignal<int> {
   this : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
-  void decrement() => emit(stateValue - 1);
+  void increment() => emit(value + 1);
+  void decrement() => emit(value - 1);
 }
 ''',
           dart35Code: '''
@@ -82,8 +82,8 @@ import 'package:bloc_signals/bloc_signals.dart';
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
-  void decrement() => emit(stateValue - 1);
+  void increment() => emit(value + 1);
+  void decrement() => emit(value - 1);
 }
 ''',
         ),
@@ -110,8 +110,8 @@ final class Decrement extends CounterEvent;
 
 class CounterBloc() extends BlocSignal<CounterEvent, int> {
   this : super(initialState: 0) {
-    on<Increment>((event, emit) => emit(stateValue + 1));
-    on<Decrement>((event, emit) => emit(stateValue - 1));
+    on<Increment>((event, emit) => emit(value + 1));
+    on<Decrement>((event, emit) => emit(value - 1));
   }
 }
 ''',
@@ -124,8 +124,8 @@ class Decrement extends CounterEvent {}
 
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<Increment>((event, emit) => emit(stateValue + 1));
-    on<Decrement>((event, emit) => emit(stateValue - 1));
+    on<Increment>((event, emit) => emit(value + 1));
+    on<Decrement>((event, emit) => emit(value - 1));
   }
 }
 ''',

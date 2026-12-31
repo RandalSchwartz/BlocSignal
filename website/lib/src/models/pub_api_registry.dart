@@ -105,6 +105,7 @@ enum DocSymbol(
     'BlocSignalZoneKeys/ambientZoneDispatchTokenKey.html',
   ),
   blocSignalState('state', 'bloc_signals', 'BlocSignalBase/state.html'),
+  blocSignalValue('value', 'bloc_signals', 'BlocSignalBase/value.html'),
   blocSignalStateValue(
     'stateValue',
     'bloc_signals',

@@ -1,7 +1,8 @@
 # `BlocSignalBase` Contract Audit & Slimming RFC
 
 **Status:** Research complete; staged implementation tracked in Epic [#632](https://github.com/RandalSchwartz/BlocSignal/issues/632)  
-**Originating Research Issue:** [#627](https://github.com/RandalSchwartz/BlocSignal/issues/627) (`research(bloc_signals): Slim BlocSignalBase by decoupling satellite-package coordination hooks`)
+**Originating Research Issue:** [#627](https://github.com/RandalSchwartz/BlocSignal/issues/627) (`research(bloc_signals): Slim BlocSignalBase by decoupling satellite-package coordination hooks`)  
+**Cross-Monorepo Roadmap:** [`v2_0_deprecation_roadmap.md`](v2_0_deprecation_roadmap.md)
 
 ---
 

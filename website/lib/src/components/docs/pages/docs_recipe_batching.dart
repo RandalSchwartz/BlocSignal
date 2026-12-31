@@ -110,9 +110,7 @@ class UserProfileState {
         p([
           Component.text('When you update state using '),
           code([
-            Component.text(
-              'emit(stateValue.copyWith(name: "Jane", role: "Admin"))',
-            ),
+            Component.text('emit(value.copyWith(name: "Jane", role: "Admin"))'),
           ]),
           Component.text(
             ', the entire update executes as a single assignment to the underlying state signal. '

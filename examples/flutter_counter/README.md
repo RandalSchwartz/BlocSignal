@@ -7,7 +7,7 @@ A side-by-side comparison example demonstrating the two core reactive state cont
 - **CubitSignal (Imperative)**: Direct method invocation (`increment()`, `decrement()`) with minimal boilerplate.
 - **BlocSignal (Event-Driven)**: Reified event dispatching (`CounterIncremented`, `CounterDecremented`) via `add()` with complete transition tracing.
 - **Synchronous Updates**: State emissions update downstream widgets immediately without microtask queue latency.
-- **Automatic De-duplication**: Transitions that result in `stateValue == newState` are dropped automatically.
+- **Automatic De-duplication**: Transitions that result in `value == newState` are dropped automatically.
 
 ## 🔗 Upstream Reference
 

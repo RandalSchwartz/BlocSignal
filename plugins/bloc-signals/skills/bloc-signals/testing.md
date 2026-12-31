@@ -71,7 +71,7 @@ test('increments synchronously', () {
 
   bloc.add(Increment());
 
-  expect(bloc.stateValue, 1);
+  expect(bloc.value, 1);
 });
 ```
 
@@ -86,12 +86,12 @@ test('cubit command updates state', () {
 
   cubit.increment();
 
-  expect(cubit.stateValue, 1);
+  expect(cubit.value, 1);
 });
 ```
 
 ### Diagnostic Output on Failure (`toString()`)
-`BlocSignalBase` overrides `toString()` to output `$runtimeType($stateValue)` (for example, `CounterCubit(1)`). Failed test assertions print exact runtime state values rather than uninformative `Instance of 'CounterCubit'` logs.
+`BlocSignalBase` overrides `toString()` to output `$runtimeType($value)` (for example, `CounterCubit(1)`). Failed test assertions print exact runtime state values rather than uninformative `Instance of 'CounterCubit'` logs.
 
 ---
 
@@ -168,10 +168,10 @@ test('undoes state transition synchronously', () {
   addTearDown(cubit.close);
 
   cubit.increment(); // 1
-  expect(cubit.stateValue, 1);
+  expect(cubit.value, 1);
 
   cubit.undo(); // 0
-  expect(cubit.stateValue, 0);
+  expect(cubit.value, 0);
 });
 ```
 

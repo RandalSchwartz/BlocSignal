@@ -64,7 +64,7 @@ import 'package:jaspr/jaspr.dart';
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 class CounterApp extends StatelessComponent {

@@ -82,10 +82,10 @@ void main() {
 
         // Surface state should be ready or streaming, not error
         expect(
-          bloc.stateValue,
+          bloc.value,
           isNot(isA<SurfaceError>()),
           reason:
-              'Scenario ${scenario.id} resulted in SurfaceError: ${bloc.stateValue}',
+              'Scenario ${scenario.id} resulted in SurfaceError: ${bloc.value}',
         );
 
         await bloc.close();
@@ -107,7 +107,7 @@ void main() {
     test(
       'initializes with default scenario, valid rawJson, and empty action log',
       () {
-        final state = cubit.stateValue;
+        final state = cubit.value;
         expect(state.selectedScenario.id, equals('flight-booking'));
         expect(state.rawJson, equals(state.selectedScenario.jsonPayload));
         expect(state.isStreaming, isFalse);
@@ -124,7 +124,7 @@ void main() {
 
       cubit.selectScenario(surveyScenario);
 
-      final state = cubit.stateValue;
+      final state = cubit.value;
       expect(state.selectedScenario.id, equals('survey-form'));
       expect(state.rawJson, equals(surveyScenario.jsonPayload));
       expect(state.parseError, isNull);
@@ -133,13 +133,13 @@ void main() {
 
     test('updating rawJson detects syntax errors and clears them upon fix', () {
       cubit.updateJson('{"invalid json": ');
-      expect(cubit.stateValue.parseError, isNotNull);
+      expect(cubit.value.parseError, isNotNull);
 
       // Restore valid JSON
       cubit.updateJson(PlaygroundScenarios.counterCard.jsonPayload);
-      expect(cubit.stateValue.parseError, isNull);
+      expect(cubit.value.parseError, isNull);
       expect(
-        cubit.stateValue.rawJson,
+        cubit.value.rawJson,
         equals(PlaygroundScenarios.counterCard.jsonPayload),
       );
     });
@@ -150,9 +150,9 @@ void main() {
         cubit.selectScenario(PlaygroundScenarios.counterCard);
         await cubit.renderInstant();
 
-        expect(cubit.stateValue.parseError, isNull);
-        expect(cubit.surfaceBloc.stateValue, isA<SurfaceReady>());
-        final ready = cubit.surfaceBloc.stateValue as SurfaceReady;
+        expect(cubit.value.parseError, isNull);
+        expect(cubit.surfaceBloc.value, isA<SurfaceReady>());
+        final ready = cubit.surfaceBloc.value as SurfaceReady;
         expect(ready.surfaceId, equals('counter-card'));
       },
     );
@@ -163,7 +163,7 @@ void main() {
         cubit.updateJson('{bad json}');
         await cubit.renderInstant();
 
-        expect(cubit.stateValue.parseError, isNotNull);
+        expect(cubit.value.parseError, isNotNull);
       },
     );
 
@@ -175,12 +175,12 @@ void main() {
           chunkDelay: const Duration(milliseconds: 5),
         );
 
-        expect(cubit.stateValue.isStreaming, isTrue);
+        expect(cubit.value.isStreaming, isTrue);
 
         await streamFuture;
 
-        expect(cubit.stateValue.isStreaming, isFalse);
-        expect(cubit.surfaceBloc.stateValue, isA<SurfaceReady>());
+        expect(cubit.value.isStreaming, isFalse);
+        expect(cubit.surfaceBloc.value, isA<SurfaceReady>());
       },
     );
 
@@ -191,14 +191,14 @@ void main() {
         cubit.startStreaming(chunkDelay: const Duration(milliseconds: 100)),
       );
 
-      expect(cubit.stateValue.isStreaming, isTrue);
+      expect(cubit.value.isStreaming, isTrue);
 
       cubit.cancelStreaming();
-      expect(cubit.stateValue.isStreaming, isFalse);
+      expect(cubit.value.isStreaming, isFalse);
     });
 
     test('recordAction appends action entries to actionLog', () {
-      expect(cubit.stateValue.actionLog, isEmpty);
+      expect(cubit.value.actionLog, isEmpty);
 
       cubit.recordAction(
         const PlaygroundActionEntry(
@@ -209,8 +209,8 @@ void main() {
         ),
       );
 
-      expect(cubit.stateValue.actionLog.length, equals(1));
-      final entry = cubit.stateValue.actionLog.first;
+      expect(cubit.value.actionLog.length, equals(1));
+      final entry = cubit.value.actionLog.first;
       expect(entry.actionName, equals('confirm_booking'));
       expect(entry.surfaceId, equals('flight-booking'));
       expect(entry.sourceComponentId, equals('btn-confirm'));
@@ -221,21 +221,21 @@ void main() {
       cubit.recordAction(
         const PlaygroundActionEntry(actionName: 'test', surfaceId: 'test'),
       );
-      expect(cubit.stateValue.actionLog, isNotEmpty);
+      expect(cubit.value.actionLog, isNotEmpty);
 
       await cubit.reset();
 
-      expect(cubit.stateValue.actionLog, isEmpty);
-      expect(cubit.stateValue.parseError, isNull);
-      expect(cubit.stateValue.isStreaming, isFalse);
+      expect(cubit.value.actionLog, isEmpty);
+      expect(cubit.value.parseError, isNull);
+      expect(cubit.value.isStreaming, isFalse);
     });
 
     test('startStreaming sets parseError on invalid JSON', () async {
       cubit.updateJson('{invalid json');
       await cubit.startStreaming();
 
-      expect(cubit.stateValue.parseError, isNotNull);
-      expect(cubit.stateValue.isStreaming, isFalse);
+      expect(cubit.value.parseError, isNotNull);
+      expect(cubit.value.isStreaming, isFalse);
     });
   });
 
@@ -248,7 +248,7 @@ void main() {
       final inspector = PlaygroundInspector(cubit: cubit);
       expect(inspector, isNotNull);
 
-      final editor = PlaygroundEditor(cubit: cubit, state: cubit.stateValue);
+      final editor = PlaygroundEditor(cubit: cubit, state: cubit.value);
       expect(editor, isNotNull);
 
       await cubit.close();
@@ -270,14 +270,14 @@ void main() {
         'oversized JSON payloads', () async {
       final oversized = '[{"version":"1.0","pad":"${'a' * 70000}"}]';
       cubit.updateJson(oversized);
-      expect(cubit.stateValue.parseError, isNotNull);
+      expect(cubit.value.parseError, isNotNull);
 
       await cubit.renderInstant();
-      expect(cubit.stateValue.parseError, isNotNull);
+      expect(cubit.value.parseError, isNotNull);
 
       await cubit.startStreaming(chunkDelay: Duration.zero);
-      expect(cubit.stateValue.parseError, isNotNull);
-      expect(cubit.stateValue.isStreaming, isFalse);
+      expect(cubit.value.parseError, isNotNull);
+      expect(cubit.value.isStreaming, isFalse);
     });
 
     test('(Issue #478) recordAction caps actionLog at 50 entries', () {
@@ -290,9 +290,9 @@ void main() {
         );
       }
 
-      expect(cubit.stateValue.actionLog.length, equals(50));
-      expect(cubit.stateValue.actionLog.first.actionName, equals('action_64'));
-      expect(cubit.stateValue.actionLog.last.actionName, equals('action_15'));
+      expect(cubit.value.actionLog.length, equals(50));
+      expect(cubit.value.actionLog.first.actionName, equals('action_64'));
+      expect(cubit.value.actionLog.last.actionName, equals('action_15'));
     });
   });
 }

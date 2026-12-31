@@ -65,6 +65,8 @@ void main() {
       expect(names, contains('isHistorySuppressed'));
       expect(names, contains('runWithoutHistory'));
       expect(names, contains('describeState'));
+      expect(names, contains('value'));
+      expect(names, contains('stateValue'));
       expect(names, contains('ambientZoneDispatchTokenKey'));
       expect(names, contains('droppable'));
       expect(names, contains('restartable'));

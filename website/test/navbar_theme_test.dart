@@ -96,22 +96,22 @@ void main() {
       // Click 1: system(dark) -> light
       desktopBtn.click();
       await _pumpFrame();
-      expect(cubit.stateValue.preference, equals(ThemePreference.light));
-      expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+      expect(cubit.value.preference, equals(ThemePreference.light));
+      expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
       expect(desktopBtn.getAttribute('aria-label'), contains('Light'));
       expect(desktopBtn.getAttribute('aria-label'), contains('Dark'));
 
       // Click 2: light -> dark
       desktopBtn.click();
       await _pumpFrame();
-      expect(cubit.stateValue.preference, equals(ThemePreference.dark));
+      expect(cubit.value.preference, equals(ThemePreference.dark));
       expect(desktopBtn.getAttribute('aria-label'), contains('Dark'));
       expect(desktopBtn.getAttribute('aria-label'), contains('System'));
 
       // Click 3: dark -> system
       desktopBtn.click();
       await _pumpFrame();
-      expect(cubit.stateValue.preference, equals(ThemePreference.system));
+      expect(cubit.value.preference, equals(ThemePreference.system));
     });
 
     test(
@@ -150,7 +150,7 @@ void main() {
 
         drawerBtn.click();
         await _pumpFrame();
-        expect(cubit.stateValue.preference, equals(ThemePreference.light));
+        expect(cubit.value.preference, equals(ThemePreference.light));
         expect(drawerBtn.getAttribute('aria-label'), contains('Light'));
       },
     );

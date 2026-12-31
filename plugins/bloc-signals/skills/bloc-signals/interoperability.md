@@ -89,7 +89,7 @@ final classicBloc = CounterBloc();
 final blocSignal = classicBloc.toBlocSignal();
 
 // Reactive read:
-print(blocSignal.stateValue);
+print(blocSignal.value);
 
 // Direct event dispatch forwarded to underlying classic Bloc:
 blocSignal.add(const IncrementEvent());
@@ -104,7 +104,7 @@ final classicCubit = CounterCubit();
 final cubitSignal = classicCubit.toBlocSignal();
 
 // Reactive read:
-print(cubitSignal.stateValue);
+print(cubitSignal.value);
 
 // Direct typed method invocation on underlying Cubit:
 cubitSignal.cubit.increment();
@@ -165,7 +165,7 @@ Bridge Riverpod providers, Notifiers, `Ref`, and `ProviderContainer` instances w
 final counterBloc = counterProvider.toBlocSignal(ref);
 
 // Synchronous reactive state access:
-print(counterBloc.stateValue); // 0
+print(counterBloc.value); // 0
 
 // Direct mutation via typed .notifier getter:
 counterBloc.notifier.increment();
@@ -273,7 +273,7 @@ final ValueListenable<AuthState> authListenable = authBloc.toValueListenable();
 
 // Compatible with Kaisel 1.1 reevaluateOn and GoRouter refreshListenable
 final router = KaiselRouterConfig(
-  initial: authBloc.stateValue.isAuthenticated ? const HomeRoute() : const LoginRoute(),
+  initial: authBloc.value.isAuthenticated ? const HomeRoute() : const LoginRoute(),
   reevaluateOn: [authListenable],
   guards: [authGuard],
 );

@@ -89,7 +89,7 @@ class Ticker {
 /// and automatic container disposal handling in `BlocSignal`.
 ///
 /// **Educational Key Takeaway**:
-/// - `emit()` updates `stateValue` synchronously on the same frame, eliminating microtask queue delays in unit tests.
+/// - `emit()` updates `value` synchronously on the same frame, eliminating microtask queue delays in unit tests.
 /// - Overriding `close()` cancels active `StreamSubscription` resources automatically when the provider is unmounted.
 class TimerBlocSignal extends BlocSignal<TimerEvent, TimerState> {
   TimerBlocSignal({Ticker ticker = const Ticker()})
@@ -115,16 +115,16 @@ class TimerBlocSignal extends BlocSignal<TimerEvent, TimerState> {
   }
 
   void _onPaused(TimerPaused event, void Function(TimerState) emit) {
-    if (stateValue is TimerRunInProgress) {
+    if (value is TimerRunInProgress) {
       _tickerSubscription?.pause();
-      emit(TimerRunPause(stateValue.duration));
+      emit(TimerRunPause(value.duration));
     }
   }
 
   void _onResumed(TimerResumed event, void Function(TimerState) emit) {
-    if (stateValue is TimerRunPause) {
+    if (value is TimerRunPause) {
       _tickerSubscription?.resume();
-      emit(TimerRunInProgress(stateValue.duration));
+      emit(TimerRunInProgress(value.duration));
     }
   }
 
@@ -200,7 +200,7 @@ class TimerPage extends StatelessWidget {
 
 /// Educational Widget: [TimerText]
 ///
-/// Uses `context.select<TimerBlocSignal, int>` to extract only `stateValue.duration`.
+/// Uses `context.select<TimerBlocSignal, int>` to extract only `value.duration`.
 /// This ensures `TimerText` rebuilds ONLY when the integer duration value actually changes.
 class TimerText extends StatelessWidget {
   const TimerText({super.key});
@@ -208,7 +208,7 @@ class TimerText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final duration = context.select<TimerBlocSignal, int>(
-      (bloc) => bloc.stateValue.duration,
+      (bloc) => bloc.value.duration,
     );
     final minutesStr =
         ((duration / 60) % 60).floor().toString().padLeft(2, '0');
@@ -298,7 +298,7 @@ class BackgroundGradient extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.select<TimerBlocSignal, TimerState>(
-      (bloc) => bloc.stateValue,
+      (bloc) => bloc.value,
     );
     final color = switch (state) {
       TimerInitial() => Colors.deepOrange.shade100,

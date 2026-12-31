@@ -155,7 +155,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 // 1. Expose the CubitSignal as a Riverpod NotifierProvider

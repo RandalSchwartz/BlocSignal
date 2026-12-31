@@ -107,7 +107,7 @@ class const DocsRecipeDomainMixinsPage({super.key}) extends StatelessComponent {
           children: [
             p([
               Component.text(
-                'A computed signal is a lazy, memoized, push-pull reactive projection of stateValue. It does not escape unidirectional data flow; rather, it derives pure values synchronously from stateValue and caches results until its upstream dependencies emit a new state.',
+                'A computed signal is a lazy, memoized, push-pull reactive projection of value. It does not escape unidirectional data flow; rather, it derives pure values synchronously from value and caches results until its upstream dependencies emit a new state.',
               ),
             ]),
           ],
@@ -140,7 +140,7 @@ import 'shopping_cart_state.dart';
 mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
   /// Base subtotal derived lazily from current cart items.
   late final subtotal = computed(() {
-    return stateValue.items.values.fold(
+    return value.items.values.fold(
       0.0,
       (sum, item) => sum + item.lineTotal,
     );
@@ -148,14 +148,14 @@ mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
 
   /// Total physical units in cart across all items.
   late final totalItemCount = computed(() {
-    return stateValue.items.values.fold(
+    return value.items.values.fold(
       0,
       (sum, item) => sum + item.quantity,
     );
   });
 
   /// Whether the shopping cart is completely empty.
-  late final isCartEmpty = computed(() => stateValue.items.isEmpty);
+  late final isCartEmpty = computed(() => value.items.isEmpty);
 }''',
         ),
         p([
@@ -167,7 +167,7 @@ mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
           filename: 'shopping_cart_cubit.dart',
           code: '''
 class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
-    with ReplayCubitMixin<ShoppingCartState>, CartPricingMixin {
+    with ReplayMixin<ShoppingCartState>, CartPricingMixin {
   ShoppingCartCubit()
     : super(
         initialState: (
@@ -179,9 +179,9 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
 
   void addItem(CartItem item) {
     emit((
-      items: stateValue.items.add(item.id, item),
-      promoCode: stateValue.promoCode,
-      isCheckingOut: stateValue.isCheckingOut,
+      items: value.items.add(item.id, item),
+      promoCode: value.promoCode,
+      isCheckingOut: value.isCheckingOut,
     ));
   }
 }''',
@@ -201,14 +201,14 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
           code: r'''
 mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
   /// 1. Base subtotal
-  late final subtotal = computed(() => stateValue.items.values.fold(
+  late final subtotal = computed(() => value.items.values.fold(
         0.0,
         (sum, item) => sum + item.lineTotal,
       ));
 
   /// 2. Promotional discount (depends on subtotal and promoCode)
   late final discountAmount = computed(() {
-    final code = stateValue.promoCode;
+    final code = value.promoCode;
     if (code == 'SAVE10') return subtotal.value * 0.10;
     if (code == 'HALF') return subtotal.value * 0.50;
     return 0.0;
@@ -284,7 +284,7 @@ void main() {
 
     // Apply promo code
     cubit.updateState((
-      items: cubit.stateValue.items,
+      items: cubit.value.items,
       promoCode: 'SAVE10',
       isCheckingOut: false,
     ));
@@ -341,7 +341,7 @@ void main() {
             Component.text('Persists cart items to disk across app restarts.'),
           ]),
           li([
-            strong([Component.text('ReplayCubitMixin: ')]),
+            strong([Component.text('ReplayMixin: ')]),
             Component.text('Provides instant undo and redo state history.'),
           ]),
           li([

@@ -107,13 +107,13 @@ class const MinesweeperPage({super.key}) extends StatelessComponent {
                     Component.text('''
 class MinesweeperCubit extends HydratedCubitSignal<MinesweeperState> {
   void revealCell(int row, int col) {
-    if (stateValue.status == GameStatus.won ||
-        stateValue.status == GameStatus.lost) return;
+    if (value.status == GameStatus.won ||
+        value.status == GameStatus.lost) return;
 
-    final cell = stateValue.board[row][col];
+    final cell = value.board[row][col];
     if (cell.isRevealed || cell.isFlagged) return;
 
-    final newBoard = stateValue.board
+    final newBoard = value.board
         .map((r) => r.map((c) => c).toList())
         .toList();
 
@@ -138,7 +138,7 @@ class MinesweeperCubit extends HydratedCubitSignal<MinesweeperState> {
     floodFill(row, col);
 
     // Synchronous state emission -> UI updates in exact same frame and auto-persists!
-    emit(stateValue.copyWith(board: newBoard));
+    emit(value.copyWith(board: newBoard));
   }
 }'''),
                   ]),

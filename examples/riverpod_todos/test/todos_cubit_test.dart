@@ -18,7 +18,7 @@ void main() {
     });
 
     test('initial state sets up computed signals correctly', () {
-      expect(cubit.stateValue.length, equals(2));
+      expect(cubit.value.length, equals(2));
       expect(cubit.uncompletedCount.value, equals(1));
       expect(cubit.completedCount.value, equals(1));
       expect(cubit.filteredTodos.value.length, equals(2));
@@ -26,13 +26,13 @@ void main() {
 
     test('addTodo adds new item', () {
       cubit.addTodo('Third todo');
-      expect(cubit.stateValue.length, equals(3));
+      expect(cubit.value.length, equals(3));
       expect(cubit.uncompletedCount.value, equals(2));
     });
 
     test('toggle switches completion status and updates computed counts', () {
       cubit.toggle('1'); // Completed: true
-      expect(cubit.stateValue.firstWhere((t) => t.id == '1').completed, isTrue);
+      expect(cubit.value.firstWhere((t) => t.id == '1').completed, isTrue);
       expect(cubit.uncompletedCount.value, equals(0));
       expect(cubit.completedCount.value, equals(2));
     });
@@ -40,15 +40,15 @@ void main() {
     test('edit updates description', () {
       cubit.edit(id: '1', description: 'Updated todo');
       expect(
-        cubit.stateValue.firstWhere((t) => t.id == '1').description,
+        cubit.value.firstWhere((t) => t.id == '1').description,
         equals('Updated todo'),
       );
     });
 
     test('remove deletes item from list', () {
       cubit.remove('1');
-      expect(cubit.stateValue.length, equals(1));
-      expect(cubit.stateValue.any((t) => t.id == '1'), isFalse);
+      expect(cubit.value.length, equals(1));
+      expect(cubit.value.any((t) => t.id == '1'), isFalse);
     });
 
     test('setFilter updates filteredTodos computed signal', () {
@@ -63,7 +63,7 @@ void main() {
 
     test('clearCompleted removes completed items', () {
       cubit.clearCompleted();
-      expect(cubit.stateValue.length, equals(1));
+      expect(cubit.value.length, equals(1));
       expect(cubit.completedCount.value, equals(0));
     });
 
@@ -82,7 +82,7 @@ void main() {
       addTearDown(dispose);
       expect(emitCount, equals(1)); // Initial callback on subscription
 
-      final currentContent = List<Todo>.from(cubit.stateValue);
+      final currentContent = List<Todo>.from(cubit.value);
       cubit.addTodo(''); // Empty description is ignored
       expect(emitCount, equals(1));
 

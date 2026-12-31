@@ -64,17 +64,17 @@ class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
   PostsBloc() : super(initialState: const PostsState()) {
     on<PostsFetched>(
       (event, emit) async {
-        if (stateValue.hasReachedMax) return;
+        if (value.hasReachedMax) return;
 
         try {
-          if (stateValue.status == PostsStatus.initial) {
+          if (value.status == PostsStatus.initial) {
             final posts = _generatePosts(
               startIndex: 0,
               count: 10,
-              query: stateValue.searchQuery,
+              query: value.searchQuery,
             );
             return emit(
-              stateValue.copyWith(
+              value.copyWith(
                 status: PostsStatus.success,
                 posts: posts,
                 hasReachedMax: false,
@@ -83,22 +83,22 @@ class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
           }
 
           final posts = _generatePosts(
-            startIndex: stateValue.posts.length,
+            startIndex: value.posts.length,
             count: 10,
-            query: stateValue.searchQuery,
+            query: value.searchQuery,
           );
 
           emit(
             posts.isEmpty
-                ? stateValue.copyWith(hasReachedMax: true)
-                : stateValue.copyWith(
+                ? value.copyWith(hasReachedMax: true)
+                : value.copyWith(
                     status: PostsStatus.success,
-                    posts: [...stateValue.posts, ...posts],
-                    hasReachedMax: stateValue.posts.length + posts.length >= 30,
+                    posts: [...value.posts, ...posts],
+                    hasReachedMax: value.posts.length + posts.length >= 30,
                   ),
           );
         } on Exception catch (_) {
-          emit(stateValue.copyWith(status: PostsStatus.failure));
+          emit(value.copyWith(status: PostsStatus.failure));
         }
       },
       transformer: droppable(),
@@ -109,7 +109,7 @@ class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
         final posts =
             _generatePosts(startIndex: 0, count: 10, query: event.query);
         emit(
-          stateValue.copyWith(
+          value.copyWith(
             status: PostsStatus.success,
             posts: posts,
             hasReachedMax: false,

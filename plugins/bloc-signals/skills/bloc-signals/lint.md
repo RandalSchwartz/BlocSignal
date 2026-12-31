@@ -74,7 +74,7 @@ To ignore a rule for a specific line or file:
 ```dart
 // Single line ignore
 // ignore: bloc_signals_lint/avoid_duplicate_event_handlers
-on<Increment>((event, emit) => emit(stateValue + 1));
+on<Increment>((event, emit) => emit(value + 1));
 
 // File-wide ignore
 // ignore_for_file: bloc_signals_lint/avoid_stream_transformers_on_bloc_signal

@@ -422,22 +422,20 @@ class MinesweeperCubit._(
 
   void resetGame({Difficulty? difficulty, int? seed}) {
     if (isClosed) return;
-    final diff = difficulty ?? stateValue.difficulty;
+    final diff = difficulty ?? value.difficulty;
     final newState = _generateNewGame(difficulty: diff, seed: seed);
     emit(newState);
   }
 
   void revealCell(int row, int col) {
     if (isClosed ||
-        stateValue.status == GameStatus.won ||
-        stateValue.status == GameStatus.lost) {
+        value.status == GameStatus.won ||
+        value.status == GameStatus.lost) {
       return;
     }
 
-    final cell = stateValue.board[row][col];
-    final newBoard = stateValue.board
-        .map((r) => r.map((c) => c).toList())
-        .toList();
+    final cell = value.board[row][col];
+    final newBoard = value.board.map((r) => r.map((c) => c).toList()).toList();
 
     // 1. Chording support for already revealed cells with adjacent mines
     if (cell.isRevealed && cell.adjacentMines > 0) {
@@ -448,9 +446,9 @@ class MinesweeperCubit._(
           final nr = row + dr;
           final nc = col + dc;
           if (nr >= 0 &&
-              nr < stateValue.difficulty.rows &&
+              nr < value.difficulty.rows &&
               nc >= 0 &&
-              nc < stateValue.difficulty.cols) {
+              nc < value.difficulty.cols) {
             if (newBoard[nr][nc].isFlagged) flaggedCount++;
           }
         }
@@ -460,9 +458,9 @@ class MinesweeperCubit._(
         var hitMine = false;
         void floodFill(int r, int c) {
           if (r < 0 ||
-              r >= stateValue.difficulty.rows ||
+              r >= value.difficulty.rows ||
               c < 0 ||
-              c >= stateValue.difficulty.cols) {
+              c >= value.difficulty.cols) {
             return;
           }
           final target = newBoard[r][c];
@@ -491,9 +489,9 @@ class MinesweeperCubit._(
             final nr = row + dr;
             final nc = col + dc;
             if (nr >= 0 &&
-                nr < stateValue.difficulty.rows &&
+                nr < value.difficulty.rows &&
                 nc >= 0 &&
-                nc < stateValue.difficulty.cols) {
+                nc < value.difficulty.cols) {
               if (!newBoard[nr][nc].isFlagged && !newBoard[nr][nc].isRevealed) {
                 floodFill(nr, nc);
               }
@@ -502,8 +500,8 @@ class MinesweeperCubit._(
         }
 
         if (hitMine) {
-          for (var r = 0; r < stateValue.difficulty.rows; r++) {
-            for (var c = 0; c < stateValue.difficulty.cols; c++) {
+          for (var r = 0; r < value.difficulty.rows; r++) {
+            for (var c = 0; c < value.difficulty.cols; c++) {
               if (newBoard[r][c].hasMine) {
                 newBoard[r][c] = newBoard[r][c].copyWith(isRevealed: true);
               }
@@ -512,8 +510,8 @@ class MinesweeperCubit._(
         }
 
         var hasWon = true;
-        for (var r = 0; r < stateValue.difficulty.rows; r++) {
-          for (var c = 0; c < stateValue.difficulty.cols; c++) {
+        for (var r = 0; r < value.difficulty.rows; r++) {
+          for (var c = 0; c < value.difficulty.cols; c++) {
             if (!newBoard[r][c].hasMine && !newBoard[r][c].isRevealed) {
               hasWon = false;
               break;
@@ -524,7 +522,7 @@ class MinesweeperCubit._(
         final nextStatus = hitMine
             ? GameStatus.lost
             : (hasWon ? GameStatus.won : GameStatus.playing);
-        final newState = stateValue.copyWith(
+        final newState = value.copyWith(
           board: _freezeBoard(newBoard),
           status: nextStatus,
         );
@@ -536,12 +534,12 @@ class MinesweeperCubit._(
     if (cell.isRevealed || cell.isFlagged) return;
 
     // 2. First-click Mine Safety: Move mine if click #1 lands on a mine
-    if (stateValue.status == GameStatus.initial && cell.hasMine) {
+    if (value.status == GameStatus.initial && cell.hasMine) {
       newBoard[row][col] = cell.copyWith(hasMine: false);
       // Move mine to first non-mine cell
       outerLoop:
-      for (var r = 0; r < stateValue.difficulty.rows; r++) {
-        for (var c = 0; c < stateValue.difficulty.cols; c++) {
+      for (var r = 0; r < value.difficulty.rows; r++) {
+        for (var c = 0; c < value.difficulty.cols; c++) {
           if ((r != row || c != col) && !newBoard[r][c].hasMine) {
             newBoard[r][c] = newBoard[r][c].copyWith(hasMine: true);
             break outerLoop;
@@ -549,8 +547,8 @@ class MinesweeperCubit._(
         }
       }
       // Recalculate adjacent mines for all cells
-      for (var r = 0; r < stateValue.difficulty.rows; r++) {
-        for (var c = 0; c < stateValue.difficulty.cols; c++) {
+      for (var r = 0; r < value.difficulty.rows; r++) {
+        for (var c = 0; c < value.difficulty.cols; c++) {
           if (!newBoard[r][c].hasMine) {
             var count = 0;
             for (var dr = -1; dr <= 1; dr++) {
@@ -559,9 +557,9 @@ class MinesweeperCubit._(
                 final nr = r + dr;
                 final nc = c + dc;
                 if (nr >= 0 &&
-                    nr < stateValue.difficulty.rows &&
+                    nr < value.difficulty.rows &&
                     nc >= 0 &&
-                    nc < stateValue.difficulty.cols &&
+                    nc < value.difficulty.cols &&
                     newBoard[nr][nc].hasMine) {
                   count++;
                 }
@@ -576,14 +574,14 @@ class MinesweeperCubit._(
     // 3. Normal Cell Reveal
     final targetCell = newBoard[row][col];
     if (targetCell.hasMine) {
-      for (var r = 0; r < stateValue.difficulty.rows; r++) {
-        for (var c = 0; c < stateValue.difficulty.cols; c++) {
+      for (var r = 0; r < value.difficulty.rows; r++) {
+        for (var c = 0; c < value.difficulty.cols; c++) {
           if (newBoard[r][c].hasMine) {
             newBoard[r][c] = newBoard[r][c].copyWith(isRevealed: true);
           }
         }
       }
-      final newState = stateValue.copyWith(
+      final newState = value.copyWith(
         board: _freezeBoard(newBoard),
         status: GameStatus.lost,
       );
@@ -593,9 +591,9 @@ class MinesweeperCubit._(
 
     void floodFill(int r, int c) {
       if (r < 0 ||
-          r >= stateValue.difficulty.rows ||
+          r >= value.difficulty.rows ||
           c < 0 ||
-          c >= stateValue.difficulty.cols) {
+          c >= value.difficulty.cols) {
         return;
       }
       final target = newBoard[r][c];
@@ -616,8 +614,8 @@ class MinesweeperCubit._(
     floodFill(row, col);
 
     var hasWon = true;
-    for (var r = 0; r < stateValue.difficulty.rows; r++) {
-      for (var c = 0; c < stateValue.difficulty.cols; c++) {
+    for (var r = 0; r < value.difficulty.rows; r++) {
+      for (var c = 0; c < value.difficulty.cols; c++) {
         if (!newBoard[r][c].hasMine && !newBoard[r][c].isRevealed) {
           hasWon = false;
           break;
@@ -626,7 +624,7 @@ class MinesweeperCubit._(
     }
 
     final nextStatus = hasWon ? GameStatus.won : GameStatus.playing;
-    final newState = stateValue.copyWith(
+    final newState = value.copyWith(
       board: _freezeBoard(newBoard),
       status: nextStatus,
     );
@@ -635,31 +633,29 @@ class MinesweeperCubit._(
 
   void toggleFlag(int row, int col) {
     if (isClosed ||
-        stateValue.status == GameStatus.won ||
-        stateValue.status == GameStatus.lost) {
+        value.status == GameStatus.won ||
+        value.status == GameStatus.lost) {
       return;
     }
 
-    final cell = stateValue.board[row][col];
+    final cell = value.board[row][col];
     if (cell.isRevealed) return;
 
-    final newBoard = stateValue.board
-        .map((r) => r.map((c) => c).toList())
-        .toList();
+    final newBoard = value.board.map((r) => r.map((c) => c).toList()).toList();
     final newFlagged = !cell.isFlagged;
     newBoard[row][col] = cell.copyWith(isFlagged: newFlagged);
 
     final delta = newFlagged ? -1 : 1;
-    final newState = stateValue.copyWith(
+    final newState = value.copyWith(
       board: _freezeBoard(newBoard),
-      minesRemaining: stateValue.minesRemaining + delta,
+      minesRemaining: value.minesRemaining + delta,
       status: GameStatus.playing,
     );
     emit(newState);
   }
 
   String generatePasscode() {
-    final payload = '${stateValue.difficulty.name}:${stateValue.seed}';
+    final payload = '${value.difficulty.name}:${value.seed}';
     return base64Url.encode(utf8.encode(payload));
   }
 

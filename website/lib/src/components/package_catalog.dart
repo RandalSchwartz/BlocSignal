@@ -18,7 +18,7 @@ class const PackageItem({
 const List<PackageItem> _allPackages = [
   PackageItem(
     name: 'bloc_signals',
-    version: '1.11.0',
+    version: '1.12.0',
     desc: 'Core pure Dart reactive state container bridging BLoC semantics with Preact Signals v7 primitives.',
     icon: '⚡',
     category: 'Core & UI',
@@ -36,7 +36,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_bloc',
-    version: '1.0.5',
+    version: '1.0.6',
     desc: 'Bidirectional classic BLoC (package:bloc 8 & 9) interop adapters and event bridges.',
     icon: '🔄',
     category: 'State & Interop',
@@ -63,7 +63,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_hydrate',
-    version: '1.2.1',
+    version: '1.2.2',
     desc: 'Synchronous state persistence across app restarts with primitive and collection storage support.',
     icon: '💾',
     category: 'State & Interop',
@@ -72,7 +72,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_replay',
-    version: '1.6.0',
+    version: '1.6.1',
     desc: 'Replay, undo, and redo state tracking utilities (ReplayCubit, ReplayBloc, ReplayEvent).',
     icon: '↩️',
     category: 'State & Interop',
@@ -81,7 +81,7 @@ const List<PackageItem> _allPackages = [
   ),
   PackageItem(
     name: 'bloc_signals_otel',
-    version: '2.2.1',
+    version: '2.2.2',
     desc: 'OpenTelemetry lifecycle tracing, transition metrics, and distributed span correlation.',
     icon: '🔭',
     category: 'DevTools & Tooling',

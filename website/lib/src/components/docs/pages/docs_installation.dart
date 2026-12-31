@@ -177,7 +177,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_hydrate')],
                   ),
                 ]),
-                td([Component.text('^1.2.1')]),
+                td([Component.text('^1.2.2')]),
                 td([
                   Component.text(
                     'Synchronous frame 1 state persistence across app restarts.',
@@ -195,7 +195,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_replay')],
                   ),
                 ]),
-                td([Component.text('^1.6.0')]),
+                td([Component.text('^1.6.1')]),
                 td([
                   Component.text(
                     'Undo and redo state history management with customizable bounds.',
@@ -231,7 +231,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_bloc')],
                   ),
                 ]),
-                td([Component.text('^1.0.5')]),
+                td([Component.text('^1.0.6')]),
                 td([
                   Component.text(
                     'Bidirectional classic BLoC 8 & 9 interoperability adapters and event bridges.',
@@ -249,7 +249,7 @@ class const DocsInstallationPage({super.key}) extends StatelessComponent {
                     [Component.text('bloc_signals_otel')],
                   ),
                 ]),
-                td([Component.text('^2.2.1')]),
+                td([Component.text('^2.2.2')]),
                 td([
                   Component.text(
                     'OpenTelemetry distributed tracing and event telemetry.',

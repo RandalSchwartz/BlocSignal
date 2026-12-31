@@ -1,6 +1,7 @@
-## Unreleased
+## 1.2.2
 
 - **Refactor (hydrate)**: Prefer `ResettableContainer` for `onReset()` and `HistorySuppressionHost` for `runWithoutHistory()` inside `HydratedMixin`, retaining `1.x` fallback branches for bare `BlocSignalBase` subclasses (#634).
+- **Dependencies**: Bump `bloc_signals` to `^1.12.0`.
 
 ## 1.2.1
 

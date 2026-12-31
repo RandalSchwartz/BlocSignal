@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.2.2
 
 - **Refactor (otel)**: Migrate `OtelBlocSignalObserver` zone lookups from deprecated `BlocSignalBase.ambientZone*` aliases to `BlocSignalZoneKeys.ambientZoneDispatchTokenKey` and `BlocSignalZoneKeys.ambientZoneBlocKey` (#634).
+- **Dependencies**: Bump `bloc_signals` to `^1.12.0`.
 
 ## 2.2.1
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).

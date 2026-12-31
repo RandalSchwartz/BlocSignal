@@ -48,8 +48,8 @@ Add `bloc_signals_replay` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  bloc_signals: ^1.11.0
-  bloc_signals_replay: ^1.6.0
+  bloc_signals: ^1.12.0
+  bloc_signals_replay: ^1.6.1
 ```
 
 ### `ReplayCubit`

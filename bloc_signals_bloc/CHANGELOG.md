@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.0.6
 
 - **Refactor (bloc)**: Prefer `ManagedResourceScope` when registering close effects in `BlocSignalToClassicCubit`, retaining a `1.x` fallback for bare `BlocSignalBase` subclasses (#634).
+- **Dependencies**: Bump `bloc_signals` to `^1.12.0`.
 
 ## 1.0.5
 - **Dependencies**: Align intra-workspace `bloc_signals*` dependency constraints to current workspace floors (#561).

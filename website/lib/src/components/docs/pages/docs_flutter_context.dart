@@ -222,7 +222,7 @@ class UsernameDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     // Only rebuilds when state.username string changes
     final username = context.select<UserBloc, String>(
-      (bloc) => bloc.stateValue.username,
+      (bloc) => bloc.value.username,
     );
 
     return Text('Logged in as: $username');
@@ -236,7 +236,7 @@ class UsernameDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String username = context.select<UserBloc, String>(
-      (UserBloc bloc) => bloc.stateValue.username,
+      (UserBloc bloc) => bloc.value.username,
     );
 
     return Text('Logged in as: $username');

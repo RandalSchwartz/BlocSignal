@@ -122,7 +122,7 @@ Or ignore inline in code:
 
 ```dart
 // ignore: bloc_signals_lint/avoid_duplicate_event_handlers
-on<Increment>((event, emit) => emit(stateValue + 1));
+on<Increment>((event, emit) => emit(value + 1));
 ```
 
 ---

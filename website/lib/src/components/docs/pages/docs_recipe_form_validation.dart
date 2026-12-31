@@ -90,7 +90,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
   LoginFormCubit() : super(initialState: const LoginFormState()) {
     // Derived email validation error
     emailError = computed(() {
-      final email = stateValue.email;
+      final email = value.email;
       if (email.isEmpty) return null;
       if (!email.contains('@') || !email.contains('.')) {
         return 'Please enter a valid email address';
@@ -100,7 +100,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
 
     // Derived password validation error
     passwordError = computed(() {
-      final password = stateValue.password;
+      final password = value.password;
       if (password.isEmpty) return null;
       if (password.length < 8) {
         return 'Password must be at least 8 characters';
@@ -110,7 +110,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
 
     // Combined form validity signal
     isValid = computed(() {
-      final s = stateValue;
+      final s = value;
       return s.email.isNotEmpty &&
           s.password.isNotEmpty &&
           emailError.value == null &&
@@ -122,8 +122,8 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
   late final ReadonlySignal<String?> passwordError;
   late final ReadonlySignal<bool> isValid;
 
-  void emailChanged(String email) => emit(stateValue.copyWith(email: email));
-  void passwordChanged(String password) => emit(stateValue.copyWith(password: password));
+  void emailChanged(String email) => emit(value.copyWith(email: email));
+  void passwordChanged(String password) => emit(value.copyWith(password: password));
 }''',
           dart35Code: '''
 import 'package:bloc_signals/bloc_signals.dart';
@@ -156,7 +156,7 @@ class LoginFormState {
 class LoginFormCubit extends CubitSignal<LoginFormState> {
   LoginFormCubit() : super(initialState: const LoginFormState()) {
     emailError = computed(() {
-      final email = stateValue.email;
+      final email = value.email;
       if (email.isEmpty) return null;
       if (!email.contains('@') || !email.contains('.')) {
         return 'Please enter a valid email address';
@@ -165,7 +165,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
     });
 
     passwordError = computed(() {
-      final password = stateValue.password;
+      final password = value.password;
       if (password.isEmpty) return null;
       if (password.length < 8) {
         return 'Password must be at least 8 characters';
@@ -174,7 +174,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
     });
 
     isValid = computed(() {
-      final s = stateValue;
+      final s = value;
       return s.email.isNotEmpty &&
           s.password.isNotEmpty &&
           emailError.value == null &&
@@ -186,8 +186,8 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
   late final ReadonlySignal<String?> passwordError;
   late final ReadonlySignal<bool> isValid;
 
-  void emailChanged(String email) => emit(stateValue.copyWith(email: email));
-  void passwordChanged(String password) => emit(stateValue.copyWith(password: password));
+  void emailChanged(String email) => emit(value.copyWith(email: email));
+  void passwordChanged(String password) => emit(value.copyWith(password: password));
 }''',
         ),
       ]),
@@ -198,7 +198,7 @@ class LoginFormCubit extends CubitSignal<LoginFormState> {
         p([
           Component.text(
             'Notice that emailError, passwordError, and isValid are not stored fields in LoginFormState. '
-            'They are derived signals created via computed(). They track stateValue automatically and only notify '
+            'They are derived signals created via computed(). They track value automatically and only notify '
             'listeners when their evaluated validation result changes.',
           ),
         ]),

@@ -30,7 +30,7 @@ import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 class CounterCubit extends HydratedCubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 ```
 
@@ -152,7 +152,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class CounterCubit extends HydratedCubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 // 2. Entrypoint

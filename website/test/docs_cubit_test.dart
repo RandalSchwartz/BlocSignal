@@ -14,12 +14,12 @@ void main() {
     });
 
     test('initializes with default state values', () {
-      expect(cubit.stateValue.activeSectionId, equals('overview'));
-      expect(cubit.stateValue.searchQuery, isEmpty);
-      expect(cubit.stateValue.isMobileDrawerOpen, isFalse);
-      expect(cubit.stateValue.selectedDartVersion, equals('3.13'));
+      expect(cubit.value.activeSectionId, equals('overview'));
+      expect(cubit.value.searchQuery, isEmpty);
+      expect(cubit.value.isMobileDrawerOpen, isFalse);
+      expect(cubit.value.selectedDartVersion, equals('3.13'));
       expect(
-        cubit.stateValue.expandedCategories,
+        cubit.value.expandedCategories,
         containsAll([
           'Getting Started',
           'Core Concepts',
@@ -33,61 +33,61 @@ void main() {
       () {
         cubit.selectSection('testing-guide', pushHistory: false);
 
-        expect(cubit.stateValue.activeSectionId, equals('testing-guide'));
-        expect(cubit.stateValue.expandedCategories, contains('Testing'));
-        expect(cubit.stateValue.isMobileDrawerOpen, isFalse);
+        expect(cubit.value.activeSectionId, equals('testing-guide'));
+        expect(cubit.value.expandedCategories, contains('Testing'));
+        expect(cubit.value.isMobileDrawerOpen, isFalse);
       },
     );
 
     test('selectSection ignores selecting the already active section', () {
-      final initialState = cubit.stateValue;
+      final initialState = cubit.value;
       cubit.selectSection('overview', pushHistory: false);
 
-      expect(cubit.stateValue, equals(initialState));
+      expect(cubit.value, equals(initialState));
     });
 
     test('updateSearch updates searchQuery in state', () {
       cubit.updateSearch('hydrate');
-      expect(cubit.stateValue.searchQuery, equals('hydrate'));
+      expect(cubit.value.searchQuery, equals('hydrate'));
 
       cubit.updateSearch('');
-      expect(cubit.stateValue.searchQuery, isEmpty);
+      expect(cubit.value.searchQuery, isEmpty);
     });
 
     test('toggleCategory adds and removes category expansion', () {
-      expect(cubit.stateValue.expandedCategories, contains('Getting Started'));
+      expect(cubit.value.expandedCategories, contains('Getting Started'));
 
       // Collapse
       cubit.toggleCategory('Getting Started');
       expect(
-        cubit.stateValue.expandedCategories,
+        cubit.value.expandedCategories,
         isNot(contains('Getting Started')),
       );
 
       // Re-expand
       cubit.toggleCategory('Getting Started');
-      expect(cubit.stateValue.expandedCategories, contains('Getting Started'));
+      expect(cubit.value.expandedCategories, contains('Getting Started'));
     });
 
     test('toggleMobileDrawer and closeMobileDrawer manage drawer state', () {
-      expect(cubit.stateValue.isMobileDrawerOpen, isFalse);
+      expect(cubit.value.isMobileDrawerOpen, isFalse);
 
       cubit.toggleMobileDrawer();
-      expect(cubit.stateValue.isMobileDrawerOpen, isTrue);
+      expect(cubit.value.isMobileDrawerOpen, isTrue);
 
       cubit.closeMobileDrawer();
-      expect(cubit.stateValue.isMobileDrawerOpen, isFalse);
+      expect(cubit.value.isMobileDrawerOpen, isFalse);
     });
 
     test('setDartVersion updates code syntax preference', () {
-      expect(cubit.stateValue.selectedDartVersion, equals('3.13'));
+      expect(cubit.value.selectedDartVersion, equals('3.13'));
 
       cubit.setDartVersion('3.5');
-      expect(cubit.stateValue.selectedDartVersion, equals('3.5'));
+      expect(cubit.value.selectedDartVersion, equals('3.5'));
 
       // Setting same version does not emit duplicate
       cubit.setDartVersion('3.5');
-      expect(cubit.stateValue.selectedDartVersion, equals('3.5'));
+      expect(cubit.value.selectedDartVersion, equals('3.5'));
     });
   });
 }

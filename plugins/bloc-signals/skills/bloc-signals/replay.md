@@ -6,7 +6,7 @@ The `bloc_signals_replay` package provides automatic undo and redo state trackin
 
 ## ⚡ Key Components
 
-- **`ReplayMixin<State>`**: Shared base mixin on `BlocSignalBase<State>` providing `undo()`, `redo()`, `canUndo`, `canRedo`, `canUndoSignal`, `canRedoSignal`, `clearHistory()`, `limit`, `shouldReplay(state)`, `refreshReplayability()`, `onReset()`, and `emit(newState)` history recording. `canUndo` and `canRedo` are backed by reactive `Computed<bool>` signals (`autoDispose: false`) and all mutations execute inside `batch()` so `context.select`, `Watch`, `computed()`, and `effect()` update atomically with `stateValue`.
+- **`ReplayMixin<State>`**: Shared base mixin on `BlocSignalBase<State>` providing `undo()`, `redo()`, `canUndo`, `canRedo`, `canUndoSignal`, `canRedoSignal`, `clearHistory()`, `limit`, `shouldReplay(state)`, `refreshReplayability()`, `onReset()`, and `emit(newState)` history recording. `canUndo` and `canRedo` are backed by reactive `Computed<bool>` signals (`autoDispose: false`) and all mutations execute inside `batch()` so `context.select`, `Watch`, `computed()`, and `effect()` update atomically with `value`.
 - **`ReplayCubit<State>` & `ReplayCubitMixin<State>`**: Extends or mixes into `CubitSignal<State>` (with `ReplayCubitMixin<State>` aliased to `ReplayMixin<State>`) to provide undo/redo history tracking.
 - **`ReplayBloc<Event, State>` & `ReplayBlocMixin<Event, State>`**: Extends or mixes into `BlocSignal<Event, State>` alongside `ReplayMixin<State>` to provide undo/redo history tracking. Emits synthetic `_Undo` and `_Redo` events into `@protected onReplay(ReplayEvent)` and `onTransition` so observers track replay actions 1:1.
 - **`ReplayEvent`**: Base event class for `ReplayBloc` events.
@@ -23,19 +23,19 @@ import 'package:bloc_signals_replay/bloc_signals_replay.dart';
 class CounterCubit extends ReplayCubit<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 void main() {
   final cubit = CounterCubit();
 
-  cubit.increment();    // stateValue is 1
+  cubit.increment();    // value is 1
   assert(cubit.canUndo);
 
-  cubit.undo();         // stateValue is 0
+  cubit.undo();         // value is 0
   assert(cubit.canRedo);
 
-  cubit.redo();         // stateValue is 1
+  cubit.redo();         // value is 1
 }
 ```
 
@@ -54,7 +54,7 @@ final class Increment extends CounterEvent {
 
 class CounterBloc extends ReplayBloc<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<Increment>((event, emit) => emit(stateValue + 1));
+    on<Increment>((event, emit) => emit(value + 1));
   }
 }
 
@@ -120,7 +120,7 @@ Calling `undo()` or `redo()` invokes `@protected onUndo` / `@protected onRedo` h
 - **Automatic Disposal Cleanup (`close()`)**: `ReplayMixin.close()` (`@mustCallSuper`) automatically calls `clearHistory()`, releasing all retained state references in the undo/redo stack and resetting `canUndo` and `canRedo` to `false`.
 - **Bounding Sensitive State History**: Applications holding sensitive state (for example passwords, authentication tokens, or personally identifiable information) should configure a bounded `limit` (or set `limit = 0` during sensitive flows) and call `clearHistory()` at logout or session boundaries so sensitive state instances are not retained in memory.
 - **Post-Close Safety**: Once `close()` has been called, subsequent emissions (for example from pending asynchronous tasks) are strictly prevented from mutating or appending to the undo/redo history stack.
-- **De-duplication**: When an `emit()` produces a value identical to the current state (`equals(stateValue, newState)`), it is skipped and does not pollute the history stack.
+- **De-duplication**: When an `emit()` produces a value identical to the current state (`equals(value, newState)`), it is skipped and does not pollute the history stack.
 - **Synthetic Event Routing & `onReplay` Hook**: In `ReplayBloc`, internal `_Undo` and `_Redo` events are dispatched to `onReplay(ReplayEvent event)` (and `BlocSignalObserver.observer?.onEvent`), routed through `handleTransition` for observer `onTransition` notifications, and paired 1:1 with `BlocSignalObserver.observer?.onEventCompleted`. Synchronous `onReplay` overrides avoid extra `Future.value` allocations and fire `onEventCompleted` in a `try / finally` block around the replay action; when `onReplay` returns a `Future`, `onEventCompleted` is deferred via `.whenComplete(...)` inside the active `runZoned` context until both the replay action and the `Future` settle. Because `ReplayBlocMixin` does not override `onEvent` or `onTransition` with `covariant` supertypes, user subclasses can safely override `@override FutureOr<void> onEvent(MyEvent event)` and `@override void onTransition(Transition<MyEvent, State> transition)` with their concrete `Event` type without runtime `TypeError`s.
 - **Zone Dispatch Token Isolation (`#475`)**: `ReplayBlocMixin._runReplayEvent` mints a per-invocation `BlocSignalZoneKeys.ambientZoneDispatchTokenKey` inside `runZoned` around `_notifyReplayEvent`, `action`, and `_notifyReplayEventCompleted` so nested `undo()` / `redo()` calls isolate their telemetry and OpenTelemetry spans from enclosing `add()` handlers.
 - **Observer & Hook Exception Isolation (`SCAR-CORE-12`)**: During `undo()` and `redo()`, any `Exception` thrown by `BlocSignalObserver.onEvent`, `onTransition`, `onChange`, `onEventCompleted`, or a custom `onReplay` override (whether synchronous or asynchronous) is caught and routed to `onError()` without aborting state restoration.

@@ -69,13 +69,13 @@ class CartBloc extends BlocSignal<CartEvent, CartState> {
     });
 
     on<CartItemAdded>((event, emit) {
-      if (stateValue case CartLoaded(:final cart)) {
+      if (value case CartLoaded(:final cart)) {
         emit(CartLoaded(cart.addItem(event.item)));
       }
     });
 
     on<CartItemRemoved>((event, emit) {
-      if (stateValue case CartLoaded(:final cart)) {
+      if (value case CartLoaded(:final cart)) {
         emit(CartLoaded(cart.removeItem(event.item)));
       }
     });

@@ -95,19 +95,19 @@ class CalculatorState {
 class CalculatorBloc extends BlocSignal<CalculatorEvent, CalculatorState> {
   CalculatorBloc() : super(initialState: const CalculatorState()) {
     on<DigitPressed>((event, emit) {
-      final currentDisplay = stateValue.display;
-      final isNew = stateValue.isNewOperand;
+      final currentDisplay = value.display;
+      final isNew = value.isNewOperand;
 
       if (isNew || currentDisplay == '0') {
         emit(
-          stateValue.copyWith(
+          value.copyWith(
             display: event.digit,
             isNewOperand: false,
           ),
         );
       } else {
         emit(
-          stateValue.copyWith(
+          value.copyWith(
             display: currentDisplay + event.digit,
             isNewOperand: false,
           ),
@@ -116,9 +116,9 @@ class CalculatorBloc extends BlocSignal<CalculatorEvent, CalculatorState> {
     });
 
     on<OperatorPressed>((event, emit) {
-      final currentValue = double.tryParse(stateValue.display) ?? 0.0;
+      final currentValue = double.tryParse(value.display) ?? 0.0;
       emit(
-        stateValue.copyWith(
+        value.copyWith(
           firstOperand: currentValue,
           operator: event.op,
           isNewOperand: true,
@@ -127,9 +127,9 @@ class CalculatorBloc extends BlocSignal<CalculatorEvent, CalculatorState> {
     });
 
     on<EqualsPressed>((event, emit) {
-      final first = stateValue.firstOperand;
-      final op = stateValue.operator;
-      final second = double.tryParse(stateValue.display) ?? 0.0;
+      final first = value.firstOperand;
+      final op = value.operator;
+      final second = double.tryParse(value.display) ?? 0.0;
 
       if (first == null || op == null) return;
 

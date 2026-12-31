@@ -61,7 +61,7 @@ void main() {
         ),
       );
       bloc.add(const WizardSubmitted());
-      expect(bloc.stateValue.isSubmitted, isTrue);
+      expect(bloc.value.isSubmitted, isTrue);
     });
   });
 

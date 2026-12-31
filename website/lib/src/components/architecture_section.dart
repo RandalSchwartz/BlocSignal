@@ -54,7 +54,7 @@ class UserBloc extends BlocSignal<UserEvent, UserState> {
   UserBloc() : super(initialState: UserState.initial()) {
     on<IncrementEvent>((event, emit) {
       // Synchronously mutates underlying signal
-      emit(stateValue.copyWith(count: stateValue.count + 1));
+      emit(value.copyWith(count: value.count + 1));
     });
   }
 }''',
@@ -80,7 +80,7 @@ final userBloc = UserBloc();
 final isPremiumUser = computed(() => userBloc.state().isPremium);
 
 // Automatic de-duplication: identical states never notify observers
-userBloc.emit(userBloc.stateValue); // Zero downstream notifications''',
+userBloc.emit(userBloc.value); // Zero downstream notifications''',
     benefits: [
       'Automatic state de-duplication via == equality comparison',
       'Fine-grained computed() derivations with zero stream overhead',

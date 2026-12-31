@@ -47,7 +47,7 @@ class const DocsPkgReplayPage({super.key}) extends StatelessComponent {
           const Component.text(', and '),
           apiLink(DocSymbol.canRedoSignal),
           const Component.text(
-            ' signals backed by Computed<bool> (autoDispose: false) so context.select, Watch, computed(), and effect() update atomically inside batch() alongside stateValue.',
+            ' signals backed by Computed<bool> (autoDispose: false) so context.select, Watch, computed(), and effect() update atomically inside batch() alongside value.',
           ),
         ]),
         const DocsCodeBlock(
@@ -81,7 +81,7 @@ class DrawingCubit extends ReplayCubit<CanvasState> {
   DrawingCubit() : super(initialState: const CanvasState(paths: []));
 
   void addPath(String path) {
-    emit(CanvasState(paths: [...stateValue.paths, path]));
+    emit(CanvasState(paths: [...value.paths, path]));
   }
 }''',
           dart313Code: '''
@@ -96,7 +96,7 @@ class DrawingCubit() extends ReplayCubit<CanvasState> {
   this : super(initialState: const CanvasState(paths: []));
 
   void addPath(String path) {
-    emit(CanvasState(paths: [...stateValue.paths, path]));
+    emit(CanvasState(paths: [...value.paths, path]));
   }
 }''',
         ),
@@ -199,7 +199,7 @@ final class TextInserted extends EditorEvent {
 
 class EditorBloc extends ReplayBloc<EditorEvent, String> {
   EditorBloc() : super(initialState: '') {
-    on<TextInserted>((event, emit) => emit('$stateValue${event.text}'));
+    on<TextInserted>((event, emit) => emit('$value${event.text}'));
   }
 }''',
         ),
@@ -210,7 +210,7 @@ class EditorBloc extends ReplayBloc<EditorEvent, String> {
         h2([Component.text('History Limits & Memory Bounds')]),
         p([
           Component.text(
-            'To prevent unbounded memory consumption or long-lived retention of sensitive data, pass maxHistoryLength (or limit) to the super constructor—or set limit = 0 during sensitive flows. '
+            'To prevent unbounded memory consumption or long-lived retention of sensitive data, pass limit (or the maxHistoryLength fallback alias) to the super constructor—or set limit = 0 during sensitive flows. '
             'When the stack exceeds capacity, oldest history entries are evicted automatically. '
             'Call clearHistory() at logout or session boundaries to purge recorded snapshots immediately, and close() automatically invokes clearHistory() to release retained state references and reset canUndo/canRedo.',
           ),
@@ -220,7 +220,7 @@ class EditorBloc extends ReplayBloc<EditorEvent, String> {
           code: '''
 class LimitedHistoryCubit extends ReplayCubit<int> {
   // Retains at most 20 historical states in the undo queue
-  LimitedHistoryCubit() : super(initialState: 0, maxHistoryLength: 20);
+  LimitedHistoryCubit() : super(initialState: 0, limit: 20);
 }''',
         ),
       ]),
@@ -288,7 +288,7 @@ class SliderCubit extends ReplayCubit<double> {
         p([
           const Component.text(
             'If your state container already extends a custom base class or another satellite container '
-            '(such as HydratedCubitSignal), compose replay functionality using ReplayCubitMixin or ReplayBlocMixin in either mixin order. '
+            '(such as HydratedCubitSignal), compose replay functionality using ReplayMixin or ReplayBlocMixin in either mixin order. '
             'Cold-boot hydration suppresses history via ',
           ),
           apiLink(DocSymbol.blocSignalRunWithoutHistory),
@@ -311,7 +311,7 @@ import 'package:bloc_signals_replay/bloc_signals_replay.dart';
 
 /// Combines persistent disk storage with in-memory undo/redo history.
 class PersistentEditorCubit extends HydratedCubitSignal<String>
-    with ReplayCubitMixin<String> {
+    with ReplayMixin<String> {
   PersistentEditorCubit() : super(initialState: '');
 
   @override

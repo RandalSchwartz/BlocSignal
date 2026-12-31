@@ -15,14 +15,14 @@ class NavigationCubit._(final NavigationBrowserBridge _browser)
 
   void _syncFromBrowser() {
     final next = _browser.resolveCurrentRoute();
-    if (next != stateValue) {
+    if (next != value) {
       emit(next);
     }
   }
 
   /// Navigates to [targetRoute], pushing history state if in a browser.
   void navigate(AppRoute targetRoute) {
-    if (stateValue == targetRoute) return;
+    if (value == targetRoute) return;
 
     _browser.pushState(targetRoute.path);
     emit(targetRoute);

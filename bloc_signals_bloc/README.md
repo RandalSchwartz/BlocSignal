@@ -43,7 +43,7 @@ The `BlocSignal` monorepo consists of 14 modular packages:
 
 ## ⚡ Key Features
 
-- 🔄 **Bidirectional `classicBloc.toBlocSignal()`**: Convert any classic `Bloc` into a `ClassicBlocSignal` exposing reactive signal reading (`.stateValue` / `.state`) and mutation via `.add(event)`.
+- 🔄 **Bidirectional `classicBloc.toBlocSignal()`**: Convert any classic `Bloc` into a `ClassicBlocSignal` exposing reactive signal reading (`.value` / `.state`) and mutation via `.add(event)`.
 - 🔀 **Bidirectional `classicCubit.toBlocSignal()`**: Convert any classic `Cubit` into a `ClassicCubitSignal` exposing typed `.cubit` method access alongside reactive signals.
 - ⚡ **Reverse `blocSignal.toClassicBloc()` / `.toClassicCubit()`**: Drop modern streamless `BlocSignal` containers directly into legacy `flutter_bloc` UI widgets (`BlocBuilder`, `BlocListener`, `BlocConsumer`, `BlocSelector`) with zero widget rewrites.
 - 🎯 **Reactive Signals for Classic Blocs**: Bridge classic stream-based Blocs into reactive signals for modern Flutter UI bindings (emissions propagate with classic BLoC's microtask stream latency).
@@ -77,7 +77,7 @@ final classicBloc = CounterBloc();
 final blocSignal = classicBloc.toBlocSignal();
 
 // 1. Reactive read:
-print(blocSignal.stateValue);
+print(blocSignal.value);
 
 // 2. Dispatch events directly through the signal container:
 blocSignal.add(IncrementEvent());

@@ -96,7 +96,7 @@ class FormValidationBlocSignal
 
   /// Reactive computed signal deriving email error message or null if valid.
   late final ReadonlySignal<String?> emailError = computed(() {
-    final email = stateValue.email;
+    final email = value.email;
     if (email.isEmpty) return null;
     if (!email.contains('@') || !email.contains('.')) {
       return 'Please enter a valid email address';
@@ -106,7 +106,7 @@ class FormValidationBlocSignal
 
   /// Reactive computed signal deriving password error message or null if valid.
   late final ReadonlySignal<String?> passwordError = computed(() {
-    final pass = stateValue.password;
+    final pass = value.password;
     if (pass.isEmpty) return null;
     if (pass.length < 6) {
       return 'Password must be at least 6 characters long';
@@ -116,7 +116,7 @@ class FormValidationBlocSignal
 
   /// Reactive computed boolean indicating overall form validity.
   late final ReadonlySignal<bool> isValid = computed(() {
-    final s = stateValue;
+    final s = value;
     return s.email.isNotEmpty &&
         s.password.isNotEmpty &&
         emailError.value == null &&
@@ -127,14 +127,14 @@ class FormValidationBlocSignal
     EmailChanged event,
     void Function(FormValidationState) emit,
   ) {
-    emit(stateValue.copyWith(email: event.email, isSuccess: false));
+    emit(value.copyWith(email: event.email, isSuccess: false));
   }
 
   void _onPasswordChanged(
     PasswordChanged event,
     void Function(FormValidationState) emit,
   ) {
-    emit(stateValue.copyWith(password: event.password, isSuccess: false));
+    emit(value.copyWith(password: event.password, isSuccess: false));
   }
 
   Future<void> _onSubmitted(
@@ -142,9 +142,9 @@ class FormValidationBlocSignal
     void Function(FormValidationState) emit,
   ) async {
     if (!isValid.value) return;
-    emit(stateValue.copyWith(isSubmitting: true));
+    emit(value.copyWith(isSubmitting: true));
     await Future<void>.delayed(const Duration(milliseconds: 500));
-    emit(stateValue.copyWith(isSubmitting: false, isSuccess: true));
+    emit(value.copyWith(isSubmitting: false, isSuccess: true));
   }
 
   void _onReset(FormReset event, void Function(FormValidationState) emit) {

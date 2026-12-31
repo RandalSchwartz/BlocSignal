@@ -67,7 +67,7 @@ Do not translate this Riverpod read:
 final state = ref.watch(todoProvider);
 ```
 
-to `context.watch<TodoBloc>().stateValue`. The latter rebuilds only when the provided bloc instance
+to `context.watch<TodoBloc>().value`. The latter rebuilds only when the provided bloc instance
 changes. Use a state-aware builder:
 
 ```dart
@@ -91,7 +91,7 @@ For a simple selected rebuild, `BlocSignalSelector` is closer to widget `select`
 builder. It rebuilds when its selected value changes by equality. It does not reproduce Riverpod
 scope, provider recomputation, or family caching.
 
-`context.select<B, R>` is another narrow widget option (using 2 generic type parameters: container type `B` and return type `R`, passing the `bloc` instance to the callback: `(bloc) => bloc.stateValue.property`), caching calls by element and call
+`context.select<B, R>` is another narrow widget option (using 2 generic type parameters: container type `B` and return type `R`, passing the `bloc` instance to the callback: `(bloc) => bloc.value.property`), caching calls by element and call
 index. Keep calls unconditional and stable in order. Note that unlike Riverpod's `ref.watch(provider.select(...))` or 3-generic-parameter signatures, `bloc_signals_flutter`'s `context.select` takes exactly 2 generic arguments `<B, R>`. Because it registers an inherited dependency (`listen: true`), `context.select` automatically rebinds when an ancestor provider swaps container instances, ensuring reliable reactivity across all subtrees.
 
 `signals_flutter` 7.1.0 also exports the lower-level `SignalEffect` and its `SignalListener` alias.
@@ -268,7 +268,7 @@ Before changing code, keep focused tests for:
 - scoped and test overrides.
 
 For BlocSignal tests, instantiate the bloc with fakes and register `close` with `addTearDown`.
-Assert synchronous handlers directly through `stateValue`. Control async dependencies with test
+Assert synchronous handlers directly through `value`. Control async dependencies with test
 `Completer`s or subscriptions, as described in [testing.md](testing.md), rather than delays.
 
 Prefer fresh signals and constructor-injected fakes over Signals `overrideWith`; the signal and
@@ -305,7 +305,7 @@ When incrementally migrating large applications, you do not need to rewrite enti
 final counterBloc = counterProvider.toBlocSignal(ref);
 
 // Read state synchronously:
-final currentCount = counterBloc.stateValue;
+final currentCount = counterBloc.value;
 
 // Mutate Riverpod notifier directly from BlocSignal code:
 counterBloc.notifier.increment();

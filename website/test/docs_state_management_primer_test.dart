@@ -229,7 +229,7 @@ void main() {
       },
     );
 
-    test('updates DocsCubit.stateValue.activeSectionId when clicked inside '
+    test('updates DocsCubit.value.activeSectionId when clicked inside '
         'BlocSignalProvider<DocsCubit>', () async {
       final host = web.document.createElement('div')
         ..id = 'docs-section-link-test-host';
@@ -257,14 +257,11 @@ void main() {
           host.querySelector('button.docs-link') as web.HTMLButtonElement?;
       expect(buttonEl, isNotNull);
       expect(buttonEl!.textContent, equals('New to State Management?'));
-      expect(cubit.stateValue.activeSectionId, equals('overview'));
+      expect(cubit.value.activeSectionId, equals('overview'));
 
       buttonEl.click();
 
-      expect(
-        cubit.stateValue.activeSectionId,
-        equals('state-management-primer'),
-      );
+      expect(cubit.value.activeSectionId, equals('state-management-primer'));
     });
   });
 }

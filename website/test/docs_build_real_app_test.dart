@@ -361,11 +361,11 @@ void main() {
             host.querySelector('button.docs-link') as web.HTMLButtonElement?;
         expect(buttonEl, isNotNull);
         expect(buttonEl!.textContent, equals('Build a Real App'));
-        expect(cubit.stateValue.activeSectionId, equals('quickstart'));
+        expect(cubit.value.activeSectionId, equals('quickstart'));
 
         buttonEl.click();
 
-        expect(cubit.stateValue.activeSectionId, equals('build-real-app'));
+        expect(cubit.value.activeSectionId, equals('build-real-app'));
       },
     );
   });

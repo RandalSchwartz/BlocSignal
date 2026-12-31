@@ -74,8 +74,8 @@ final class DecrementPressed extends CounterEvent;
 
 class CounterBloc() extends BlocSignal<CounterEvent, int> {
   this : super(initialState: 0) {
-    on<IncrementPressed>((event, emit) => emit(stateValue + 1));
-    on<DecrementPressed>((event, emit) => emit(stateValue - 1));
+    on<IncrementPressed>((event, emit) => emit(value + 1));
+    on<DecrementPressed>((event, emit) => emit(value - 1));
   }
 }''',
           dart35Code: '''
@@ -90,11 +90,11 @@ final class DecrementPressed extends CounterEvent {
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
     on<IncrementPressed>((event, emit) {
-      emit(stateValue + 1);
+      emit(value + 1);
     });
 
     on<DecrementPressed>((event, emit) {
-      emit(stateValue - 1);
+      emit(value - 1);
     });
   }
 }''',

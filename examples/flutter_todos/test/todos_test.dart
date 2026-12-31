@@ -20,7 +20,7 @@ void main() {
     });
 
     test('initial state and computed signals work', () {
-      expect(todosBloc.stateValue.todos.length, equals(2));
+      expect(todosBloc.value.todos.length, equals(2));
       expect(todosBloc.activeCount.value, equals(1));
       expect(todosBloc.completedCount.value, equals(1));
       expect(todosBloc.filteredTodos.value.length, equals(2));
@@ -28,14 +28,14 @@ void main() {
 
     test('TodoAdded adds new todo', () {
       todosBloc.add(const TodoAdded(title: 'Task 3'));
-      expect(todosBloc.stateValue.todos.length, equals(3));
+      expect(todosBloc.value.todos.length, equals(3));
       expect(todosBloc.activeCount.value, equals(2));
     });
 
     test('TodoToggled toggles completion state', () {
       todosBloc.add(const TodoToggled(id: '1'));
       expect(
-        todosBloc.stateValue.todos.firstWhere((t) => t.id == '1').isCompleted,
+        todosBloc.value.todos.firstWhere((t) => t.id == '1').isCompleted,
         isTrue,
       );
       expect(todosBloc.activeCount.value, equals(0));
@@ -50,8 +50,8 @@ void main() {
 
     test('CompletedCleared removes completed items', () {
       todosBloc.add(const CompletedCleared());
-      expect(todosBloc.stateValue.todos.length, equals(1));
-      expect(todosBloc.stateValue.todos.first.id, equals('1'));
+      expect(todosBloc.value.todos.length, equals(1));
+      expect(todosBloc.value.todos.first.id, equals('1'));
     });
   });
 

@@ -41,7 +41,7 @@ class CounterCubit extends CubitSignal<int> {
   /// Provider factory constructor ignoring BuildContext to allow direct tearoffs.
   CounterCubit.create(BuildContext _) : this();
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 // Usage in widget tree:
@@ -133,7 +133,7 @@ context.maybeRead<AnalyticsBloc>()?.logEvent('increment');
 
 `context.watch<T>()` (and optional `context.maybeWatch<T>()`) depends on the provider and rebuilds
 if the provided bloc instance changes. It does not subscribe to `bloc.state`. Do not replace a
-state-aware `BlocBuilder` with `context.watch<T>().stateValue`; use `BlocSignalBuilder` or a
+state-aware `BlocBuilder` with `context.watch<T>().value`; use `BlocSignalBuilder` or a
 signals widget.
 
 Use `context.select<B, R>` inside `build` for a narrow state slice, optionally passing `equals:`
@@ -141,7 +141,7 @@ to customize when changes trigger a rebuild:
 
 ```dart
 final isSubmitEnabled = context.select<FormCubit, bool>(
-  (cubit) => cubit.stateValue.canSubmit,
+  (cubit) => cubit.value.canSubmit,
 );
 ```
 
@@ -153,7 +153,7 @@ When migrating from coarse loading state unions (for example `LoadingState` vs `
 > 1. `B`: The `BlocSignalBase` container type (for example `FormCubit` or `CounterBloc`).
 > 2. `R`: The selected return value type (for example `bool` or `String`).
 >
-> Unlike `flutter_riverpod` (which uses 3 generic parameters in some forms) or classic `flutter_bloc` context selection, `bloc_signals_flutter` passes the **`bloc` container instance** to the selector callback (`(bloc) => bloc.stateValue.canSubmit`), allowing direct property access via `bloc.stateValue`.
+> Unlike `flutter_riverpod` (which uses 3 generic parameters in some forms) or classic `flutter_bloc` context selection, `bloc_signals_flutter` passes the **`bloc` container instance** to the selector callback (`(bloc) => bloc.value.canSubmit`), allowing direct property access via `bloc.value`.
 
 It rebuilds the element when the selected value changes by `!=`. Keep each element's select calls
 unconditional and in a stable order because subscriptions are cached by call index. The provider
@@ -452,15 +452,15 @@ BlocSignalBuilder<UserDataCubit, UserData>(
 
 ```dart
 final router = KaiselRouterConfig(
-  // 1. Compute initial route dynamically from current stateValue to prevent screen flash
-  initial: authBloc.stateValue.isAuthenticated
+  // 1. Compute initial route dynamically from current value to prevent screen flash
+  initial: authBloc.value.isAuthenticated
       ? const HomeRoute()
       : const LoginRoute(),
   // 2. Wire reactive re-evaluation via toValueListenable()
   reevaluateOn: [authBloc.toValueListenable()],
   guards: [
     (proposed) {
-      final isAuthenticated = authBloc.stateValue.isAuthenticated;
+      final isAuthenticated = authBloc.value.isAuthenticated;
 
       // 3. Idempotent self-bypass: prevent infinite redirect loops
       if (!isAuthenticated && proposed.length == 1 && proposed.first is LoginRoute) {
@@ -480,7 +480,7 @@ For GoRouter:
 final router = GoRouter(
   refreshListenable: authBloc.toValueListenable(),
   redirect: (context, state) {
-    final loggedIn = authBloc.stateValue.isAuthenticated;
+    final loggedIn = authBloc.value.isAuthenticated;
     final loggingIn = state.matchedLocation == '/login';
     if (!loggedIn) return loggingIn ? null : '/login';
     if (loggingIn) return '/';
@@ -493,7 +493,7 @@ final router = GoRouter(
 
 When implementing infinite scroll pagination in Flutter with BlocSignal, follow these foundational architectural rules:
 1. **Event-Boundary Concurrency**: Tag pagination fetch events with `transformer: droppable()` to drop duplicate scroll threshold flings synchronously on the same frame.
-2. **Offset-Based Cursor**: Derive the start index directly from `stateValue.items.length` rather than storing an independent, mutable page counter that can desynchronize on network failures.
+2. **Offset-Based Cursor**: Derive the start index directly from `value.items.length` rather than storing an independent, mutable page counter that can desynchronize on network failures.
 3. **Query Cancellation**: Tag search or filter mutation events with `transformer: restartable()` to automatically discard stale in-flight pagination requests when filters change.
 4. **Zero Third-Party Widgets**: Use standard Flutter `ListView.builder` or `CustomScrollView` rather than proprietary pagination packages.
 5. **Extent-After Metric**: Use `position.extentAfter <= threshold` (for example `200.0` logical pixels) rather than multiplying `maxScrollExtent * 0.9` to provide a consistent lead-time regardless of list length.
@@ -518,24 +518,24 @@ class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
     PostsFetched event,
     void Function(PostsState) emit,
   ) async {
-    if (stateValue.hasReachedMax) return;
+    if (value.hasReachedMax) return;
     try {
       final newPosts = await _repository.fetchPosts(
-        query: stateValue.searchQuery,
-        startIndex: stateValue.posts.length,
+        query: value.searchQuery,
+        startIndex: value.posts.length,
         limit: 10,
       );
       emit(
         newPosts.isEmpty
-            ? stateValue.copyWith(hasReachedMax: true)
-            : stateValue.copyWith(
+            ? value.copyWith(hasReachedMax: true)
+            : value.copyWith(
                 status: PostsStatus.success,
-                posts: [...stateValue.posts, ...newPosts],
+                posts: [...value.posts, ...newPosts],
                 hasReachedMax: newPosts.length < 10,
               ),
       );
     } catch (_) {
-      emit(stateValue.copyWith(status: PostsStatus.failure));
+      emit(value.copyWith(status: PostsStatus.failure));
     }
   }
 
@@ -543,7 +543,7 @@ class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
     PostsSearchChanged event,
     void Function(PostsState) emit,
   ) async {
-    emit(stateValue.copyWith(
+    emit(value.copyWith(
       status: PostsStatus.loading,
       searchQuery: event.query,
     ));
@@ -560,7 +560,7 @@ class PostsBloc extends BlocSignal<PostsEvent, PostsState> {
         searchQuery: event.query,
       ));
     } catch (_) {
-      emit(stateValue.copyWith(status: PostsStatus.failure));
+      emit(value.copyWith(status: PostsStatus.failure));
     }
   }
 }
@@ -655,19 +655,19 @@ class PaginatedPostsController extends ScrollController
     PostsFetched event,
     void Function(PostsState) emit,
   ) async {
-    if (stateValue.hasReachedMax) return;
+    if (value.hasReachedMax) return;
     try {
       final posts = await _repository.fetchPosts(
-        query: stateValue.searchQuery,
-        startIndex: stateValue.posts.length,
+        query: value.searchQuery,
+        startIndex: value.posts.length,
       );
-      emit(stateValue.copyWith(
+      emit(value.copyWith(
         status: PostsStatus.success,
-        posts: [...stateValue.posts, ...posts],
+        posts: [...value.posts, ...posts],
         hasReachedMax: posts.isEmpty,
       ));
     } catch (_) {
-      emit(stateValue.copyWith(status: PostsStatus.failure));
+      emit(value.copyWith(status: PostsStatus.failure));
     }
   }
 
@@ -726,12 +726,12 @@ For CPU-heavy domain computations, parsing large JSON payloads, cryptography, or
 
 ```dart
 Future<void> importTelemetry(String rawPayload) async {
-  emit(stateValue.copyWith(isProcessing: true));
+  emit(value.copyWith(isProcessing: true));
 
   // Compute completely off the UI thread; zero frame budget impact:
   final parsed = await Isolate.run(() => parseAndFilterTelemetry(rawPayload));
 
-  emit(stateValue.copyWith(data: parsed, isProcessing: false));
+  emit(value.copyWith(data: parsed, isProcessing: false));
 }
 ```
 
@@ -775,7 +775,7 @@ Future<void> processLargeBatch(List<RawRecord> records) async {
     }
   }
 
-  emit(stateValue.copyWith(records: results.toIList()));
+  emit(value.copyWith(records: results.toIList()));
 }
 ```
 <!-- slide -->
@@ -795,7 +795,7 @@ Future<void> processLargeBatch(List<RawRecord> records) async {
     }
   }
 
-  emit(stateValue.copyWith(records: results.toIList()));
+  emit(value.copyWith(records: results.toIList()));
 }
 ```
 

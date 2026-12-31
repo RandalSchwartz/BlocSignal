@@ -43,12 +43,12 @@ void main() {
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
-      expect(bloc.stateValue.grid[0][0].isCovered, isTrue);
+      expect(bloc.value.grid[0][0].isCovered, isTrue);
 
       await tester.tap(find.byType(CellWidget).first);
       await tester.pump();
 
-      expect(bloc.stateValue.grid[0][0].isCovered, isFalse);
+      expect(bloc.value.grid[0][0].isCovered, isFalse);
       await bloc.close();
     });
 
@@ -60,7 +60,7 @@ void main() {
       await tester.tap(find.byType(CellWidget).first);
       await tester.pump();
 
-      expect(bloc.stateValue.grid[0][0].isCovered, isFalse);
+      expect(bloc.value.grid[0][0].isCovered, isFalse);
       await bloc.close();
     });
 
@@ -72,7 +72,7 @@ void main() {
       await tester.tap(find.byType(CellWidget).first);
       await tester.pump();
 
-      final grid = bloc.stateValue.grid;
+      final grid = bloc.value.grid;
       var mineRow = -1;
       var mineCol = -1;
       for (var r = 0; r < grid.length; r++) {
@@ -90,7 +90,7 @@ void main() {
         bloc.add(UncoverCellEvent(mineRow, mineCol));
         await tester.pump();
 
-        expect(bloc.stateValue.status, GameStatus.lost);
+        expect(bloc.value.status, GameStatus.lost);
       }
       await bloc.close();
     });

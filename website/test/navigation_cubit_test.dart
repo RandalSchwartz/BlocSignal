@@ -24,14 +24,14 @@ void main() {
         'closes cleanly', () async {
       final cubit = NavigationCubit();
       addTearDown(cubit.close);
-      expect(cubit.stateValue, equals(AppRoute.home));
+      expect(cubit.value, equals(AppRoute.home));
 
       cubit.navigate(AppRoute.docs);
-      expect(cubit.stateValue, equals(AppRoute.docs));
+      expect(cubit.value, equals(AppRoute.docs));
 
       // Navigating to the already active route is a no-op.
       cubit.navigate(AppRoute.docs);
-      expect(cubit.stateValue, equals(AppRoute.docs));
+      expect(cubit.value, equals(AppRoute.docs));
 
       await cubit.close();
     });

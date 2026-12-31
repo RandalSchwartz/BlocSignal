@@ -24,11 +24,11 @@ Derived metrics like `subtotal`, `totalItemCount`, and `isCartEmpty` are compute
 
 ```dart
 late final subtotal = computed(() {
-  return stateValue.items.values.fold(0.0, (sum, item) => sum + item.lineTotal);
+  return value.items.values.fold(0.0, (sum, item) => sum + item.lineTotal);
 });
 
 late final totalItemCount = computed(() {
-  return stateValue.items.values.fold(0, (sum, item) => sum + item.quantity);
+  return value.items.values.fold(0, (sum, item) => sum + item.quantity);
 });
 ```
 
@@ -52,7 +52,7 @@ ShoppingCartState? fromJson(dynamic data) {
 }
 ```
 
-### 4. Uncorruptible Undo / Redo (`ReplayCubitMixin`)
+### 4. Uncorruptible Undo / Redo (`ReplayMixin`)
 Because past state snapshots contain immutable collections, invoking `cubit.undo()` or `cubit.redo()` restores previous states with 100% mathematical integrity.
 
 ---

@@ -737,7 +737,7 @@ void main() {
       }
 
       final invalidWatchUsageRegex = RegExp(
-        r'context\.watch<[A-Za-z0-9_]+>\(\)(?:\.stateValue|\.state|\.canUndo|\.canRedo|\.emailError|\.passwordError|\.isValid)?',
+        r'context\.watch<[A-Za-z0-9_]+>\(\)(?:\.value|\.stateValue|\.state|\.canUndo|\.canRedo|\.emailError|\.passwordError|\.isValid)?',
       );
 
       final violations = <String>[];

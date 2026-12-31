@@ -34,8 +34,8 @@ void setupServiceLocator() {
 class ServiceCubit extends CubitSignal<int> {
   ServiceCubit() : super(initialState: 100);
 
-  void increment() => emit(stateValue + 1);
-  void decrement() => emit(stateValue - 1);
+  void increment() => emit(value + 1);
+  void decrement() => emit(value - 1);
 }
 
 // =============================================================================

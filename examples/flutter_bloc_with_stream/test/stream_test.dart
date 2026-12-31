@@ -15,12 +15,12 @@ void main() {
     });
 
     test('initial reading value is 0.0', () {
-      expect(cubit.stateValue.value, equals(0.0));
+      expect(cubit.value.value, equals(0.0));
     });
 
     test('stream updates sensor values over time', () async {
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      expect(cubit.stateValue.value, greaterThan(0.0));
+      expect(cubit.value.value, greaterThan(0.0));
     });
 
     test('cubit.toStream emits stream values', () async {

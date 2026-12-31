@@ -39,13 +39,13 @@ void main() {
     ) async {
       await tester.pumpWidget(createTestApp(const BoardWidget()));
 
-      expect(bloc.stateValue.grid[0][0].isFlagged, isFalse);
+      expect(bloc.value.grid[0][0].isFlagged, isFalse);
       expect(find.byIcon(Icons.flag), findsNothing);
 
       await tester.longPress(find.byType(CellWidget).first);
       await tester.pump();
 
-      expect(bloc.stateValue.grid[0][0].isFlagged, isTrue);
+      expect(bloc.value.grid[0][0].isFlagged, isTrue);
       expect(find.byIcon(Icons.flag), findsOneWidget);
       await bloc.close();
     });
@@ -57,11 +57,11 @@ void main() {
 
       await tester.longPress(find.byType(CellWidget).first);
       await tester.pump();
-      expect(bloc.stateValue.grid[0][0].isFlagged, isTrue);
+      expect(bloc.value.grid[0][0].isFlagged, isTrue);
 
       await tester.longPress(find.byType(CellWidget).first);
       await tester.pump();
-      expect(bloc.stateValue.grid[0][0].isFlagged, isFalse);
+      expect(bloc.value.grid[0][0].isFlagged, isFalse);
       await bloc.close();
     });
 
@@ -102,13 +102,13 @@ void main() {
 
       await tester.longPress(find.byType(CellWidget).first);
       await tester.pump();
-      expect(bloc.stateValue.grid[0][0].isFlagged, isTrue);
+      expect(bloc.value.grid[0][0].isFlagged, isTrue);
 
       await tester.tap(find.byType(CellWidget).first);
       await tester.pump();
 
-      expect(bloc.stateValue.grid[0][0].isCovered, isTrue);
-      expect(bloc.stateValue.grid[0][0].isFlagged, isTrue);
+      expect(bloc.value.grid[0][0].isCovered, isTrue);
+      expect(bloc.value.grid[0][0].isFlagged, isTrue);
       await bloc.close();
     });
   });

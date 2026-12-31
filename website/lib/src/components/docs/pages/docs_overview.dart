@@ -125,7 +125,7 @@ import 'package:signals_core/signals_core.dart';
 class CounterCubit() extends CubitSignal<int> {
   this : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 void main() {
@@ -146,7 +146,7 @@ import 'package:signals_core/signals_core.dart';
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 void main() {

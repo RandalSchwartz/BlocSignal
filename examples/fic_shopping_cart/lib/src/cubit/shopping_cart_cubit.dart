@@ -9,7 +9,7 @@ import 'package:signals_core/signals_core.dart';
 /// An enterprise-ready shopping cart cubit that combines:
 /// 1. Fast Immutable Collections ([IMap]) for true value equality and O(1) mutations.
 /// 2. [HydratedMixin] for offline state persistence.
-/// 3. [ReplayCubitMixin] for uncorruptible time-travel undo and redo.
+/// 3. [ReplayMixin] for uncorruptible time-travel undo and redo.
 /// 4. [CartPricingMixin] for domain-specific pricing calculations and [computed] signals.
 ///
 /// ```dart
@@ -20,7 +20,7 @@ import 'package:signals_core/signals_core.dart';
 /// print(cubit.isCartEmpty.value); // true
 /// ```
 class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
-    with ReplayCubitMixin<ShoppingCartState>, CartPricingMixin {
+    with ReplayMixin<ShoppingCartState>, CartPricingMixin {
   /// Creates a [ShoppingCartCubit] with an empty cart.
   ShoppingCartCubit({
     HydratedStorage? storageOverride,
@@ -45,16 +45,16 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
 
   /// Adds an item to the cart or increments its quantity if already present.
   void addItem(CartItem item) {
-    final existing = stateValue.items[item.id];
+    final existing = value.items[item.id];
     final updatedItem = existing != null
         ? existing.copyWith(quantity: existing.quantity + item.quantity)
         : item;
 
     emit(
       (
-        items: stateValue.items.add(item.id, updatedItem),
-        promoCode: stateValue.promoCode,
-        isCheckingOut: stateValue.isCheckingOut,
+        items: value.items.add(item.id, updatedItem),
+        promoCode: value.promoCode,
+        isCheckingOut: value.isCheckingOut,
       ),
     );
   }
@@ -66,37 +66,37 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
       return;
     }
 
-    final existing = stateValue.items[itemId];
+    final existing = value.items[itemId];
     if (existing == null || existing.quantity == newQuantity) return;
 
     emit(
       (
-        items: stateValue.items.add(
+        items: value.items.add(
           itemId,
           existing.copyWith(quantity: newQuantity),
         ),
-        promoCode: stateValue.promoCode,
-        isCheckingOut: stateValue.isCheckingOut,
+        promoCode: value.promoCode,
+        isCheckingOut: value.isCheckingOut,
       ),
     );
   }
 
   /// Removes an item from the cart completely.
   void removeItem(String itemId) {
-    if (!stateValue.items.containsKey(itemId)) return;
+    if (!value.items.containsKey(itemId)) return;
 
     emit(
       (
-        items: stateValue.items.remove(itemId),
-        promoCode: stateValue.promoCode,
-        isCheckingOut: stateValue.isCheckingOut,
+        items: value.items.remove(itemId),
+        promoCode: value.promoCode,
+        isCheckingOut: value.isCheckingOut,
       ),
     );
   }
 
   /// Clears all items and active promo codes from the cart.
   void clearCart() {
-    if (stateValue.items.isEmpty && stateValue.promoCode == null) return;
+    if (value.items.isEmpty && value.promoCode == null) return;
 
     emit(
       (
@@ -112,25 +112,25 @@ class ShoppingCartCubit extends HydratedCubitSignal<ShoppingCartState>
     final cleanCode = code?.trim();
     final effectiveCode =
         cleanCode == null || cleanCode.isEmpty ? null : cleanCode;
-    if (stateValue.promoCode == effectiveCode) return;
+    if (value.promoCode == effectiveCode) return;
 
     emit(
       (
-        items: stateValue.items,
+        items: value.items,
         promoCode: effectiveCode,
-        isCheckingOut: stateValue.isCheckingOut,
+        isCheckingOut: value.isCheckingOut,
       ),
     );
   }
 
   /// Initiates or completes a checkout flow.
   void setCheckingOut(bool isCheckingOut) {
-    if (stateValue.isCheckingOut == isCheckingOut) return;
+    if (value.isCheckingOut == isCheckingOut) return;
 
     emit(
       (
-        items: stateValue.items,
-        promoCode: stateValue.promoCode,
+        items: value.items,
+        promoCode: value.promoCode,
         isCheckingOut: isCheckingOut,
       ),
     );

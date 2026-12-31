@@ -25,7 +25,7 @@ final tracer = OTelAPI.tracerProvider().getTracer('custom_tracer');
 BlocSignalObserver.addObserver(OtelBlocSignalObserver(tracer: tracer));
 ```
 
-Use `BlocSignalObserver.addObserver(...)` or `MultiBlocSignalObserver` (`CompositeBlocSignalObserver`) when logging, crash reporting, and OpenTelemetry must all receive the same events (duplicate identical observer instances are ignored).
+Use `BlocSignalObserver.addObserver(...)` or `CompositeBlocSignalObserver` when logging, crash reporting, and OpenTelemetry must all receive the same events (duplicate identical observer instances are ignored).
 
 ## Span lifecycle
 

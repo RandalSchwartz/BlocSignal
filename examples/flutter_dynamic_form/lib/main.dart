@@ -108,15 +108,15 @@ class DynamicFormBlocSignal
 
   /// Reactive computed list of available models for the currently selected brand.
   late final ReadonlySignal<List<String>> availableModels = computed(() {
-    final brand = stateValue.brand;
+    final brand = value.brand;
     if (brand == null || !VehicleData.data.containsKey(brand)) return const [];
     return VehicleData.data[brand]!.keys.toList();
   });
 
   /// Reactive computed list of available trims for the currently selected brand and model.
   late final ReadonlySignal<List<String>> availableTrims = computed(() {
-    final brand = stateValue.brand;
-    final model = stateValue.model;
+    final brand = value.brand;
+    final model = value.model;
     if (brand == null || model == null) return const [];
     final models = VehicleData.data[brand];
     if (models == null || !models.containsKey(model)) return const [];
@@ -125,7 +125,7 @@ class DynamicFormBlocSignal
 
   /// Reactive computed boolean indicating whether all 3 dropdown selections are complete.
   late final ReadonlySignal<bool> isFormComplete = computed(() {
-    final s = stateValue;
+    final s = value;
     return s.brand != null && s.model != null && s.trim != null;
   });
 
@@ -140,14 +140,14 @@ class DynamicFormBlocSignal
     ModelSelected event,
     void Function(DynamicFormState) emit,
   ) {
-    emit(stateValue.copyWith(model: event.model, trim: null));
+    emit(value.copyWith(model: event.model, trim: null));
   }
 
   void _onTrimSelected(
     TrimSelected event,
     void Function(DynamicFormState) emit,
   ) {
-    emit(stateValue.copyWith(trim: event.trim));
+    emit(value.copyWith(trim: event.trim));
   }
 
   void _onReset(FormReset event, void Function(DynamicFormState) emit) {

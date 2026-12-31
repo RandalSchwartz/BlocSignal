@@ -30,7 +30,7 @@ This guide provides an opinionated architectural rubric for choosing the right s
 | **`CubitSignalMixin<State>`**         | Direct methods (`emit(newState)`)    | Mutex locks                           | No             | Via `HydratedMixin` | Via `ReplayMixin`               | Classes extending existing superclasses (for example repositories or controllers)|
 | **`BlocSignalMixin<Event, State>`**   | Reified events (`add(Event())`)      | Built-in (`droppable`, `restartable`) | Yes            | Via `HydratedMixin` | Via `ReplayMixin`               | Services with existing base class & event handling |
 | **`HydratedCubitSignal<State>`**      | Direct methods + storage             | Mutex locks                           | No             | Frame-1 synchronous | Via `ReplayMixin`               | Persistent user preferences, auth caching          |
-| **`ReplayCubitMixin<State>`**         | Direct methods + change stack        | Mutex locks                           | No             | Via `HydratedMixin` | Built-in (`.undo()`, `.redo()`) | Drawing canvas, document editors, undo flows       |
+| **`ReplayMixin<State>`**              | Direct methods + change stack        | Mutex locks                           | No             | Via `HydratedMixin` | Built-in (`.undo()`, `.redo()`) | Drawing canvas, document editors, undo flows       |
 
 ---
 
@@ -50,7 +50,7 @@ Choose a raw `Signal` or `computed()` when the state is purely local to a single
 Choose `CubitSignal` as the default workhorse for application feature state:
 * **Screen & Feature Logic**: User profile editing, application settings, CRUD screens, dashboard metrics.
 * **Direct Imperative Ergonomics**: When method calls (`cubit.updateProfile(name)`) are clear and reified event classes add ceremony without benefit.
-* **Synchronous Frame-Accurate Updates**: State emits synchronously with automatic value de-duplication (`if (stateValue == newState) return;`).
+* **Synchronous Frame-Accurate Updates**: State emits synchronously with automatic value de-duplication (`if (value == newState) return;`).
 
 ---
 
@@ -73,7 +73,7 @@ Choose mixins instead of extending `CubitSignal` or `BlocSignal` when your targe
 
 ---
 
-### 5. When to Use `HydratedCubitSignal` & `ReplayCubitMixin`
+### 5. When to Use `HydratedCubitSignal` & `ReplayMixin`
 * **Persistence (`bloc_signals_hydrate`)**: When state must survive application restarts without flashing an empty or loading state on Frame 1.
 * **Undo / Redo (`bloc_signals_replay`)**: When users must be able to roll back actions (for example in a drawing canvas, rich text editor, or form builder).
 
@@ -93,7 +93,7 @@ void increment() => counter.value++;
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 // 3. BlocSignal (Event-Driven Architecture)
@@ -107,7 +107,7 @@ final class IncrementRequested extends CounterEvent {
 
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<IncrementRequested>((event, emit) => emit(stateValue + 1));
+    on<IncrementRequested>((event, emit) => emit(value + 1));
   }
 }
 ```
@@ -122,7 +122,7 @@ void increment() => counter.value++;
 class CounterCubit() extends CubitSignal<int> {
   this : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 // 3. BlocSignal with primary constructor events
@@ -131,7 +131,7 @@ final class const IncrementRequested() extends CounterEvent;
 
 class CounterBloc() extends BlocSignal<CounterEvent, int> {
   this : super(initialState: 0) {
-    on<IncrementRequested>((event, emit) => emit(stateValue + 1));
+    on<IncrementRequested>((event, emit) => emit(value + 1));
   }
 }
 ```

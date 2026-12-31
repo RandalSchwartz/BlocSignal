@@ -6,7 +6,7 @@ This guide explains how to migrate your Flutter and Dart applications from Felix
 
 | Felix Angelov `bloc` Package | `BlocSignal` Ecosystem Package | Migration Focus & Parity Guarantee |
 | :--- | :--- | :--- |
-| **`package:bloc`** | `package:bloc_signals` & `bloc_signals_bloc` | 0ms synchronous propagation, named `initialState:`, `stateValue` vs `state`, `BlocSignalObserver` lifecycle. Bidirectional interop via `toBlocSignal()` and `toClassicBloc()`. |
+| **`package:bloc`** | `package:bloc_signals` & `bloc_signals_bloc` | 0ms synchronous propagation, named `initialState:`, `value` vs `state`, `BlocSignalObserver` lifecycle. Bidirectional interop via `toBlocSignal()` and `toClassicBloc()`. |
 | **`package:flutter_bloc`** | `package:bloc_signals_flutter` | `BlocSignalProvider`, `MultiBlocSignalProvider`, `BlocSignalBuilder` (`buildWhen`), `BlocSignalListener` (`listenWhen`), `BlocSignalConsumer`, `BlocSignalSelector`, `context.select<B, R>`. |
 | **`package:bloc_concurrency`** | `package:bloc_signals` (transformers) | Streamless higher-order functions (`concurrent()`, `droppable()`, `sequential()`, `restartable()`, `debounce()`, `throttle()`), async `Mutex` lock fairness guarantees. |
 | **`package:hydrated_bloc`** | `package:bloc_signals_hydrate` | Synchronous frame-1 constructor hydration, zero-override primitive hydration, built-in `SharedPreferences` and `SecureStorage` adapters. |
@@ -303,7 +303,7 @@ class Increment extends CounterEvent {}
 
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<Increment>((event, emit) => emit(stateValue + 1));
+    on<Increment>((event, emit) => emit(value + 1));
   }
 }
 ```
@@ -317,7 +317,7 @@ With `BlocSignal`, extend `CubitSignal<StateType>` and define direct methods on 
 > [!NOTE]
 > Pay close attention to the syntax differences when converting a `Cubit` to `CubitSignal`:
 > - Use `: super(initialState: 0)` with the named `initialState:` parameter (classic Cubit uses positional `: super(0)`).
-> - Use `stateValue` to read the raw state value in method logic, such as `emit(stateValue + 1)` (classic Cubit uses `state`, whereas `CubitSignal.state` returns a `ReadonlySignal<int>`).
+> - Use `value` to read the raw state value in method logic, such as `emit(value + 1)` (classic Cubit uses `state`, whereas `CubitSignal.state` returns a `ReadonlySignal<int>`).
 
 #### Before (Classic Cubit)
 ```dart
@@ -338,8 +338,8 @@ import 'package:bloc_signals/bloc_signals.dart';
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
-  void decrement() => emit(stateValue - 1);
+  void increment() => emit(value + 1);
+  void decrement() => emit(value - 1);
 }
 ```
 
@@ -530,7 +530,7 @@ final count = context.watch<CounterBloc>().state;
 context.read<CounterBloc>().add(Increment());
 
 // 2. Fine-grained rebuild on specific state value (rebuilds when isEven changes)
-final isEven = context.select<CounterBloc, bool>((bloc) => bloc.stateValue.isEven);
+final isEven = context.select<CounterBloc, bool>((bloc) => bloc.value.isEven);
 
 // 3. Declarative subtree rebuild on state changes
 BlocSignalBuilder<CounterBloc, int>(
@@ -551,7 +551,7 @@ final isEven = context.select<CounterBloc, bool>((bloc) => bloc.state.isEven);
 #### After (BlocSignal `context.select`)
 ```dart
 // Note: BlocSignal takes 2 type parameters <Bloc, ReturnType> and passes the bloc instance to the callback
-final isEven = context.select<CounterBloc, bool>((bloc) => bloc.stateValue.isEven);
+final isEven = context.select<CounterBloc, bool>((bloc) => bloc.value.isEven);
 ```
 
 ---
@@ -802,7 +802,7 @@ import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 class CounterCubit extends HydratedCubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 ```
 
@@ -848,7 +848,7 @@ class UserCubit extends HydratedCubitSignal<UserState> {
 ## 9. Migrating Undo/Redo State History (`package:replay_bloc` ➔ `package:bloc_signals_replay`)
 
 In classic BLoC, state time-travel and undo/redo capabilities are provided by `package:replay_bloc`.
-In `BlocSignal`, undo/redo state history is provided by `package:bloc_signals_replay` via `ReplayCubit`, `ReplayBloc`, and their composable mixins (`ReplayCubitMixin`, `ReplayBlocMixin`).
+In `BlocSignal`, undo/redo state history is provided by `package:bloc_signals_replay` via `ReplayCubit`, `ReplayBloc`, and their composable mixins (`ReplayMixin`, `ReplayBlocMixin`).
 
 ### Key Differences & Architectural Parity
 
@@ -857,7 +857,7 @@ In `BlocSignal`, undo/redo state history is provided by `package:bloc_signals_re
 2. **Synthetic Observer Replay Events**:
    When invoking `undo()` or `redo()` on a `ReplayBloc`, synthetic `_Undo` and `_Redo` events are dispatched into the observer pipeline (`onEvent` and `onTransition`). This guarantees that telemetry, DevTools, and OpenTelemetry accurately capture replay operations identically to regular events.
 3. **Mixin Composition for Custom Class Hierarchies**:
-   If a state container already inherits from another class (for example, a repository or Flutter controller), apply `ReplayCubitMixin<State>` or `ReplayBlocMixin<Event, State>` directly without fighting Dart's single-inheritance limitation.
+   If a state container already inherits from another class (for example, a repository or Flutter controller), apply `ReplayMixin<State>` or `ReplayBlocMixin<Event, State>` directly without fighting Dart's single-inheritance limitation.
 
 ### Side-by-Side: Replay Cubit
 
@@ -1134,9 +1134,9 @@ ElevatedButton(
 
     if (!context.mounted) return;
 
-    if (cubit.stateValue case AuthSuccess(:final user)) {
+    if (cubit.value case AuthSuccess(:final user)) {
       Navigator.of(context).pushReplacementNamed('/home');
-    } else if (cubit.stateValue case AuthFailure(:final error)) {
+    } else if (cubit.value case AuthFailure(:final error)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error)),
       );

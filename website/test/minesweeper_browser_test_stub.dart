@@ -14,12 +14,9 @@ void registerPlatformMinesweeperTests() {
           final cubit = MinesweeperCubit();
           addTearDown(cubit.close);
 
-          expect(cubit.stateValue.difficulty, equals(Difficulty.beginner));
-          expect(cubit.stateValue.status, equals(GameStatus.initial));
-          expect(
-            cubit.stateValue.board.length,
-            equals(Difficulty.beginner.rows),
-          );
+          expect(cubit.value.difficulty, equals(Difficulty.beginner));
+          expect(cubit.value.status, equals(GameStatus.initial));
+          expect(cubit.value.board.length, equals(Difficulty.beginner.rows));
 
           await cubit.close();
           expect(cubit.isClosed, isTrue);

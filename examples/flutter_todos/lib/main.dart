@@ -136,7 +136,7 @@ final class AllToggled extends TodosEvent {
 /// In classic `package:bloc`, deriving filtered lists or counts often requires listening
 /// to state streams or writing complex Rx stream combiners.
 /// In `BlocSignal`, we simply declare `late final ReadonlySignal<List<Todo>> filteredTodos = computed(...)`.
-/// Whenever `stateValue` emits, `filteredTodos`, `activeCount`, and `completedCount` recalculate
+/// Whenever `value` emits, `filteredTodos`, `activeCount`, and `completedCount` recalculate
 /// lazily and notify UI builders automatically.
 class TodosBlocSignal extends BlocSignal<TodosEvent, TodosState> {
   TodosBlocSignal({List<Todo> initialTodos = const []})
@@ -151,7 +151,7 @@ class TodosBlocSignal extends BlocSignal<TodosEvent, TodosState> {
 
   /// Reactive computed signal deriving filtered todo items based on active [TodosFilter].
   late final ReadonlySignal<List<Todo>> filteredTodos = computed(() {
-    final s = stateValue;
+    final s = value;
     return switch (s.filter) {
       TodosFilter.all => s.todos,
       TodosFilter.activeOnly => s.todos.where((t) => !t.isCompleted).toList(),
@@ -161,12 +161,12 @@ class TodosBlocSignal extends BlocSignal<TodosEvent, TodosState> {
 
   /// Reactive computed signal deriving active uncompleted todo count.
   late final ReadonlySignal<int> activeCount = computed(() {
-    return stateValue.todos.where((t) => !t.isCompleted).length;
+    return value.todos.where((t) => !t.isCompleted).length;
   });
 
   /// Reactive computed signal deriving completed todo count.
   late final ReadonlySignal<int> completedCount = computed(() {
-    return stateValue.todos.where((t) => t.isCompleted).length;
+    return value.todos.where((t) => t.isCompleted).length;
   });
 
   void _onAdded(TodoAdded event, void Function(TodosState) emit) {
@@ -175,42 +175,41 @@ class TodosBlocSignal extends BlocSignal<TodosEvent, TodosState> {
       title: event.title,
       description: event.description,
     );
-    emit(stateValue.copyWith(todos: [...stateValue.todos, newTodo]));
+    emit(value.copyWith(todos: [...value.todos, newTodo]));
   }
 
   void _onToggled(TodoToggled event, void Function(TodosState) emit) {
-    final updated = stateValue.todos.map((t) {
+    final updated = value.todos.map((t) {
       return t.id == event.id ? t.copyWith(isCompleted: !t.isCompleted) : t;
     }).toList();
-    emit(stateValue.copyWith(todos: updated));
+    emit(value.copyWith(todos: updated));
   }
 
   void _onDeleted(TodoDeleted event, void Function(TodosState) emit) {
-    final updated = stateValue.todos.where((t) => t.id != event.id).toList();
-    emit(stateValue.copyWith(todos: updated));
+    final updated = value.todos.where((t) => t.id != event.id).toList();
+    emit(value.copyWith(todos: updated));
   }
 
   void _onFilterChanged(
     TodosFilterChanged event,
     void Function(TodosState) emit,
   ) {
-    emit(stateValue.copyWith(filter: event.filter));
+    emit(value.copyWith(filter: event.filter));
   }
 
   void _onCompletedCleared(
     CompletedCleared event,
     void Function(TodosState) emit,
   ) {
-    final active = stateValue.todos.where((t) => !t.isCompleted).toList();
-    emit(stateValue.copyWith(todos: active));
+    final active = value.todos.where((t) => !t.isCompleted).toList();
+    emit(value.copyWith(todos: active));
   }
 
   void _onAllToggled(AllToggled event, void Function(TodosState) emit) {
-    final allComplete = stateValue.todos.every((t) => t.isCompleted);
-    final updated = stateValue.todos
-        .map((t) => t.copyWith(isCompleted: !allComplete))
-        .toList();
-    emit(stateValue.copyWith(todos: updated));
+    final allComplete = value.todos.every((t) => t.isCompleted);
+    final updated =
+        value.todos.map((t) => t.copyWith(isCompleted: !allComplete)).toList();
+    emit(value.copyWith(todos: updated));
   }
 }
 
@@ -395,7 +394,7 @@ class FilterSegmentedControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentFilter = context.select<TodosBlocSignal, TodosFilter>(
-      (bloc) => bloc.stateValue.filter,
+      (bloc) => bloc.value.filter,
     );
     return Padding(
       padding: const EdgeInsets.all(8),

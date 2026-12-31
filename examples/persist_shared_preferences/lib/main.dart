@@ -22,7 +22,7 @@ class ThemeCubit extends HydratedCubitSignal<bool> {
   ThemeCubit({super.storage}) : super(initialState: false);
 
   /// Toggles theme mode synchronously.
-  void toggleTheme() => emit(!stateValue);
+  void toggleTheme() => emit(!value);
 }
 
 // =============================================================================

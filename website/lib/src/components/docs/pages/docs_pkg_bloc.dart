@@ -100,7 +100,7 @@ void main() {
   final blocSignal = classicBloc.toBlocSignal();
 
   // 1. Synchronous signal reads (0ms, no microtask delays)
-  print(blocSignal.stateValue); // 0
+  print(blocSignal.value); // 0
   final stateSignal = blocSignal.state;
 
   // 2. Direct event dispatching forwards to classicBloc.add()
@@ -149,7 +149,7 @@ void main() {
   final cubitSignal = classicCubit.toBlocSignal();
 
   // 1. Synchronous reactive state
-  print(cubitSignal.stateValue); // 0
+  print(cubitSignal.value); // 0
 
   // 2. Direct typed mutation through the wrapped cubit
   cubitSignal.cubit.increment();
@@ -209,7 +209,7 @@ final class IncrementEvent extends CounterEvent {}
 
 class ModernCounterBloc extends BlocSignal<CounterEvent, int> {
   ModernCounterBloc() : super(initialState: 0) {
-    on<IncrementEvent>((event, emit) => emit(stateValue + 1));
+    on<IncrementEvent>((event, emit) => emit(value + 1));
   }
 }
 

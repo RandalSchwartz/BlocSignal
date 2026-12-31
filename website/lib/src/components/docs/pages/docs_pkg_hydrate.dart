@@ -99,7 +99,7 @@ class ThemeCubit extends HydratedCubitSignal<AppTheme> {
   ThemeCubit() : super(initialState: AppTheme.system);
 
   void toggleTheme() {
-    emit(stateValue == AppTheme.dark ? AppTheme.light : AppTheme.dark);
+    emit(value == AppTheme.dark ? AppTheme.light : AppTheme.dark);
   }
 
   @override
@@ -125,7 +125,7 @@ class ThemeCubit() extends HydratedCubitSignal<AppTheme> {
   this : super(initialState: AppTheme.system);
 
   void toggleTheme() {
-    emit(stateValue == AppTheme.dark ? AppTheme.light : AppTheme.dark);
+    emit(value == AppTheme.dark ? AppTheme.light : AppTheme.dark);
   }
 
   @override
@@ -166,8 +166,8 @@ final class Decrement extends CounterEvent {}
 
 class CounterBloc extends HydratedBlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<Increment>((event, emit) => emit(stateValue + 1));
-    on<Decrement>((event, emit) => emit(stateValue - 1));
+    on<Increment>((event, emit) => emit(value + 1));
+    on<Decrement>((event, emit) => emit(value - 1));
   }
 
   @override
@@ -197,7 +197,7 @@ import 'package:bloc_signals_hydrate/bloc_signals_hydrate.dart';
 class ViewCountCubit extends HydratedCubitSignal<int> {
   ViewCountCubit() : super(initialState: 0);
 
-  void recordVisit() => emit(stateValue + 1);
+  void recordVisit() => emit(value + 1);
 
   @override
   int fromJson(Object? json) => (json as num?)?.toInt() ?? 0;

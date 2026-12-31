@@ -52,7 +52,7 @@ void main() {
       bloc.add(const FormSubmitted());
 
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      expect(bloc.stateValue.isSuccess, isTrue);
+      expect(bloc.value.isSuccess, isTrue);
     });
   });
 

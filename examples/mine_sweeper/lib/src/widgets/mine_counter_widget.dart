@@ -12,7 +12,7 @@ class MineCounterWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final remainingMines = context.select<GameBlocSignal, int>(
-      (bloc) => bloc.stateValue.mineCount - bloc.stateValue.flagCount,
+      (bloc) => bloc.value.mineCount - bloc.value.flagCount,
     );
 
     return Container(

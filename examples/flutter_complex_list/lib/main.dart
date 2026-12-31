@@ -124,27 +124,27 @@ class ComplexListBlocSignal
 
   /// Reactive computed signal deriving count of currently selected items.
   late final ReadonlySignal<int> selectedCount = computed(() {
-    return stateValue.items.where((i) => i.isSelected).length;
+    return value.items.where((i) => i.isSelected).length;
   });
 
   /// Reactive computed signal checking if every item in the list is selected.
   late final ReadonlySignal<bool> isAllSelected = computed(() {
-    final items = stateValue.items;
+    final items = value.items;
     return items.isNotEmpty && items.every((i) => i.isSelected);
   });
 
   void _onToggled(ItemToggled event, void Function(ComplexListState) emit) {
-    final updated = stateValue.items.map((item) {
+    final updated = value.items.map((item) {
       return item.id == event.id
           ? item.copyWith(isSelected: !item.isSelected)
           : item;
     }).toList();
-    emit(stateValue.copyWith(items: updated));
+    emit(value.copyWith(items: updated));
   }
 
   void _onDeleted(ItemDeleted event, void Function(ComplexListState) emit) {
-    final updated = stateValue.items.where((i) => i.id != event.id).toList();
-    emit(stateValue.copyWith(items: updated));
+    final updated = value.items.where((i) => i.id != event.id).toList();
+    emit(value.copyWith(items: updated));
   }
 
   void _onSelectAllToggled(
@@ -153,16 +153,16 @@ class ComplexListBlocSignal
   ) {
     final allSel = isAllSelected.value;
     final updated =
-        stateValue.items.map((i) => i.copyWith(isSelected: !allSel)).toList();
-    emit(stateValue.copyWith(items: updated));
+        value.items.map((i) => i.copyWith(isSelected: !allSel)).toList();
+    emit(value.copyWith(items: updated));
   }
 
   void _onBatchDeleted(
     BatchDeleted event,
     void Function(ComplexListState) emit,
   ) {
-    final remaining = stateValue.items.where((i) => !i.isSelected).toList();
-    emit(stateValue.copyWith(items: remaining));
+    final remaining = value.items.where((i) => !i.isSelected).toList();
+    emit(value.copyWith(items: remaining));
   }
 
   void _onItemAdded(ItemAdded event, void Function(ComplexListState) emit) {
@@ -170,7 +170,7 @@ class ComplexListBlocSignal
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       value: event.value,
     );
-    emit(stateValue.copyWith(items: [...stateValue.items, newItem]));
+    emit(value.copyWith(items: [...value.items, newItem]));
   }
 }
 

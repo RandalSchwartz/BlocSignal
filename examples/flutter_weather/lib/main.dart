@@ -188,8 +188,8 @@ class WeatherBlocSignal extends BlocSignal<WeatherEvent, WeatherState> {
   }
 
   void _onUnitsToggled(UnitsToggled event, void Function(WeatherState) emit) {
-    if (stateValue is WeatherSuccess) {
-      final s = stateValue as WeatherSuccess;
+    if (value is WeatherSuccess) {
+      final s = value as WeatherSuccess;
       final newUnits = s.units == TemperatureUnits.celsius
           ? TemperatureUnits.fahrenheit
           : TemperatureUnits.celsius;
@@ -241,7 +241,7 @@ class WeatherAppView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeColor = context.select<ThemeCubitSignal, Color>(
-      (cubit) => cubit.stateValue,
+      (cubit) => cubit.value,
     );
     return MaterialApp(
       title: 'BlocSignal Weather',

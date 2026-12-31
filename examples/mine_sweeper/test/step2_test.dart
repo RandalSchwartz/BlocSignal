@@ -13,7 +13,7 @@ void main() {
 
     test('T2.1: handleFirstClick places the correct number of mines', () {
       bloc.add(const FirstClickEvent(0, 0));
-      final grid = bloc.stateValue.grid;
+      final grid = bloc.value.grid;
       final mineCount =
           grid.expand((row) => row).where((cell) => cell.isMine).length;
       expect(mineCount, GameDifficulty.beginner.mineCount);
@@ -23,7 +23,7 @@ void main() {
       for (var i = 0; i < 100; i++) {
         bloc.add(const ResetGameEvent(GameDifficulty.beginner));
         bloc.add(const FirstClickEvent(4, 4));
-        final clickedCell = bloc.stateValue.grid[4][4];
+        final clickedCell = bloc.value.grid[4][4];
         expect(clickedCell.isMine, isFalse, reason: 'Failed on iteration $i');
       }
     });
@@ -35,7 +35,7 @@ void main() {
 
         for (var r = -1; r <= 1; r++) {
           for (var c = -1; c <= 1; c++) {
-            final cell = bloc.stateValue.grid[4 + r][4 + c];
+            final cell = bloc.value.grid[4 + r][4 + c];
             expect(
               cell.isMine,
               isFalse,
@@ -49,7 +49,7 @@ void main() {
 
     test('T2.4: Uncovering a mine sets the game status to lost', () {
       bloc.add(const FirstClickEvent(0, 0));
-      final grid = bloc.stateValue.grid;
+      final grid = bloc.value.grid;
 
       var mineRow = -1;
       var mineCol = -1;
@@ -65,27 +65,27 @@ void main() {
       }
 
       bloc.add(UncoverCellEvent(mineRow, mineCol));
-      expect(bloc.stateValue.status, GameStatus.lost);
+      expect(bloc.value.status, GameStatus.lost);
     });
 
     test('T2.5: Uncovering a blank cell reveals adjacent area', () {
       bloc.add(const FirstClickEvent(0, 0));
-      expect(bloc.stateValue.grid[0][0].isCovered, isFalse);
+      expect(bloc.value.grid[0][0].isCovered, isFalse);
     });
 
     test('T2.6: Uncovering all non-mine cells sets status to won', () {
       bloc.add(const FirstClickEvent(0, 0));
-      final grid = bloc.stateValue.grid;
+      final grid = bloc.value.grid;
 
-      for (var r = 0; r < bloc.stateValue.difficulty.rows; r++) {
-        for (var c = 0; c < bloc.stateValue.difficulty.cols; c++) {
-          if (!grid[r][c].isMine && bloc.stateValue.grid[r][c].isCovered) {
+      for (var r = 0; r < bloc.value.difficulty.rows; r++) {
+        for (var c = 0; c < bloc.value.difficulty.cols; c++) {
+          if (!grid[r][c].isMine && bloc.value.grid[r][c].isCovered) {
             bloc.add(UncoverCellEvent(r, c));
           }
         }
       }
 
-      expect(bloc.stateValue.status, GameStatus.won);
+      expect(bloc.value.status, GameStatus.won);
     });
   });
 }

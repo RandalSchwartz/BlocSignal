@@ -118,7 +118,7 @@ class ProfileCubit extends CubitSignal<ProfileState> {
   ProfileCubit() : super(initialState: const ProfileState.initial());
 
   void updateName(String name) {
-    emit(stateValue.copyWith(name: name));
+    emit(value.copyWith(name: name));
   }
 }''',
       ),
@@ -164,7 +164,7 @@ class UserRepository extends BaseRepository with CubitSignalMixin<UserState> {
 class ThemeCubit extends HydratedCubitSignal<ThemeMode> {
   ThemeCubit() : super(initialState: ThemeMode.system);
 
-  void toggleTheme() => emit(stateValue == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
+  void toggleTheme() => emit(value == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
 
   @override
   ThemeMode fromJson(Map<String, dynamic> json) => ThemeMode.values[json['mode'] as int];
@@ -174,15 +174,15 @@ class ThemeCubit extends HydratedCubitSignal<ThemeMode> {
 }''',
       ),
       'replay' => const _Recommendation(
-        badge: 'ReplayCubitMixin<State>',
+        badge: 'ReplayMixin<State>',
         title: 'ReplayCubit (Undo & Redo History)',
         rationale: 'For interactive editing surfaces, canvas drawing, or multi-step form rollbacks, ReplayCubit tracks a synchronous change stack with configurable undo/redo limits.',
         codeSnippet: '''
 // Undo/Redo history stack tracking
-class CanvasCubit extends CubitSignal<CanvasState> with ReplayCubitMixin<CanvasState> {
+class CanvasCubit extends CubitSignal<CanvasState> with ReplayMixin<CanvasState> {
   CanvasCubit() : super(initialState: const CanvasState.empty());
 
-  void addShape(Shape shape) => emit(stateValue.add(shape));
+  void addShape(Shape shape) => emit(value.add(shape));
   // Inherits cubit.undo(), cubit.redo(), and cubit.canUndo
 }''',
       ),
@@ -364,7 +364,7 @@ class const DocsDecisionMatrixPage({super.key}) extends StatelessComponent {
               ]),
               const tr([
                 td([
-                  strong([Component.text('ReplayCubitMixin')]),
+                  strong([Component.text('ReplayMixin')]),
                 ]),
                 td([Component.text('Direct methods with undo stack')]),
                 td([Component.text('Synchronous change tracking')]),
@@ -558,7 +558,7 @@ void increment() => counter.value++;
 // 2. CubitSignal (Feature Domain Logic)
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 // 3. BlocSignal (Event-Driven Architecture)
@@ -571,7 +571,7 @@ final class IncrementRequested extends CounterEvent {
 
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<IncrementRequested>((event, emit) => emit(stateValue + 1));
+    on<IncrementRequested>((event, emit) => emit(value + 1));
   }
 }''',
           dart313Code: r'''
@@ -583,7 +583,7 @@ void increment() => counter.value++;
 class CounterCubit() extends CubitSignal<int> {
   this : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
+  void increment() => emit(value + 1);
 }
 
 // 3. BlocSignal with primary constructors
@@ -592,7 +592,7 @@ final class const IncrementRequested() extends CounterEvent;
 
 class CounterBloc() extends BlocSignal<CounterEvent, int> {
   this : super(initialState: 0) {
-    on<IncrementRequested>((event, emit) => emit(stateValue + 1));
+    on<IncrementRequested>((event, emit) => emit(value + 1));
   }
 }''',
         ),

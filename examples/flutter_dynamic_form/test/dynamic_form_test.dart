@@ -14,7 +14,7 @@ void main() {
     });
 
     test('initial state has empty models and trims', () {
-      expect(bloc.stateValue.brand, isNull);
+      expect(bloc.value.brand, isNull);
       expect(bloc.availableModels.value, isEmpty);
       expect(bloc.availableTrims.value, isEmpty);
       expect(bloc.isFormComplete.value, isFalse);
@@ -22,18 +22,18 @@ void main() {
 
     test('selecting brand updates available models', () {
       bloc.add(const BrandSelected('Toyota'));
-      expect(bloc.stateValue.brand, equals('Toyota'));
+      expect(bloc.value.brand, equals('Toyota'));
       expect(
         bloc.availableModels.value,
         containsAll(['Camry', 'Corolla', 'RAV4']),
       );
-      expect(bloc.stateValue.model, isNull);
+      expect(bloc.value.model, isNull);
     });
 
     test('selecting model updates available trims', () {
       bloc.add(const BrandSelected('Toyota'));
       bloc.add(const ModelSelected('Camry'));
-      expect(bloc.stateValue.model, equals('Camry'));
+      expect(bloc.value.model, equals('Camry'));
       expect(
         bloc.availableTrims.value,
         containsAll(['LE', 'SE', 'XLE', 'TRD']),
@@ -53,9 +53,9 @@ void main() {
       bloc.add(const TrimSelected('TRD'));
 
       bloc.add(const BrandSelected('Tesla'));
-      expect(bloc.stateValue.brand, equals('Tesla'));
-      expect(bloc.stateValue.model, isNull);
-      expect(bloc.stateValue.trim, isNull);
+      expect(bloc.value.brand, equals('Tesla'));
+      expect(bloc.value.model, isNull);
+      expect(bloc.value.trim, isNull);
       expect(bloc.isFormComplete.value, isFalse);
     });
   });

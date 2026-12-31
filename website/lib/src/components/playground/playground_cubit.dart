@@ -104,7 +104,7 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
   void selectScenario(PlaygroundScenario scenario) {
     cancelStreaming();
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         selectedScenario: scenario,
         rawJson: scenario.jsonPayload,
         clearParseError: true,
@@ -120,7 +120,7 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
     final result = _decodeAndValidateRawJson(newJson);
 
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         rawJson: newJson,
         parseError: result.error,
         clearParseError: result.error == null,
@@ -161,15 +161,15 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
   }
 
   void _renderInstantAndEmit() {
-    final result = _decodeAndValidateRawJson(stateValue.rawJson);
+    final result = _decodeAndValidateRawJson(value.rawJson);
     if (result.error != null || result.messages == null) {
-      emit(stateValue.copyWith(parseError: result.error));
+      emit(value.copyWith(parseError: result.error));
       return;
     }
 
     final messages = result.messages!;
 
-    emit(stateValue.copyWith(clearParseError: true));
+    emit(value.copyWith(clearParseError: true));
 
     // Reset surface bloc to clean slate before reapplying
     surfaceBloc.add(const ResetSurface());
@@ -188,9 +188,9 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
   }) async {
     cancelStreaming();
 
-    final result = _decodeAndValidateRawJson(stateValue.rawJson);
+    final result = _decodeAndValidateRawJson(value.rawJson);
     if (result.error != null || result.messages == null) {
-      emit(stateValue.copyWith(parseError: result.error));
+      emit(value.copyWith(parseError: result.error));
       return;
     }
 
@@ -200,7 +200,7 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
     final completer = Completer<void>();
     _activeStreamingCompleter = completer;
 
-    emit(stateValue.copyWith(isStreaming: true, clearParseError: true));
+    emit(value.copyWith(isStreaming: true, clearParseError: true));
 
     // Reset surface bloc to start fresh stream
     surfaceBloc.add(const ResetSurface());
@@ -222,14 +222,14 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
         }
       } on Exception catch (e, st) {
         if (!_isCanceled && !isClosed) {
-          emit(stateValue.copyWith(parseError: e.toString()));
+          emit(value.copyWith(parseError: e.toString()));
         }
         if (!completer.isCompleted) {
           completer.completeError(e, st);
         }
       } finally {
         if (!_isCanceled && !isClosed) {
-          emit(stateValue.copyWith(isStreaming: false));
+          emit(value.copyWith(isStreaming: false));
         }
         if (!completer.isCompleted) {
           completer.complete();
@@ -248,19 +248,19 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
       _activeStreamingCompleter!.complete();
     }
     _activeStreamingCompleter = null;
-    if (stateValue.isStreaming) {
-      emit(stateValue.copyWith(isStreaming: false));
+    if (value.isStreaming) {
+      emit(value.copyWith(isStreaming: false));
     }
   }
 
   /// Records an action dispatch into [PlaygroundState.actionLog].
   void recordAction(PlaygroundActionEntry action) {
-    final updatedLog = [action, ...stateValue.actionLog];
+    final updatedLog = [action, ...value.actionLog];
     if (updatedLog.length > maxActionLogEntries) {
       updatedLog.removeRange(maxActionLogEntries, updatedLog.length);
     }
     emit(
-      stateValue.copyWith(
+      value.copyWith(
         actionLog: List<PlaygroundActionEntry>.unmodifiable(updatedLog),
       ),
     );
@@ -270,8 +270,8 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
   Future<void> reset() async {
     cancelStreaming();
     emit(
-      stateValue.copyWith(
-        rawJson: stateValue.selectedScenario.jsonPayload,
+      value.copyWith(
+        rawJson: value.selectedScenario.jsonPayload,
         actionLog: const [],
         clearParseError: true,
         isStreaming: false,
@@ -283,7 +283,7 @@ class PlaygroundCubit({final PlaygroundScenario? initialScenario})
   /// Switches active surface in the underlying bloc.
   void selectSurface(String surfaceId) {
     surfaceBloc.add(SelectSurface(surfaceId: surfaceId));
-    emit(stateValue.copyWith(activeSurfaceId: surfaceId));
+    emit(value.copyWith(activeSurfaceId: surfaceId));
   }
 
   @override

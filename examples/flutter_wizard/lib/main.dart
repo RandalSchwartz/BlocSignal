@@ -109,7 +109,7 @@ class WizardBlocSignal extends BlocSignal<WizardEvent, WizardState> {
 
   /// Reactive computed signal checking if Step 1 (username & email) is valid.
   late final ReadonlySignal<bool> isStep1Valid = computed(() {
-    final s = stateValue;
+    final s = value;
     return s.username.trim().length >= 3 &&
         s.email.contains('@') &&
         s.email.contains('.');
@@ -117,7 +117,7 @@ class WizardBlocSignal extends BlocSignal<WizardEvent, WizardState> {
 
   /// Reactive computed signal checking if Step 2 (fullName & bio) is valid.
   late final ReadonlySignal<bool> isStep2Valid = computed(() {
-    final s = stateValue;
+    final s = value;
     return s.fullName.trim().isNotEmpty && s.bio.trim().length >= 5;
   });
 
@@ -130,7 +130,7 @@ class WizardBlocSignal extends BlocSignal<WizardEvent, WizardState> {
     void Function(WizardState) emit,
   ) {
     if (event.step >= 0 && event.step <= 2) {
-      emit(stateValue.copyWith(currentStep: event.step));
+      emit(value.copyWith(currentStep: event.step));
     }
   }
 
@@ -138,19 +138,19 @@ class WizardBlocSignal extends BlocSignal<WizardEvent, WizardState> {
     AccountInfoUpdated event,
     void Function(WizardState) emit,
   ) {
-    emit(stateValue.copyWith(username: event.username, email: event.email));
+    emit(value.copyWith(username: event.username, email: event.email));
   }
 
   void _onProfileUpdated(
     ProfileInfoUpdated event,
     void Function(WizardState) emit,
   ) {
-    emit(stateValue.copyWith(fullName: event.fullName, bio: event.bio));
+    emit(value.copyWith(fullName: event.fullName, bio: event.bio));
   }
 
   void _onSubmitted(WizardSubmitted event, void Function(WizardState) emit) {
     if (canSubmit.value) {
-      emit(stateValue.copyWith(isSubmitted: true));
+      emit(value.copyWith(isSubmitted: true));
     }
   }
 
@@ -283,8 +283,8 @@ class _AccountStepViewState extends State<AccountStepView> {
   void initState() {
     super.initState();
     final bloc = context.read<WizardBlocSignal>();
-    _usernameController = TextEditingController(text: bloc.stateValue.username);
-    _emailController = TextEditingController(text: bloc.stateValue.email);
+    _usernameController = TextEditingController(text: bloc.value.username);
+    _emailController = TextEditingController(text: bloc.value.email);
   }
 
   void _onChanged() {
@@ -335,8 +335,8 @@ class _ProfileStepViewState extends State<ProfileStepView> {
   void initState() {
     super.initState();
     final bloc = context.read<WizardBlocSignal>();
-    _nameController = TextEditingController(text: bloc.stateValue.fullName);
-    _bioController = TextEditingController(text: bloc.stateValue.bio);
+    _nameController = TextEditingController(text: bloc.value.fullName);
+    _bioController = TextEditingController(text: bloc.value.bio);
   }
 
   void _onChanged() {

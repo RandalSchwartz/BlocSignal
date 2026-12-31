@@ -314,11 +314,8 @@ void main() {
         expect(migrationButton, isNotNull);
         migrationButton!.click();
 
-        expect(cubit.stateValue.activeSectionId, equals('migration-bloc'));
-        expect(
-          cubit.stateValue.expandedCategories,
-          contains('Migration Guides'),
-        );
+        expect(cubit.value.activeSectionId, equals('migration-bloc'));
+        expect(cubit.value.expandedCategories, contains('Migration Guides'));
         expect(web.window.location.pathname, equals('/docs/migration-bloc'));
       },
     );
@@ -346,13 +343,13 @@ void main() {
       addTearDown(cubit.close);
 
       cubit.selectSection('');
-      expect(cubit.stateValue.activeSectionId, equals('overview'));
+      expect(cubit.value.activeSectionId, equals('overview'));
 
       cubit.selectSection('learning-path');
-      expect(cubit.stateValue.activeSectionId, equals('learning-path'));
+      expect(cubit.value.activeSectionId, equals('learning-path'));
 
       cubit.selectSection('non-existent-section-id');
-      expect(cubit.stateValue.activeSectionId, equals('overview'));
+      expect(cubit.value.activeSectionId, equals('overview'));
     });
 
     test('selectSection with pushHistory: false updates DocsCubit state '
@@ -363,7 +360,7 @@ void main() {
 
       cubit.selectSection('quickstart', pushHistory: false);
 
-      expect(cubit.stateValue.activeSectionId, equals('quickstart'));
+      expect(cubit.value.activeSectionId, equals('quickstart'));
       expect(web.window.location.pathname, equals(initialPathname));
     });
 
@@ -454,7 +451,7 @@ void main() {
 
       await Future<void>.delayed(Duration.zero);
 
-      expect(cubit.stateValue.activeSectionId, equals('migration-bloc'));
+      expect(cubit.value.activeSectionId, equals('migration-bloc'));
       expect(
         host.querySelector('h1')?.textContent,
         equals('Migrating from package:bloc'),

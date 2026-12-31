@@ -34,24 +34,24 @@ void registerBrowserNavigationTests() {
           web.window.history.replaceState(null, '', '/');
           final cubit = NavigationCubit();
           addTearDown(cubit.close);
-          expect(cubit.stateValue, equals(AppRoute.home));
+          expect(cubit.value, equals(AppRoute.home));
 
           // Simulate browser history navigation via replaceState + popstate.
           web.window.history.replaceState(null, '', '/docs');
           web.window.dispatchEvent(web.PopStateEvent('popstate'));
-          expect(cubit.stateValue, equals(AppRoute.docs));
+          expect(cubit.value, equals(AppRoute.docs));
 
           // Simulate hashchange navigation.
           web.window.history.replaceState(null, '', '/playground');
           web.window.dispatchEvent(web.HashChangeEvent('hashchange'));
-          expect(cubit.stateValue, equals(AppRoute.playground));
+          expect(cubit.value, equals(AppRoute.playground));
 
           // Close cubit and verify listeners are detached.
           await cubit.close();
           web.window.history.replaceState(null, '', '/showcase');
           web.window.dispatchEvent(web.PopStateEvent('popstate'));
           web.window.dispatchEvent(web.HashChangeEvent('hashchange'));
-          expect(cubit.stateValue, equals(AppRoute.playground));
+          expect(cubit.value, equals(AppRoute.playground));
         },
       );
     },

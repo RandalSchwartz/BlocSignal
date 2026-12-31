@@ -22,12 +22,12 @@ void registerPlatformThemeTests() {
         final cubit = ThemeCubit();
         addTearDown(cubit.close);
 
-        expect(cubit.stateValue.preference, equals(ThemePreference.system));
-        expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.dark));
+        expect(cubit.value.preference, equals(ThemePreference.system));
+        expect(cubit.value.resolvedTheme, equals(ResolvedTheme.dark));
 
         cubit.setPreference(ThemePreference.light);
-        expect(cubit.stateValue.preference, equals(ThemePreference.light));
-        expect(cubit.stateValue.resolvedTheme, equals(ResolvedTheme.light));
+        expect(cubit.value.preference, equals(ThemePreference.light));
+        expect(cubit.value.resolvedTheme, equals(ResolvedTheme.light));
 
         await cubit.close();
         expect(cubit.isClosed, isTrue);

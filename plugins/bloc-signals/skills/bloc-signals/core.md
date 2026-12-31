@@ -14,7 +14,7 @@ closure. `CubitSignal<State>` adds no dispatch API; subclasses expose methods th
 | `value` | Reads the current `StateType` synchronously (preferred modern getter). |
 | `stateValue` | Reads the current `StateType` synchronously (permanent alias for backward compatibility). |
 | `state` | Exposes `ReadonlySignal<StateType>` for signals consumers. |
-| `emit(next)` | Updates presentation state synchronously unless `next == stateValue`. |
+| `emit(next)` | Updates presentation state synchronously unless `next == value`. |
 | `emitError(error, [stackTrace])` | Emits an operational error to observers and container hooks (`addError` is a backward-compatible alias). |
 | `emitTelemetry(name, {event, metadata})` | Emits an operational telemetry event and optional metadata payload to observers. |
 | `BlocSignal.add(event)` | Routes an event and returns `void`. |
@@ -29,7 +29,7 @@ closure. `CubitSignal<State>` adds no dispatch API; subclasses expose methods th
 | `@protected onReset()` | Lifecycle hook invoked when container state resets to baseline (for example during persistence clearing), allowing sibling mixins to clear auxiliary state (`super.onReset()`). |
 | `@protected isHistorySuppressed` | Reports whether auxiliary history recording (such as undo/redo stacks) is currently suppressed on this container instance. |
 | `@protected runWithoutHistory(action)` | Executes `action` with auxiliary history recording suppressed via a per-instance nesting counter. |
-| `toString()` | Overridden by `CubitSignalMixin` / `BlocSignalBase` to output `'$runtimeType(<uninitialized>)'` before `initCubitSignal` runs, or `'$runtimeType(${describeState(stateValue)})'` once initialized. |
+| `toString()` | Overridden by `CubitSignalMixin` / `BlocSignalBase` to output `'$runtimeType(<uninitialized>)'` before `initCubitSignal` runs, or `'$runtimeType(${describeState(value)})'` once initialized. |
 | `@protected describeState(state)` | Formats `state` for `toString()` (defaults to `state.toString()`). Override to customize or redact state output without altering the `<uninitialized>` guard. |
 | `signal.toBlocSignal()` | Adapts any `ReadonlySignal<T>` (including `Signal`, `Computed`, `StreamSignal`, and `value.$`) into a `SignalBlocSignal<T>` (`disposeSignalOnClose: false` by default so caller-owned signals remain active). |
 | `future.toBlocSignal(required initialState:)` | Adapts any `Future<T>` into a `FutureBlocSignal<T>` holding raw values with an initial state. |
@@ -41,7 +41,7 @@ closure. `CubitSignal<State>` adds no dispatch API; subclasses expose methods th
 `BlocSignalBase` structures application state, failure modes, and operational observability into three distinct, dedicated diagnostic primitives:
 
 1. **`emit(state)`**: Exclusively models **presentation state** driving UI and computed derivations. Updates propagate synchronously in the same frame.
-2. **`emitError(error, [stackTrace])`**: Models **exceptional operational failures** (for example API timeouts or unhandled parser failures) notifying `onError` on the container and global observers without corrupting presentation state. (Aliased by `addError` for classic BLoC compatibility).
+2. **`emitError(error, [stackTrace])`**: Models **exceptional operational failures** (for example API timeouts or unhandled parser failures) notifying `onError` on the container and global observers without corrupting presentation state.
 3. **`emitTelemetry(name, [metadata])`**: Models **operational telemetry and business intent** (for example cache hits/misses, analytics milestones, concurrency events). Telemetry flows to `BlocSignalObserver.onTelemetry` without causing UI widget rebuilds. Built-in concurrency transformers automatically emit standardized keys via `BlocTelemetryKeys` (`eventDropped`, `taskPreempted`, `taskCanceled`, `eventQueued`). Standard telemetry calls short-circuit with zero allocations when no global observer is installed.
 
 The state remains readable after closure. `add` silently drops new events. `emit` has a debug
@@ -86,11 +86,11 @@ class CartCubit extends CubitSignal<CartState> {
   CartCubit() : super(initialState: CartState.empty());
 
   // PREFERRED: Direct inline field initialization with type inference
-  late final itemCount = computed(() => stateValue.items.length);
+  late final itemCount = computed(() => value.items.length);
   late final totalPrice = computed(
-    () => stateValue.items.fold(0.0, (sum, item) => sum + item.price),
+    () => value.items.fold(0.0, (sum, item) => sum + item.price),
   );
-  late final isEmpty = computed(() => stateValue.items.isEmpty);
+  late final isEmpty = computed(() => value.items.isEmpty);
 }
 ```
 
@@ -114,21 +114,21 @@ In `CubitSignal` and `BlocSignal`, state transitions propagate synchronously and
 ```dart
 // BAD: Innocent-sounding helper hides emit; multiple synchronous emits in one path
 void updateCoordinates(Position pos) {
-  emit(stateValue.add(pos)); // ⚠️ Emits intermediate unpruned state!
+  emit(value.add(pos)); // ⚠️ Emits intermediate unpruned state!
   _prune();                  // ⚠️ Helper emits again in the exact same frame!
 }
 
 void _prune() {
-  emit(stateValue.where(...).toIList());
+  emit(value.where(...).toIList());
 }
 
 // GOOD: Single atomic jump; helper explicitly declares state emission
 void updateCoordinates(Position pos) {
-  _pruneAndEmit(base: stateValue.add(pos)); // Atomic single frame transition
+  _pruneAndEmit(base: value.add(pos)); // Atomic single frame transition
 }
 
 void _pruneAndEmit({IList? base}) {
-  final list = base ?? stateValue;
+  final list = base ?? value;
   emit(list.where(...).toIList());
 }
 ```
@@ -212,12 +212,12 @@ In complex enterprise applications (such as e-commerce checkout, financial portf
 Inlining all calculations into a single `CubitSignal` turns it into an unwieldy god-object. Conversely, moving derived numbers directly into the state record forces tedious manual recalculations on every single `emit()`.
 
 ### The Solution: Targeted Reactive Mixins
-By targeting the mixin `on CubitSignal<StateType>`, the mixin receives safe, typed access to `stateValue` while keeping domain logic 100% decoupled from storage (`HydratedMixin`) or time-travel history (`ReplayCubitMixin`):
+By targeting the mixin `on CubitSignal<StateType>`, the mixin receives safe, typed access to `value` while keeping domain logic 100% decoupled from storage (`HydratedMixin`) or time-travel history (`ReplayMixin`):
 
 ```dart
 mixin CartPricingMixin on CubitSignal<ShoppingCartState> {
   /// Base subtotal derived from line items
-  late final subtotal = computed(() => stateValue.items.values.fold(
+  late final subtotal = computed(() => value.items.values.fold(
         0.0,
         (sum, item) => sum + item.lineTotal,
       ));
@@ -312,7 +312,7 @@ final class Increment extends CounterEvent {}
 
 final class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<Increment>((event, emit) => emit(stateValue + 1));
+    on<Increment>((event, emit) => emit(value + 1));
   }
 }
 ```
@@ -405,7 +405,7 @@ EventTransformer<E, S> filterEvents<E, S>(bool Function(E) predicate) {
 Contextual transformers receive the host `bloc` instance as their first parameter:
 ```dart
 typedef BlocEventTransformer<E, StateType> = FutureOr<void> Function(
-  BlocSignalMixin<dynamic, StateType> bloc,
+  BlocSignalBase<StateType> bloc,
   E event,
   EventHandler<E, StateType> handler,
   void Function(StateType state) emit,
@@ -435,7 +435,7 @@ coverage:
 FutureOr<void> onEvent(CounterEvent event) {
   switch (event) {
     case Increment():
-      emit(stateValue + 1);
+      emit(value + 1);
   }
   return super.onEvent(event);
 }
@@ -550,7 +550,7 @@ resources, override `close` and always await `super.close()`:
 late final void Function() _disposeLog;
 
 CounterBloc() : super(initialState: 0) {
-  _disposeLog = effect(() => print(stateValue));
+  _disposeLog = effect(() => print(value));
 }
 
 @override
@@ -581,7 +581,7 @@ post-close emissions are safely dropped without crashing.
 - `onTelemetry(BlocSignalBase<dynamic> bloc, String name, {Object? event, Map<String, dynamic>? metadata})` for operational telemetry and concurrency diagnostics;
 - `onClose(BlocSignalBase<dynamic> bloc)` after owned effects and managed resources are disposed.
 
-Use `CompositeBlocSignalObserver` (also exported as `typedef MultiBlocSignalObserver = CompositeBlocSignalObserver`) or `BlocSignalObserver.addObserver()` when logging, DevTools,
+Use `CompositeBlocSignalObserver` (also exported as the un-deprecated alias `typedef MultiBlocSignalObserver = CompositeBlocSignalObserver`) or `BlocSignalObserver.addObserver()` when logging, DevTools,
 and OpenTelemetry observers must coexist cleanly. Duplicate observer instances are automatically ignored by both `BlocSignalObserver.addObserver()` and `CompositeBlocSignalObserver.add()`.
 
 ```dart

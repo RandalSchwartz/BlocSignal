@@ -8,9 +8,9 @@ void main() {
       bloc.add(const TaskEvent(id: 1, durationMs: 100));
       bloc.add(const TaskEvent(id: 2, durationMs: 100));
 
-      expect(bloc.stateValue.activeTasks, contains(1));
+      expect(bloc.value.activeTasks, contains(1));
       await Future<void>.delayed(const Duration(milliseconds: 250));
-      expect(bloc.stateValue.completedTaskIds, equals([1, 2]));
+      expect(bloc.value.completedTaskIds, equals([1, 2]));
       await bloc.close();
     });
   });
@@ -22,7 +22,7 @@ void main() {
       bloc.add(const TaskEvent(id: 2, durationMs: 200));
 
       await Future<void>.delayed(const Duration(milliseconds: 250));
-      expect(bloc.stateValue.completedTaskIds, equals([1]));
+      expect(bloc.value.completedTaskIds, equals([1]));
       await bloc.close();
     });
   });
@@ -35,7 +35,7 @@ void main() {
       bloc.add(const TaskEvent(id: 2, durationMs: 100));
 
       await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(bloc.stateValue.completedTaskIds, equals([2]));
+      expect(bloc.value.completedTaskIds, equals([2]));
       await bloc.close();
     });
   });

@@ -85,15 +85,15 @@ import 'package:bloc_signals/bloc_signals.dart';
 class CounterCubit extends CubitSignal<int> {
   CounterCubit() : super(initialState: 0);
 
-  void increment() => emit(stateValue + 1);
-  void decrement() => emit(stateValue - 1);
+  void increment() => emit(value + 1);
+  void decrement() => emit(value - 1);
 }
 
 void main() {
   final counter = CounterCubit();
-  print(counter.stateValue); // 0
+  print(counter.value); // 0
   counter.increment();
-  print(counter.stateValue); // 1
+  print(counter.value); // 1
   counter.close();
 }
 ```
@@ -109,15 +109,15 @@ final class DecrementEvent extends CounterEvent {}
 
 class CounterBloc extends BlocSignal<CounterEvent, int> {
   CounterBloc() : super(initialState: 0) {
-    on<IncrementEvent>((event, emit) => emit(stateValue + 1));
-    on<DecrementEvent>((event, emit) => emit(stateValue - 1));
+    on<IncrementEvent>((event, emit) => emit(value + 1));
+    on<DecrementEvent>((event, emit) => emit(value - 1));
   }
 }
 
 void main() {
   final bloc = CounterBloc();
   bloc.add(IncrementEvent()); // Synchronously transitions state to 1
-  print(bloc.stateValue); // 1
+  print(bloc.value); // 1
   bloc.close();
 }
 ```
@@ -285,7 +285,7 @@ void main() {
   BlocSignalObserver.observer = DevToolsBlocSignalObserver();
 
   // Or compose multiple observers (duplicate instances are ignored automatically):
-  // BlocSignalObserver.observer = MultiBlocSignalObserver([
+  // BlocSignalObserver.observer = CompositeBlocSignalObserver([
   //   DevToolsBlocSignalObserver(),
   //   MyCustomObserver(),
   // ]);

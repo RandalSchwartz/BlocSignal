@@ -14,26 +14,26 @@ void main() {
     });
 
     test('initial state is SearchEmpty', () {
-      expect(bloc.stateValue, isA<SearchEmpty>());
+      expect(bloc.value, isA<SearchEmpty>());
     });
 
     test('SearchQueryChanged empty string emits SearchEmpty', () async {
       bloc.add(const SearchQueryChanged(''));
-      expect(bloc.stateValue, isA<SearchEmpty>());
+      expect(bloc.value, isA<SearchEmpty>());
     });
 
     test('SearchQueryChanged fetches matching repositories', () async {
       bloc.add(const SearchQueryChanged('bloc'));
       await Future<void>.delayed(const Duration(milliseconds: 400));
-      expect(bloc.stateValue, isA<SearchSuccess>());
-      final s = bloc.stateValue as SearchSuccess;
+      expect(bloc.value, isA<SearchSuccess>());
+      final s = bloc.value as SearchSuccess;
       expect(s.items.length, greaterThanOrEqualTo(1));
     });
 
     test('SearchQueryChanged error query emits SearchError', () async {
       bloc.add(const SearchQueryChanged('error'));
       await Future<void>.delayed(const Duration(milliseconds: 400));
-      expect(bloc.stateValue, isA<SearchError>());
+      expect(bloc.value, isA<SearchError>());
     });
   });
 

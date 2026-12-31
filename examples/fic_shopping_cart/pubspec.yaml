@@ -10,10 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  bloc_signals: ^1.11.0
+  bloc_signals: ^1.12.0
   bloc_signals_flutter: ^1.7.0
-  bloc_signals_hydrate: ^1.2.1
-  bloc_signals_replay: ^1.6.0
+  bloc_signals_hydrate: ^1.2.2
+  bloc_signals_replay: ^1.6.1
   signals_core: ^7.0.0
   fast_immutable_collections: ^11.2.0
 

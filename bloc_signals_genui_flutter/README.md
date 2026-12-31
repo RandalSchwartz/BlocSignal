@@ -73,7 +73,7 @@ Or declare it in your `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  bloc_signals: ^1.11.0
+  bloc_signals: ^1.12.0
   bloc_signals_flutter: ^1.7.0
   bloc_signals_genui: ^2.2.2
   bloc_signals_genui_flutter: ^2.2.4

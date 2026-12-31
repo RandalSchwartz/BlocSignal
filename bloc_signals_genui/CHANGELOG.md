@@ -4,6 +4,7 @@ All notable changes to `bloc_signals_genui` will be documented in this file.
 
 ## Unreleased
 
+- **Refactor (genui)**: Extract internal `A2uiFormValidator`, `A2uiMessageParser`, and `A2uiSurfaceEngine` collaborators out of `A2uiSurfaceBloc` (#630).
 - **Dependencies**: Bump `bloc_signals` constraint from `^1.11.0` to `^1.12.0` (#642).
 
 ## 2.2.2

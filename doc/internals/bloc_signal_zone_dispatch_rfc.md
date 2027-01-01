@@ -1,8 +1,8 @@
 # `BlocSignalMixin.add()` Ambient `Zone` Key Consolidation RFC
 
-**Status:** Research complete; recommendation ready for `1.x` / `2.0` prioritization  
+**Status:** Approved for `2.0.0` — **Option A adopted** via [#646](https://github.com/RandalSchwartz/BlocSignal/issues/646) (Option C steady state preserved in `1.x`)  
 **Originating Research Issue:** [#626](https://github.com/RandalSchwartz/BlocSignal/issues/626) (`research(bloc_signals): Consolidate BlocSignalMixin.add() ambient Zone keys into one internal dispatch context`)  
-**Related Epic & Blockers:** Blocks `2.0` Stage 4 cleanup ([#636](https://github.com/RandalSchwartz/BlocSignal/issues/636)), part of Epic [#632](https://github.com/RandalSchwartz/BlocSignal/issues/632)
+**Related Epic & Blockers:** Blocks `2.0` Stage 4 cleanup ([#636](https://github.com/RandalSchwartz/BlocSignal/issues/636)), part of Epic [#632](https://github.com/RandalSchwartz/BlocSignal/issues/632); finalized in [#646](https://github.com/RandalSchwartz/BlocSignal/issues/646)
 
 ---
 
@@ -24,7 +24,7 @@ Since `#626` was filed, Stage 1 ([#633](https://github.com/RandalSchwartz/BlocSi
 2. `BlocSignalBase.ambientZoneDispatchTokenKey`, `BlocSignalBase.ambientZoneBlocKey`, `BlocSignalBase.ambientZoneCancellationTokenKey`, `BlocSignalBase.zoneEventKey`, `BlocSignalBase.zoneBlocKey`, and `BlocSignalBase.zoneDispatchContextKey` are already marked `@Deprecated` for removal in `2.0.0` (`bloc_signals_base.dart:368-419`).
 3. Canonical owners now live in `EventTransitionHost` and `BlocSignalZoneKeys` (`capability_protocols.dart:139-190`) and zero-import `cancellation_zone_key.dart:4`.
 
-### Recommendation: **No-Go in `1.x` (Option C Steady State); Conditional GO in `2.0` (Option A)**
+### Finalized Decision (`#646`): **No-Go in `1.x` (Option C Steady State); Adopted for `2.0` (Option A)**
 
 1. **In `1.x` — No-Go on removing `zoneEventKey` or changing Zone dispatch keys (Option C):**
    - `BlocSignalZoneKeys.ambientZoneBlocKey`, `BlocSignalZoneKeys.ambientZoneDispatchTokenKey`, and top-level `ambientZoneCancellationTokenKey` are public API consumed by `bloc_signals_otel`, `bloc_signals_replay`, and `CancellationToken.current`.
@@ -33,8 +33,8 @@ Since `#626` was filed, Stage 1 ([#633](https://github.com/RandalSchwartz/BlocSi
      2. `ZoneDispatchContext` (`bloc_signals_base.dart:313-314`) is `@internal` and explicitly hidden by `bloc_signals/lib/bloc_signals.dart:17`. Separate published package `bloc_signals_replay` (`replay_cubit.dart:4`) cannot instantiate or inject `ZoneDispatchContext` without exposing new public API in `bloc_signals` and bumping `bloc_signals_replay`'s lower bound in `pubspec.yaml`.
      3. Prioritizing `ZoneDispatchContext.event` over `Zone.current[zoneEventKey]` with a `null` fallback silently breaks `_SelfUndoBloc` (`replay_bloc_test.dart:1372,2069`) and `_PostHandlerReplayBloc` (`replay_bloc_test.dart:1464,2090`). In both tests, `ReplayBlocMixin._runReplayEvent` (`replay_bloc.dart:186-208`) runs inside an enclosing `BlocSignalMixin.add()` Zone whose `ZoneDispatchContext` is non-null and overrides only `zoneEventKey` without overriding `zoneDispatchContextKey`, so a `null` fallback never fires. Current code passes solely because `cubit_signal_mixin.dart:189-194` reads `Zone.current[zoneEventKey]` unconditionally and checks `identical(dispatchContext.event, rawEvent) && dispatchContext.isCompleted`.
    - Additionally, removing the per-container `_zoneEventKey` allocation in `1.x` while keeping the getter compatible would require lazy initialization (`Object? _zoneEventKey`) plus a null-guarded fallback check in `emit()`, and the "one fewer hash lookup in `emit()`" benefit would apply only inside `add()` zones (not direct `CubitSignal.emit()` or `ReplayBlocMixin` emits).
-2. **In `2.0` (alongside or right after Stage 4 `#636`) — Conditional GO on Option A:**
-   Option A delivers **2.89×–3.05× faster** single-handler Zone dispatch than the 5-key baseline (`~368 ns` saved in JIT, `~301 ns` saved in AOT). Proceed with Option A in `2.0` **if** `2.0` retires raw `Zone.current[BlocSignalZoneKeys.*]` lookups as a public contract in favor of typed accessors and a public scoped-dispatch helper for cross-package writers such as `bloc_signals_replay`. If `2.0` keeps direct `Zone.current[BlocSignalZoneKeys.*]` lookups as a public contract for third-party observers, Option A loses its performance advantage because it must still populate multiple Zone keys.
+2. **In `2.0` (alongside or right after Stage 4 `#636`) — Adopted: Option A (`#646`):**
+   Option A delivers **2.89×–3.05× faster** single-handler Zone dispatch than the 5-key baseline (`~368 ns` saved in JIT, `~301 ns` saved in AOT). As finalized in [#646](https://github.com/RandalSchwartz/BlocSignal/issues/646), `2.0.0` adopts Option A (`DispatchContext` + shared `_Liveness` box), retires raw `Zone.current[BlocSignalZoneKeys.*]` lookups as a public contract in favor of typed accessors, and exposes a public scoped-dispatch helper for cross-package writers such as `bloc_signals_replay`.
 
 ---
 
@@ -118,11 +118,11 @@ Because Dart `async` functions interleave across event-loop turns, any ambient s
 
 ---
 
-## 6. Follow-Up Implementation Scope (For `2.0` / `#636`)
+## 6. Approved Implementation Scope (For `2.0` / `#636`)
 
-If the team chooses to adopt **Option A** in `2.0` (bundled with or right after Stage 4 `#636`):
+Per the finalized [#646](https://github.com/RandalSchwartz/BlocSignal/issues/646) decision, **Option A** is adopted for `2.0.0` (bundled with or right after Stage 4 `#636`):
 
-1. **Decide the `2.0` public Zone-lookup contract:** Confirm whether `2.0` guarantees raw `Zone.current[BlocSignalZoneKeys.*]` lookups for external observers. If not, replace the 6 Zone keys with a single internal `DispatchContext` carrying `{bloc, event, dispatchToken, cancellationSlot, liveness, parent}` (where `liveness` is a shared mutable reference).
+1. **Retire raw `Zone.current[BlocSignalZoneKeys.*]` lookups:** Replace the 6 Zone keys with a single internal `DispatchContext` carrying `{bloc, event, dispatchToken, cancellationSlot, liveness, parent}` (where `liveness` is a shared mutable `_Liveness` box) and expose typed read accessors instead of raw Zone keys.
 2. **Design typed accessors & cross-package writer helper:**
    - `ReplayBlocMixin._runReplayEvent` (`bloc_signals_replay/lib/src/replay_bloc.dart:186-208`) is a cross-package **writer**, so expose a public scoped-dispatch helper (not just static getters) and bump `bloc_signals_replay/pubspec.yaml`.
    - Specify whether `OtelBlocSignalObserver` (`bloc_signals_otel/lib/src/otel_bloc_signal_observer.dart:144,152`) reads the innermost frame or walks `parent` via a `bloc`-parameterized lookup helper.

@@ -27,6 +27,8 @@ class CounterCubit extends ReplayCubit<int> {
   }
 }
 
+// Verifies backward compatibility of deprecated ReplayCubitMixin alias.
+// ignore: deprecated_member_use_from_same_package
 class CounterCubitMixin extends CubitSignal<int> with ReplayCubitMixin<int> {
   CounterCubitMixin({
     int? limit,

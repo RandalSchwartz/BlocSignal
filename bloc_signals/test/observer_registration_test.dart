@@ -51,6 +51,8 @@ void main() {
         () {
       final obs1 = _RecordingObserver();
       final obs2 = _RecordingObserver();
+      // Verifies backward compatibility of deprecated MultiBlocSignalObserver.
+      // ignore: deprecated_member_use_from_same_package
       final multi = MultiBlocSignalObserver([obs1])
         ..add(obs1)
         ..add(obs2)

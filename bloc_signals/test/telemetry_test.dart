@@ -29,6 +29,8 @@ class TelemetryCounterCubit extends CubitSignal<int> {
   }
 
   void triggerAddError() {
+    // Verifies backward compatibility of deprecated addError alias.
+    // ignore: deprecated_member_use_from_same_package
     addError(Exception('Legacy error'));
   }
 

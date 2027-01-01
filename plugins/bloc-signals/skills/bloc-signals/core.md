@@ -15,7 +15,7 @@ closure. `CubitSignal<State>` adds no dispatch API; subclasses expose methods th
 | `stateValue` | Reads the current `StateType` synchronously (permanent alias for backward compatibility). |
 | `state` | Exposes `ReadonlySignal<StateType>` for signals consumers. |
 | `emit(next)` | Updates presentation state synchronously unless `next == value`. |
-| `emitError(error, [stackTrace])` | Emits an operational error to observers and container hooks (`addError` is a backward-compatible alias). |
+| `emitError(error, [stackTrace])` | Emits an operational error to observers and container hooks (`addError` is a deprecated alias targeting removal in `2.0.0`). |
 | `emitTelemetry(name, {event, metadata})` | Emits an operational telemetry event and optional metadata payload to observers. |
 | `BlocSignal.add(event)` | Routes an event and returns `void`. |
 | `BlocSignalBase.ambientZoneDispatchTokenKey` | `static final Object` Zone key carrying a unique per-invocation dispatch token propagated by `BlocSignalMixin.add` across `onEvent`, transformer/handler execution, `onError`, and `onEventCompleted` for isolated concurrent telemetry correlation. |
@@ -50,7 +50,7 @@ assertion and then returns without changing state when assertions are disabled.
 ### Protocol-First Contract Architecture
 
 `BlocSignalBase` is frozen at its minimal core contract (`isClosed`, `state`, `value`,
-`stateValue`, `equals`, `emit`, `onChange`, `onError`, `emitError`, `addError`, and `close`).
+`stateValue`, `equals`, `emit`, `onChange`, `onError`, `emitError`, and `close`).
 New satellite-package coordination, lifecycle, or diagnostics hooks must be modeled as segregated
 capability protocols instead of expanding `BlocSignalBase`.
 
@@ -581,7 +581,7 @@ post-close emissions are safely dropped without crashing.
 - `onTelemetry(BlocSignalBase<dynamic> bloc, String name, {Object? event, Map<String, dynamic>? metadata})` for operational telemetry and concurrency diagnostics;
 - `onClose(BlocSignalBase<dynamic> bloc)` after owned effects and managed resources are disposed.
 
-Use `CompositeBlocSignalObserver` (also exported as the un-deprecated alias `typedef MultiBlocSignalObserver = CompositeBlocSignalObserver`) or `BlocSignalObserver.addObserver()` when logging, DevTools,
+Use `CompositeBlocSignalObserver` (the legacy `MultiBlocSignalObserver` typedef alias is deprecated for removal in `2.0.0`) or `BlocSignalObserver.addObserver()` when logging, DevTools,
 and OpenTelemetry observers must coexist cleanly. Duplicate observer instances are automatically ignored by both `BlocSignalObserver.addObserver()` and `CompositeBlocSignalObserver.add()`.
 
 ```dart

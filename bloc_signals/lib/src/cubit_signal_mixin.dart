@@ -256,6 +256,7 @@ mixin CubitSignalMixin<StateType>
     onError(error, stackTrace ?? StackTrace.current);
   }
 
+  @Deprecated('Use emitError instead. Will be removed in 2.0.0.')
   @override
   @protected
   @mustCallSuper

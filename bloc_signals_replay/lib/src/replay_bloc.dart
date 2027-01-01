@@ -57,6 +57,7 @@ abstract class ReplayBloc<Event extends ReplayEvent, State>
   ReplayBloc({
     required super.initialState,
     int? limit,
+    @Deprecated('Use limit instead. Will be removed in 2.0.0.')
     int? maxHistoryLength,
     super.equals,
     super.options,
@@ -72,6 +73,7 @@ abstract class ReplayBloc<Event extends ReplayEvent, State>
   ReplayBloc.positional(
     State initialState, {
     int? limit,
+    @Deprecated('Use limit instead. Will be removed in 2.0.0.')
     int? maxHistoryLength,
     super.equals,
     super.options,
@@ -85,8 +87,7 @@ abstract class ReplayBloc<Event extends ReplayEvent, State>
 
 /// A mixin which enables `undo` and `redo` operations for [BlocSignal] classes.
 ///
-/// Apply alongside [ReplayMixin] (or [ReplayCubitMixin]) when composing onto a
-/// [BlocSignal] class:
+/// Apply alongside [ReplayMixin] when composing onto a [BlocSignal] class:
 ///
 /// ```dart
 /// class CounterBloc extends BlocSignal<CounterEvent, int>

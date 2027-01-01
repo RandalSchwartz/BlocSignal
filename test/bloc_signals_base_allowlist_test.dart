@@ -40,7 +40,6 @@ const Set<String> _expectedCoreMembers = <String>{
   'method onChange',
   'method onError',
   'method emitError',
-  'method addError',
   'method close',
 };
 
@@ -52,6 +51,7 @@ const Set<String> _expectedDeprecatedMembers = <String>{
   'get zoneBlocKey',
   'get zoneDispatchContextKey',
   'method handleTransition',
+  'method addError',
   'method emitTelemetry',
   'method onTelemetry',
   'method createEffect',
@@ -226,8 +226,8 @@ void main() {
       final surface = extractBlocSignalBaseSurface(file.readAsStringSync());
 
       expect(surface.constructors, hasLength(1));
-      expect(surface.coreMembers, hasLength(11));
-      expect(surface.deprecatedMembers, hasLength(17));
+      expect(surface.coreMembers, hasLength(10));
+      expect(surface.deprecatedMembers, hasLength(18));
       expect(surface.privateMembers, hasLength(1));
 
       expect(() => validateBlocSignalBaseAllowlist(surface), returnsNormally);
@@ -419,5 +419,102 @@ abstract class BlocSignalBase<StateType> {
         );
       },
     );
+  });
+
+  group('Pre-2.0 alias deprecations (Issue #646)', () {
+    CompilationUnit parseFileUnit(String path) {
+      final file = File(path);
+      expect(file.existsSync(), isTrue, reason: 'Missing $path');
+      final result = parseString(content: file.readAsStringSync());
+      expect(result.errors, isEmpty, reason: 'Parse errors in $path');
+      return result.unit;
+    }
+
+    bool hasDeprecatedMetadata(NodeList<Annotation> metadata) {
+      return metadata.any(
+        (a) => a.name.name == 'Deprecated' || a.name.name == 'deprecated',
+      );
+    }
+
+    test('MultiBlocSignalObserver typedef is annotated @Deprecated', () {
+      final unit = parseFileUnit('bloc_signals/lib/src/bloc_signals_base.dart');
+      final typedefDecl = unit.declarations
+          .whereType<GenericTypeAlias>()
+          .firstWhere((d) => d.name.lexeme == 'MultiBlocSignalObserver');
+      expect(_hasDeprecatedAnnotation(typedefDecl), isTrue);
+    });
+
+    test('CubitSignalMixin.addError is annotated @Deprecated', () {
+      final unit = parseFileUnit(
+        'bloc_signals/lib/src/cubit_signal_mixin.dart',
+      );
+      final mixinDecl = unit.declarations
+          .whereType<MixinDeclaration>()
+          .firstWhere((d) => d.name.lexeme == 'CubitSignalMixin');
+      final body = mixinDecl.body as BlockClassBody;
+      final addErrorMethod = body.members
+          .whereType<MethodDeclaration>()
+          .firstWhere((m) => m.name.lexeme == 'addError');
+      expect(_hasDeprecatedAnnotation(addErrorMethod), isTrue);
+    });
+
+    test('ReplayCubitMixin typedef is annotated @Deprecated', () {
+      final unit = parseFileUnit(
+        'bloc_signals_replay/lib/src/replay_cubit.dart',
+      );
+      final typedefDecl = unit.declarations
+          .whereType<GenericTypeAlias>()
+          .firstWhere((d) => d.name.lexeme == 'ReplayCubitMixin');
+      expect(_hasDeprecatedAnnotation(typedefDecl), isTrue);
+    });
+
+    test('ReplayCubit mixes in ReplayMixin rather than ReplayCubitMixin', () {
+      final unit = parseFileUnit(
+        'bloc_signals_replay/lib/src/replay_cubit.dart',
+      );
+      final classDecl = unit.declarations
+          .whereType<ClassDeclaration>()
+          .firstWhere((d) => d.namePart.typeName.lexeme == 'ReplayCubit');
+      final mixinNames =
+          classDecl.withClause?.mixinTypes.map((t) => t.name.lexeme).toList() ??
+          const <String>[];
+      expect(mixinNames, contains('ReplayMixin'));
+      expect(mixinNames, isNot(contains('ReplayCubitMixin')));
+    });
+
+    test('maxHistoryLength parameters on ReplayCubit and ReplayBloc are '
+        'annotated @Deprecated', () {
+      void assertDeprecatedMaxHistoryLength(String path, String className) {
+        final unit = parseFileUnit(path);
+        final classDecl = unit.declarations
+            .whereType<ClassDeclaration>()
+            .firstWhere((d) => d.namePart.typeName.lexeme == className);
+        final body = classDecl.body as BlockClassBody;
+        final ctors = body.members.whereType<ConstructorDeclaration>().toList();
+        expect(ctors, hasLength(2), reason: 'Expected 2 ctors on $className');
+        for (final ctor in ctors) {
+          final ctorLabel = ctor.name == null
+              ? className
+              : '$className.${ctor.name!.lexeme}';
+          final param = ctor.parameters.parameters.firstWhere(
+            (p) => p.name?.lexeme == 'maxHistoryLength',
+          );
+          expect(
+            hasDeprecatedMetadata(param.metadata),
+            isTrue,
+            reason: 'Expected @Deprecated on $ctorLabel(maxHistoryLength:)',
+          );
+        }
+      }
+
+      assertDeprecatedMaxHistoryLength(
+        'bloc_signals_replay/lib/src/replay_cubit.dart',
+        'ReplayCubit',
+      );
+      assertDeprecatedMaxHistoryLength(
+        'bloc_signals_replay/lib/src/replay_bloc.dart',
+        'ReplayBloc',
+      );
+    });
   });
 }

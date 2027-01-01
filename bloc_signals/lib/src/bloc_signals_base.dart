@@ -273,6 +273,9 @@ class CompositeBlocSignalObserver extends BlocSignalObserver {
 }
 
 /// A backward- and ecosystem-friendly alias for [CompositeBlocSignalObserver].
+@Deprecated(
+  'Use CompositeBlocSignalObserver instead. Will be removed in 2.0.0.',
+)
 typedef MultiBlocSignalObserver = CompositeBlocSignalObserver;
 
 /// Emits operational telemetry diagnostics on [bloc] from custom or built-in
@@ -457,6 +460,7 @@ abstract class BlocSignalBase<StateType> {
 
   /// Backward-compatible alias for [emitError] to maintain classic BLoC
   /// protocol parity.
+  @Deprecated('Use emitError instead. Will be removed in 2.0.0.')
   @protected
   @mustCallSuper
   void addError(Object error, [StackTrace? stackTrace]);

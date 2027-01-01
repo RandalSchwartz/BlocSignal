@@ -2,8 +2,7 @@
 /// containers.
 ///
 /// Get started by extending `ReplayCubit` or `ReplayBloc`, or applying
-/// `ReplayMixin`, `ReplayCubitMixin`, or `ReplayBlocMixin` to existing state
-/// containers.
+/// `ReplayMixin` or `ReplayBlocMixin` to existing state containers.
 library;
 
 export 'package:bloc_signals/bloc_signals.dart';

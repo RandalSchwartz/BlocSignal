@@ -304,10 +304,10 @@ class TickerCubit extends CubitSignal<int> {
             ' for safe, customizable toString() formatting with an automatic <uninitialized> guard on CubitSignalMixin before initCubitSignal runs. When combining multiple observers, ',
           ),
           apiLink(DocSymbol.compositeBlocSignalObserver),
-          const Component.text(' (also exported as '),
+          const Component.text(' (legacy alias '),
           apiLink(DocSymbol.multiBlocSignalObserver),
           const Component.text(
-            ') deduplicates identical observer instances and snapshots its observer list across all 8 hooks so reentrant addObserver/removeObserver calls inside callbacks never cause concurrent modification errors.',
+            ', deprecated for removal in 2.0.0) deduplicates identical observer instances and snapshots its observer list across all 8 hooks so reentrant addObserver/removeObserver calls inside callbacks never cause concurrent modification errors.',
           ),
         ]),
       ]),

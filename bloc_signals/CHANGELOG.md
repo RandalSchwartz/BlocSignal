@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Deprecate (core)**: Deprecate `BlocSignalBase.addError`, `CubitSignalMixin.addError` (use `emitError`), and `MultiBlocSignalObserver` (use `CompositeBlocSignalObserver`), targeting removal in `2.0.0` (#646).
+
 ## 1.12.0
 
 - **Refactor (core)**: Deprecate the 17 non-private earmarked capability-protocol and zone-key members on `BlocSignalBase` (targeting removal in `2.0.0`) with pointers to `ResettableContainer`, `HistorySuppressionHost`, `ManagedResourceScope`, `TelemetryEmitter`, `EventTransitionHost`, `CloseCallbackRegistry`, `BlocSignalZoneKeys`, and `ambientZoneCancellationTokenKey`, while scoping internal `1.x` fallback ignores and updating doc references to `emitContainerTelemetry` (#634).

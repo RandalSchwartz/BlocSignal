@@ -32,11 +32,12 @@ part 'replay_bloc.dart';
 /// ```
 /// {@endtemplate}
 abstract class ReplayCubit<State> extends CubitSignal<State>
-    with ReplayCubitMixin<State> {
+    with ReplayMixin<State> {
   /// {@macro replay_cubit}
   ReplayCubit({
     required super.initialState,
     int? limit,
+    @Deprecated('Use limit instead. Will be removed in 2.0.0.')
     int? maxHistoryLength,
     super.equals,
     super.options,
@@ -52,6 +53,7 @@ abstract class ReplayCubit<State> extends CubitSignal<State>
   ReplayCubit.positional(
     State initialState, {
     int? limit,
+    @Deprecated('Use limit instead. Will be removed in 2.0.0.')
     int? maxHistoryLength,
     super.equals,
     super.options,
@@ -315,11 +317,14 @@ mixin ReplayMixin<State> on BlocSignalBase<State>
 /// A mixin which enables `undo` and `redo` operations for [BlocSignalBase] and
 /// [CubitSignal] classes.
 ///
+/// Deprecated in favor of [ReplayMixin].
+///
 /// ```dart
-/// class CounterCubit extends CubitSignal<int> with ReplayCubitMixin<int> {
+/// class CounterCubit extends CubitSignal<int> with ReplayMixin<int> {
 ///   CounterCubit() : super(initialState: 0);
 ///
 ///   void increment() => emit(stateValue + 1);
 /// }
 /// ```
+@Deprecated('Use ReplayMixin instead. Will be removed in 2.0.0.')
 typedef ReplayCubitMixin<State> = ReplayMixin<State>;

@@ -1,4 +1,4 @@
-## Unreleased
+## 1.12.1
 
 - **Deprecate (core)**: Deprecate `BlocSignalBase.addError`, `CubitSignalMixin.addError` (use `emitError`), and `MultiBlocSignalObserver` (use `CompositeBlocSignalObserver`), targeting removal in `2.0.0` (#646).
 

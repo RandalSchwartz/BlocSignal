@@ -1,4 +1,4 @@
-## Unreleased
+## 1.6.2
 
 - **Deprecate (replay)**: Deprecate `ReplayCubitMixin` (use `ReplayMixin`; `ReplayCubit` now mixes in `ReplayMixin` directly) and the `maxHistoryLength:` constructor parameter on `ReplayCubit`, `ReplayCubit.positional`, `ReplayBloc`, and `ReplayBloc.positional` (use `limit:`), targeting removal in `2.0.0` (#646).
 - **Dependencies**: Bump `bloc_signals_hydrate` constraint from `^1.2.1` to `^1.2.2` (#642).
